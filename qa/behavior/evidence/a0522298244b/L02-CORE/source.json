@@ -1,0 +1,45 @@
+{
+  "facts": {
+    "flows": [
+      "permit",
+      "deny",
+      "deny",
+      "permit",
+      "deny",
+      "permit",
+      "permit",
+      "deny"
+    ],
+    "spare": "down",
+    "ospfArea1": [
+      "2.1.1.1",
+      "2.12.11.1",
+      "2.12.12.1"
+    ],
+    "redistribute": true,
+    "peers": [
+      [
+        "2.1.2.1",
+        2
+      ],
+      [
+        "2.1.2.2",
+        2
+      ]
+    ],
+    "updateSources": [
+      "Loopback0",
+      "Loopback0"
+    ],
+    "activeMultipath": null,
+    "adjacent": [
+      true,
+      true
+    ],
+    "afterInsideOneLoss": [
+      false,
+      true
+    ]
+  },
+  "unmodeledLines": []
+}

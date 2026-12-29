@@ -1,0 +1,368 @@
+{
+  "schemaVersion": 1,
+  "version": "0.1.1",
+  "status": "candidate ready for lab",
+  "candidateAvailable": true,
+  "options": {
+    "source": "eos",
+    "target": "junos",
+    "sourceModel": "7020SR-24C2",
+    "targetModel": "vMX",
+    "sourceVersion": "4.x",
+    "targetVersion": "22.x",
+    "confirmed": true,
+    "fragment": false
+  },
+  "detection": {
+    "os": "eos",
+    "reasons": [
+      "Explicit IP routing",
+      "EOS service or VRF syntax",
+      "Single-number Ethernet or management port",
+      "IPv4 address in prefix form"
+    ],
+    "ambiguous": false
+  },
+  "counts": {
+    "severity": {
+      "error": 0,
+      "warning": 0,
+      "info": 1
+    },
+    "disposition": {
+      "preserved": 0,
+      "transformed": 19,
+      "needs input": 0,
+      "unsupported": 0,
+      "intentionally omitted": 3,
+      "unparsed": 0,
+      "withheld": 0
+    }
+  },
+  "inventory": {
+    "before": {
+      "interfaces": 2,
+      "addressed": 2,
+      "vlans": 0,
+      "services": 0,
+      "vrfs": 2,
+      "staticRoutes": 3,
+      "bgpPeers": 0,
+      "ospfProcesses": 0,
+      "prefixRules": 0,
+      "policyTerms": 0,
+      "aclRules": 0
+    },
+    "after": {
+      "interfaces": 2,
+      "addressed": 2,
+      "vlans": 0,
+      "services": 0,
+      "vrfs": 2,
+      "staticRoutes": 3,
+      "bgpPeers": 0,
+      "ospfProcesses": 0,
+      "prefixRules": 0,
+      "policyTerms": 0,
+      "aclRules": 0
+    }
+  },
+  "mappings": [
+    {
+      "source": "Ethernet1",
+      "target": "ge-0/0/0",
+      "reason": "Explicit port selection. Confirm optics, cabling, speed and license in the lab."
+    },
+    {
+      "source": "Ethernet2",
+      "target": "ge-0/0/1",
+      "reason": "Explicit port selection. Confirm optics, cabling, speed and license in the lab."
+    }
+  ],
+  "findings": [
+    {
+      "code": "NO_DIRECT_OUTPUT",
+      "severity": "info",
+      "lines": [
+        2,
+        4,
+        14
+      ],
+      "message": "No separate target command was generated. Check the effective setting and platform default."
+    }
+  ],
+  "statements": [
+    {
+      "line": 1,
+      "status": "transformed",
+      "reason": "Translate the effective setting for Hostname.",
+      "object": "Hostname",
+      "targets": [
+        1
+      ]
+    },
+    {
+      "line": 2,
+      "status": "transformed",
+      "reason": "Translate the effective setting for IPv4 forwarding. No separate target command. Check the effective value and platform default.",
+      "object": "IPv4 forwarding",
+      "targets": []
+    },
+    {
+      "line": 3,
+      "status": "transformed",
+      "reason": "Translate the effective setting for BLUE.",
+      "object": "BLUE",
+      "targets": [
+        2
+      ]
+    },
+    {
+      "line": 4,
+      "status": "transformed",
+      "reason": "Translate the effective setting for IPv4 forwarding. No separate target command. Check the effective value and platform default.",
+      "object": "IPv4 forwarding",
+      "targets": []
+    },
+    {
+      "line": 5,
+      "status": "transformed",
+      "reason": "Map Ethernet1 to ge-0/0/0 and carry over its settings.",
+      "object": "Ethernet1",
+      "targets": [
+        4,
+        5
+      ]
+    },
+    {
+      "line": 6,
+      "status": "transformed",
+      "reason": "Translate the effective setting for Ethernet1.",
+      "object": "Ethernet1",
+      "targets": [
+        4
+      ]
+    },
+    {
+      "line": 7,
+      "status": "transformed",
+      "reason": "Translate the effective setting for Ethernet1.",
+      "object": "Ethernet1",
+      "targets": [
+        5
+      ]
+    },
+    {
+      "line": 8,
+      "status": "transformed",
+      "reason": "Keep the host address and network prefix in the target notation.",
+      "object": "Ethernet1",
+      "targets": [
+        4
+      ]
+    },
+    {
+      "line": 9,
+      "status": "transformed",
+      "reason": "Translate the effective setting for Ethernet1.",
+      "object": "Ethernet1",
+      "targets": [
+        4
+      ]
+    },
+    {
+      "line": 10,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 11,
+      "status": "transformed",
+      "reason": "Translate the effective setting for 203.0.113.0/24.",
+      "object": "203.0.113.0/24",
+      "targets": [
+        8
+      ]
+    },
+    {
+      "line": 12,
+      "status": "transformed",
+      "reason": "Translate the effective setting for 198.51.100.0/24.",
+      "object": "198.51.100.0/24",
+      "targets": [
+        9
+      ]
+    },
+    {
+      "line": 13,
+      "status": "transformed",
+      "reason": "Translate the effective setting for GREEN.",
+      "object": "GREEN",
+      "targets": [
+        3
+      ]
+    },
+    {
+      "line": 14,
+      "status": "transformed",
+      "reason": "Translate the effective setting for IPv4 forwarding. No separate target command. Check the effective value and platform default.",
+      "object": "IPv4 forwarding",
+      "targets": []
+    },
+    {
+      "line": 15,
+      "status": "transformed",
+      "reason": "Map Ethernet2 to ge-0/0/1 and carry over its settings.",
+      "object": "Ethernet2",
+      "targets": [
+        6,
+        7
+      ]
+    },
+    {
+      "line": 16,
+      "status": "transformed",
+      "reason": "Translate the effective setting for Ethernet2.",
+      "object": "Ethernet2",
+      "targets": [
+        6
+      ]
+    },
+    {
+      "line": 17,
+      "status": "transformed",
+      "reason": "Translate the effective setting for Ethernet2.",
+      "object": "Ethernet2",
+      "targets": [
+        7
+      ]
+    },
+    {
+      "line": 18,
+      "status": "transformed",
+      "reason": "Keep the host address and network prefix in the target notation.",
+      "object": "Ethernet2",
+      "targets": [
+        6
+      ]
+    },
+    {
+      "line": 19,
+      "status": "transformed",
+      "reason": "Translate the effective setting for Ethernet2.",
+      "object": "Ethernet2",
+      "targets": [
+        6
+      ]
+    },
+    {
+      "line": 20,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 21,
+      "status": "transformed",
+      "reason": "Translate the effective setting for 203.0.113.0/24.",
+      "object": "203.0.113.0/24",
+      "targets": [
+        10
+      ]
+    },
+    {
+      "line": 22,
+      "status": "intentionally omitted",
+      "reason": "EOS mode delimiter",
+      "targets": []
+    }
+  ],
+  "output": [
+    {
+      "line": 1,
+      "lines": [
+        1
+      ],
+      "reason": "Native Juniper Junos syntax"
+    },
+    {
+      "line": 2,
+      "lines": [
+        3
+      ],
+      "reason": "Isolate this VRF without MPLS VPN import or export"
+    },
+    {
+      "line": 3,
+      "lines": [
+        13
+      ],
+      "reason": "Isolate this VRF without MPLS VPN import or export"
+    },
+    {
+      "line": 4,
+      "lines": [
+        5,
+        6,
+        9,
+        8
+      ],
+      "reason": "Native Juniper Junos syntax"
+    },
+    {
+      "line": 5,
+      "lines": [
+        5,
+        7
+      ],
+      "reason": "Native Juniper Junos syntax"
+    },
+    {
+      "line": 6,
+      "lines": [
+        15,
+        16,
+        19,
+        18
+      ],
+      "reason": "Native Juniper Junos syntax"
+    },
+    {
+      "line": 7,
+      "lines": [
+        15,
+        17
+      ],
+      "reason": "Native Juniper Junos syntax"
+    },
+    {
+      "line": 8,
+      "lines": [
+        11
+      ],
+      "reason": "Native Juniper Junos syntax"
+    },
+    {
+      "line": 9,
+      "lines": [
+        12
+      ],
+      "reason": "Native Juniper Junos syntax"
+    },
+    {
+      "line": 10,
+      "lines": [
+        21
+      ],
+      "reason": "Native Juniper Junos syntax"
+    }
+  ],
+  "evidence": {
+    "source": "offline translation",
+    "nativeSyntax": "unverified",
+    "forwarding": "unverified",
+    "virtualLab": "unrun",
+    "physicalDevice": "unrun"
+  }
+}

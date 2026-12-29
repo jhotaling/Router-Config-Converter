@@ -1,0 +1,437 @@
+{
+  "schemaVersion": 1,
+  "version": "0.1.1",
+  "status": "candidate ready for lab",
+  "candidateAvailable": true,
+  "options": {
+    "source": "junos",
+    "target": "iosxe",
+    "sourceModel": "vMX",
+    "targetModel": "ISR 4331",
+    "sourceVersion": "22.x",
+    "targetVersion": "17.x",
+    "confirmed": true,
+    "fragment": false
+  },
+  "detection": {
+    "os": "junos",
+    "reasons": [
+      "Junos configuration paths"
+    ],
+    "ambiguous": false
+  },
+  "counts": {
+    "severity": {
+      "error": 0,
+      "warning": 0,
+      "info": 0
+    },
+    "disposition": {
+      "preserved": 0,
+      "transformed": 10,
+      "needs input": 0,
+      "unsupported": 0,
+      "intentionally omitted": 0,
+      "unparsed": 0,
+      "withheld": 0
+    }
+  },
+  "inventory": {
+    "before": {
+      "interfaces": 2,
+      "addressed": 2,
+      "vlans": 0,
+      "services": 0,
+      "vrfs": 2,
+      "staticRoutes": 3,
+      "bgpPeers": 0,
+      "ospfProcesses": 0,
+      "prefixRules": 0,
+      "policyTerms": 0,
+      "aclRules": 0
+    },
+    "after": {
+      "interfaces": 2,
+      "addressed": 2,
+      "vlans": 0,
+      "services": 0,
+      "vrfs": 2,
+      "staticRoutes": 3,
+      "bgpPeers": 0,
+      "ospfProcesses": 0,
+      "prefixRules": 0,
+      "policyTerms": 0,
+      "aclRules": 0
+    }
+  },
+  "mappings": [
+    {
+      "source": "ge-0/0/0",
+      "target": "GigabitEthernet0/0/1",
+      "reason": "Explicit port selection. Confirm optics, cabling, speed and license in the lab."
+    },
+    {
+      "source": "ge-0/0/1",
+      "target": "GigabitEthernet0/0/2",
+      "reason": "Explicit port selection. Confirm optics, cabling, speed and license in the lab."
+    }
+  ],
+  "findings": [],
+  "statements": [
+    {
+      "line": 1,
+      "status": "transformed",
+      "reason": "Translate the effective setting for Hostname.",
+      "object": "Hostname",
+      "targets": [
+        1
+      ]
+    },
+    {
+      "line": 2,
+      "status": "transformed",
+      "reason": "Translate the effective setting for ge-0/0/0.",
+      "object": "ge-0/0/0",
+      "targets": [
+        14,
+        15,
+        16,
+        17,
+        18
+      ]
+    },
+    {
+      "line": 3,
+      "status": "transformed",
+      "reason": "Translate the effective setting for BLUE.",
+      "object": "BLUE",
+      "targets": [
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "line": 4,
+      "status": "transformed",
+      "reason": "Translate the effective setting for BLUE.",
+      "object": "BLUE",
+      "targets": [
+        4,
+        5,
+        6,
+        7,
+        14,
+        15,
+        16,
+        17,
+        18
+      ]
+    },
+    {
+      "line": 5,
+      "status": "transformed",
+      "reason": "Translate the effective setting for Static route.",
+      "object": "Static route",
+      "targets": [
+        4,
+        5,
+        6,
+        7,
+        25
+      ]
+    },
+    {
+      "line": 6,
+      "status": "transformed",
+      "reason": "Translate the effective setting for ge-0/0/1.",
+      "object": "ge-0/0/1",
+      "targets": [
+        20,
+        21,
+        22,
+        23,
+        24
+      ]
+    },
+    {
+      "line": 7,
+      "status": "transformed",
+      "reason": "Translate the effective setting for GREEN.",
+      "object": "GREEN",
+      "targets": [
+        9,
+        10,
+        11,
+        12
+      ]
+    },
+    {
+      "line": 8,
+      "status": "transformed",
+      "reason": "Translate the effective setting for GREEN.",
+      "object": "GREEN",
+      "targets": [
+        9,
+        10,
+        11,
+        12,
+        20,
+        21,
+        22,
+        23,
+        24
+      ]
+    },
+    {
+      "line": 9,
+      "status": "transformed",
+      "reason": "Translate the effective setting for Static route.",
+      "object": "Static route",
+      "targets": [
+        9,
+        10,
+        11,
+        12,
+        26
+      ]
+    },
+    {
+      "line": 10,
+      "status": "transformed",
+      "reason": "Translate the effective setting for Static route.",
+      "object": "Static route",
+      "targets": [
+        4,
+        5,
+        6,
+        7,
+        27
+      ]
+    }
+  ],
+  "output": [
+    {
+      "line": 1,
+      "lines": [
+        1
+      ],
+      "reason": "Native Cisco IOS XE syntax"
+    },
+    {
+      "line": 2,
+      "lines": [],
+      "reason": "Make the IPv4 forwarding state explicit"
+    },
+    {
+      "line": 3,
+      "lines": [],
+      "reason": "Cisco configuration section boundary"
+    },
+    {
+      "line": 4,
+      "lines": [
+        3,
+        4,
+        5,
+        10
+      ],
+      "reason": "Native Cisco IOS XE syntax"
+    },
+    {
+      "line": 5,
+      "lines": [
+        3,
+        4,
+        5,
+        10
+      ],
+      "reason": "Create the forwarding table before binding an interface"
+    },
+    {
+      "line": 6,
+      "lines": [
+        3,
+        4,
+        5,
+        10
+      ],
+      "reason": "Native Cisco IOS XE syntax"
+    },
+    {
+      "line": 7,
+      "lines": [
+        3,
+        4,
+        5,
+        10
+      ],
+      "reason": "Native Cisco IOS XE syntax"
+    },
+    {
+      "line": 8,
+      "lines": [],
+      "reason": "Cisco configuration section boundary"
+    },
+    {
+      "line": 9,
+      "lines": [
+        7,
+        8,
+        9
+      ],
+      "reason": "Native Cisco IOS XE syntax"
+    },
+    {
+      "line": 10,
+      "lines": [
+        7,
+        8,
+        9
+      ],
+      "reason": "Create the forwarding table before binding an interface"
+    },
+    {
+      "line": 11,
+      "lines": [
+        7,
+        8,
+        9
+      ],
+      "reason": "Native Cisco IOS XE syntax"
+    },
+    {
+      "line": 12,
+      "lines": [
+        7,
+        8,
+        9
+      ],
+      "reason": "Native Cisco IOS XE syntax"
+    },
+    {
+      "line": 13,
+      "lines": [],
+      "reason": "Cisco configuration section boundary"
+    },
+    {
+      "line": 14,
+      "lines": [
+        2,
+        4
+      ],
+      "reason": "Use the confirmed destination interface"
+    },
+    {
+      "line": 15,
+      "lines": [
+        2,
+        4
+      ],
+      "reason": "Bind the VRF before setting addresses"
+    },
+    {
+      "line": 16,
+      "lines": [
+        2,
+        4
+      ],
+      "reason": "Convert prefix length to a contiguous mask"
+    },
+    {
+      "line": 17,
+      "lines": [
+        2,
+        4
+      ],
+      "reason": "Preserve administrative state on a clean target"
+    },
+    {
+      "line": 18,
+      "lines": [
+        2,
+        4
+      ],
+      "reason": "Native Cisco IOS XE syntax"
+    },
+    {
+      "line": 19,
+      "lines": [],
+      "reason": "Cisco configuration section boundary"
+    },
+    {
+      "line": 20,
+      "lines": [
+        6,
+        8
+      ],
+      "reason": "Use the confirmed destination interface"
+    },
+    {
+      "line": 21,
+      "lines": [
+        6,
+        8
+      ],
+      "reason": "Bind the VRF before setting addresses"
+    },
+    {
+      "line": 22,
+      "lines": [
+        6,
+        8
+      ],
+      "reason": "Convert prefix length to a contiguous mask"
+    },
+    {
+      "line": 23,
+      "lines": [
+        6,
+        8
+      ],
+      "reason": "Preserve administrative state on a clean target"
+    },
+    {
+      "line": 24,
+      "lines": [
+        6,
+        8
+      ],
+      "reason": "Native Cisco IOS XE syntax"
+    },
+    {
+      "line": 25,
+      "lines": [
+        5
+      ],
+      "reason": "Native Cisco IOS XE syntax"
+    },
+    {
+      "line": 26,
+      "lines": [
+        9
+      ],
+      "reason": "Native Cisco IOS XE syntax"
+    },
+    {
+      "line": 27,
+      "lines": [
+        10
+      ],
+      "reason": "Native Cisco IOS XE syntax"
+    },
+    {
+      "line": 28,
+      "lines": [],
+      "reason": "End Cisco configuration mode"
+    }
+  ],
+  "evidence": {
+    "source": "offline translation",
+    "nativeSyntax": "unverified",
+    "forwarding": "unverified",
+    "virtualLab": "unrun",
+    "physicalDevice": "unrun"
+  }
+}

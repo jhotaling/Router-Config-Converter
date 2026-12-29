@@ -1,0 +1,284 @@
+{
+  "schemaVersion": 1,
+  "version": "0.1.1",
+  "status": "candidate ready for lab",
+  "candidateAvailable": true,
+  "options": {
+    "source": "nxos",
+    "target": "eos",
+    "sourceModel": "N9K-C93180YC-EX",
+    "targetModel": "7020SR-24C2",
+    "sourceVersion": "10.x",
+    "targetVersion": "4.x",
+    "confirmed": true,
+    "fragment": false
+  },
+  "detection": {
+    "os": "unknown",
+    "reasons": [
+      "Slot and port Ethernet numbering",
+      "IPv4 address in prefix form",
+      "The syntax is shared or inconclusive. Choose the source OS manually."
+    ],
+    "ambiguous": true
+  },
+  "counts": {
+    "severity": {
+      "error": 0,
+      "warning": 0,
+      "info": 0
+    },
+    "disposition": {
+      "preserved": 8,
+      "transformed": 2,
+      "needs input": 0,
+      "unsupported": 0,
+      "intentionally omitted": 1,
+      "unparsed": 0,
+      "withheld": 0
+    }
+  },
+  "inventory": {
+    "before": {
+      "interfaces": 2,
+      "addressed": 2,
+      "vlans": 0,
+      "services": 0,
+      "vrfs": 0,
+      "staticRoutes": 1,
+      "bgpPeers": 0,
+      "ospfProcesses": 0,
+      "prefixRules": 0,
+      "policyTerms": 0,
+      "aclRules": 0
+    },
+    "after": {
+      "interfaces": 2,
+      "addressed": 2,
+      "vlans": 0,
+      "services": 0,
+      "vrfs": 0,
+      "staticRoutes": 1,
+      "bgpPeers": 0,
+      "ospfProcesses": 0,
+      "prefixRules": 0,
+      "policyTerms": 0,
+      "aclRules": 0
+    }
+  },
+  "mappings": [
+    {
+      "source": "Ethernet1/1",
+      "target": "Ethernet1",
+      "reason": "Explicit port selection. Confirm optics, cabling, speed and license in the lab."
+    },
+    {
+      "source": "Loopback0",
+      "target": "Loopback0",
+      "reason": "Preserve the logical interface role in target syntax."
+    }
+  ],
+  "findings": [],
+  "statements": [
+    {
+      "line": 1,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 2,
+      "status": "preserved",
+      "reason": "Translate the effective setting for hostname.",
+      "object": "hostname",
+      "targets": [
+        1
+      ]
+    },
+    {
+      "line": 3,
+      "status": "preserved",
+      "reason": "Translate the effective setting for Static routes.",
+      "object": "Static routes",
+      "targets": [
+        11
+      ]
+    },
+    {
+      "line": 4,
+      "status": "transformed",
+      "reason": "Map Ethernet1/1 to Ethernet1 and carry over its settings.",
+      "object": "Ethernet1/1",
+      "targets": [
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "line": 5,
+      "status": "preserved",
+      "reason": "Translate the effective setting for Ethernet1/1.",
+      "object": "Ethernet1/1",
+      "targets": [
+        4
+      ]
+    },
+    {
+      "line": 6,
+      "status": "preserved",
+      "reason": "Translate the effective setting for Ethernet1/1.",
+      "object": "Ethernet1/1",
+      "targets": [
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "line": 7,
+      "status": "preserved",
+      "reason": "Keep the host address and network prefix in the target notation.",
+      "object": "Ethernet1/1",
+      "targets": [
+        6
+      ]
+    },
+    {
+      "line": 8,
+      "status": "preserved",
+      "reason": "Translate the effective setting for Ethernet1/1.",
+      "object": "Ethernet1/1",
+      "targets": [
+        7
+      ]
+    },
+    {
+      "line": 9,
+      "status": "transformed",
+      "reason": "Keep the logical interface Loopback0.",
+      "object": "Loopback0",
+      "targets": [
+        8,
+        9,
+        10
+      ]
+    },
+    {
+      "line": 10,
+      "status": "preserved",
+      "reason": "Translate the effective setting for Loopback0.",
+      "object": "Loopback0",
+      "targets": [
+        9
+      ]
+    },
+    {
+      "line": 11,
+      "status": "preserved",
+      "reason": "Keep the host address and network prefix in the target notation.",
+      "object": "Loopback0",
+      "targets": [
+        10
+      ]
+    }
+  ],
+  "output": [
+    {
+      "line": 1,
+      "lines": [
+        2
+      ],
+      "reason": "Preserve system name"
+    },
+    {
+      "line": 2,
+      "lines": [],
+      "reason": "Enable EOS forwarding in the default table"
+    },
+    {
+      "line": 3,
+      "lines": [
+        4,
+        6
+      ],
+      "reason": "Use the selected EOS port or logical interface"
+    },
+    {
+      "line": 4,
+      "lines": [
+        4,
+        5,
+        6
+      ],
+      "reason": "Native Arista EOS syntax"
+    },
+    {
+      "line": 5,
+      "lines": [
+        4,
+        6
+      ],
+      "reason": "Make the EOS port routed before applying IP settings"
+    },
+    {
+      "line": 6,
+      "lines": [
+        4,
+        6,
+        7
+      ],
+      "reason": "Keep the host address and CIDR prefix length"
+    },
+    {
+      "line": 7,
+      "lines": [
+        4,
+        6,
+        8
+      ],
+      "reason": "Enable the configured interface on the clean target"
+    },
+    {
+      "line": 8,
+      "lines": [
+        9
+      ],
+      "reason": "Use the selected EOS port or logical interface"
+    },
+    {
+      "line": 9,
+      "lines": [
+        9,
+        10
+      ],
+      "reason": "Native Arista EOS syntax"
+    },
+    {
+      "line": 10,
+      "lines": [
+        9,
+        11
+      ],
+      "reason": "Keep the host address and CIDR prefix length"
+    },
+    {
+      "line": 11,
+      "lines": [
+        3
+      ],
+      "reason": "Preserve routing table, next hop and prefix"
+    }
+  ],
+  "evidence": {
+    "source": "offline translation",
+    "nativeSyntax": "unverified",
+    "forwarding": "unverified",
+    "virtualLab": "unrun",
+    "physicalDevice": "unrun"
+  }
+}

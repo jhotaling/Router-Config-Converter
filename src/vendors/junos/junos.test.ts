@@ -145,3 +145,49 @@ test('Junos refuses unsupported semantics and incomplete input',()=>{
     assert(!result.findings.some(f=>f.code==='SOURCE_PARSE' || f.code==='TRANSLATION_STOPPED'))
   }
 })
+
+test('Junos speed and media omissions identify the original commands without tracing them to unrelated output',()=>{
+  for(const source of ['eos','iosxe'] as const) {
+    const commands=[
+      'ip routing',
+      source==='eos'?'interface Ethernet1':'interface GigabitEthernet0/0/1',
+      ' description Transit',
+      ' no switchport',
+      source==='eos'?' ip address 192.0.2.1/30':' ip address 192.0.2.1 255.255.255.252',
+      ' speed 1000',
+      ...(source==='iosxe'?[' media-type sfp']:[]),
+      ' no shutdown'
+    ]
+    const r=convert(commands.join('\n'),{source,target:'junos',confirmed:true})
+    assert(r.candidate,JSON.stringify(r.findings))
+    const warnings=r.findings.filter(f=>f.code==='OMITTED_SETTING')
+    assert.deepEqual(warnings.map(f=>f.primaryLine),source==='iosxe'?[6,7]:[6])
+    for (const warning of warnings) {
+      const n=warning.primaryLine!
+      assert.equal(warning.severity,'warning')
+      assert.deepEqual(warning.lines,[n])
+      assert.equal(r.statements[n-1].text.trim(),commands[n-1].trim())
+      assert.deepEqual(r.statements[n-1].targets,[])
+      assert(!r.output.some(o=>o.lines.includes(n)))
+    }
+    const address=r.output.find(o=>o.text.includes(' address '))!
+    assert(address.lines.includes(5) && !address.lines.includes(3))
+    const description=r.output.find(o=>o.text.includes(' description '))!
+    assert(description.lines.includes(3) && !description.lines.includes(5))
+  }
+})
+
+test('Junos forwarding and platform errors point to the exact cause',()=>{
+  const commands=[
+    'hostname TEST','no ip routing','no ipv6 unicast-routing','interface Ethernet1',
+    ' no switchport',' ip address 192.0.2.1/30',' ipv6 address 2001:db8::1/64',
+    ' mtu 9000','router bgp 65000',' network 192.0.2.0/30',' maximum-paths 2'
+  ]
+  const r=convert(commands.join('\n'),{source:'eos',target:'junos',confirmed:true})
+  assert.equal(r.candidate,null)
+  for (const n of [2,3,8,10,11]) {
+    const problem=r.findings.find(f=>f.code==='JUNOS_TARGET' && f.primaryLine===n)
+    assert(problem,commands[n-1])
+    assert.deepEqual(problem.lines,[n])
+  }
+})

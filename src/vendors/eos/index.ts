@@ -1,5 +1,6 @@
 import type {AclRule, ParseContext, Peer, Port, Policy, PrefixRule} from '../../types.ts'
 import {expandVlans, getPort, wildcardToLength} from '../../common.ts'
+import {settingLine} from './locations.ts'
 export {render} from './render.ts'
 
 type Scope =
@@ -55,7 +56,17 @@ function parseInterface(p:Port, t:string, n:number, ctx:ParseContext):boolean {
   } else if ((x=/^(ip|ipv6) address ([\da-f:.]+\/\d+)( secondary)?$/i.exec(t))) {
     const v6=x[1].toLowerCase()==='ipv6'
     if (v6!==x[2].includes(':')) return false
-    if (!v6 && !x[3]) p.addresses=p.addresses.filter(a=>a.includes(':'))
+    if (!v6 && !x[3]) {
+      const primary=p.addresses.findIndex(a=>!a.includes(':'))
+      if (primary!==-1) {
+        const previous=settingLine(p,ctx.lines,/^ip\s+address\s+[\d.]+\/\d+$/i)
+        if (previous!==p.lines[0]) {
+          ctx.omit(previous,'A later command replaces this primary IPv4 address. Verify the final value.','setting')
+          p.lines=p.lines.filter(line=>line!==previous)
+        }
+        p.addresses[primary]=x[2]
+      }
+    }
     if (x[3] && !p.addresses.some(a=>!a.includes(':'))) ctx.issue(n,'EOS_SECONDARY','A secondary address has no primary IPv4 address.')
     if (!p.addresses.includes(x[2])) p.addresses.push(x[2])
   } else if ((x=/^no (ip|ipv6) address$/i.exec(t))) {
@@ -203,7 +214,8 @@ export function parse(ctx:ParseContext):void {
       scope={type:'port',port};ctx.mark(n,name)
       if (kind==='subinterface') ctx.issue(n,'EOS_SUBINTERFACE','Tag encapsulation on an EOS subinterface requires a verified target profile.')
     } else if ((x=/^switchport default mode (access|routed)$/i.exec(t))) {
-      routedDefault=x[1].toLowerCase()==='routed';ctx.mark(n,'Interface defaults')
+      routedDefault=x[1].toLowerCase()==='routed'
+      ctx.omit(n,'The default port mode is used for the listed interfaces only. Verify unlisted ports independently.','setting')
     } else if ((x=/^(no )?(ip routing|ipv6 unicast-routing)(?: vrf ([\w.-]+))?$/i.exec(t))) {
       const ipv6=x[2].toLowerCase().startsWith('ipv6')
       if (x[3]) {
@@ -262,14 +274,16 @@ export function parse(ctx:ParseContext):void {
   }
   for (const p of m.ports) {
     if ((p.kind==='physical'||p.kind==='bundle')&&p.bundle===undefined) p.mode??=routedDefault?'routed':'access'
-    if (p.mode&&p.mode!=='routed'&&p.addresses.length) ctx.issue(p.lines[0],'EOS_SWITCHED_IP','A switched interface has an IP address. Verify the routed-mode prerequisite.')
-    if (p.mode==='trunk'&&!p.allowed?.length&&p.bundle===undefined) ctx.issue(p.lines[0],'EOS_OPEN_TRUNK','Supply an explicit nonempty list of VLANs for this trunk.')
+    const at=(pattern:RegExp)=>settingLine(p,ctx.lines,pattern)
+    if (p.mode&&p.mode!=='routed'&&p.addresses.length) ctx.issue(at(/^(?:ip|ipv6)\s+address\s/i),'EOS_SWITCHED_IP','A switched interface has an IP address. Verify the routed-mode prerequisite.')
+    if (p.mode==='trunk'&&!p.allowed?.length&&p.bundle===undefined) ctx.issue(at(/^switchport\s+(?:mode\s+trunk|trunk\s+allowed)/i),'EOS_OPEN_TRUNK','Supply an explicit nonempty list of VLANs for this trunk.')
     if (p.bundle===undefined&&((p.mode!=='trunk'&&(p.native!==undefined||p.allowed))||(p.mode!=='access'&&p.access!==undefined))) {
-      ctx.issue(p.lines[0],'EOS_PORT_MODE','Review inactive VLAN settings and explicitly select the intended switchport mode.')
+      const field=p.mode!=='access'&&p.access!==undefined?/^switchport\s+access\s+vlan/i:/^switchport\s+trunk\s+(?:native|allowed)/i
+      ctx.issue(at(field),'EOS_PORT_MODE','Review inactive VLAN settings and explicitly select the intended switchport mode.')
     }
-    if (p.vrf) for (const ip of p.addresses) {
-      if (!vrfEnabled.has((ip.includes(':')?'6:':'4:')+p.vrf))
-        ctx.issue(p.lines[0],'EOS_VRF_ROUTING','Confirm forwarding for this VRF and address family before migration.')
+    if (p.vrf) for (const v6 of new Set(p.addresses.map(ip=>ip.includes(':')))) {
+      if (!vrfEnabled.has((v6?'6:':'4:')+p.vrf))
+        ctx.issue(at(v6?/^ipv6\s+address\s/i:/^ip\s+address\s/i),'EOS_VRF_ROUTING','Confirm forwarding for this VRF and address family before migration.')
     }
     const state=passive.get(p.name)??passive.get('default')
     if (state) {
@@ -287,7 +301,7 @@ export function parse(ctx:ParseContext):void {
   }
   for (const p of peers.values()) {
     const base=p.group?groups.get(p.group):undefined
-    if (p.group&&!base) ctx.issue(p.lines[0],'EOS_PEER_GROUP','Define the referenced peer group before translation.')
+    if (p.group&&!base) ctx.issue(settingLine(p,ctx.lines,/^neighbor\s+\S+\s+peer[ -]group\s+/i),'EOS_PEER_GROUP','Define the referenced peer group before translation.')
     m.bgp!.peers.push(base?{...base,...p,remoteAs:p.remoteAs||base.remoteAs,lines:[...base.lines,...p.lines]}:p)
   }
   for (const group of groups.values()) {

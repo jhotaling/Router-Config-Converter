@@ -1,0 +1,16 @@
+{
+  "facts": {
+    "flows": [
+      "permit",
+      "deny",
+      "deny",
+      "permit",
+      "deny",
+      "permit",
+      "permit",
+      "deny"
+    ],
+    "spare": "down"
+  },
+  "unmodeledLines": []
+}

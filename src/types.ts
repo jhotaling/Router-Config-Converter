@@ -1,5 +1,13 @@
 export type OS = 'iosxe'|'ios'|'eos'|'junos'|'nxos'|'frr'
-export interface Finding {severity:'error'|'warning'|'info'; code:string; message:string; lines:number[]; object?:string}
+export interface Finding {
+  severity:'error'|'warning'|'info'; code:string; message:string; object?:string
+  /** Original source line numbers, starting at 1. Empty for file or setup issues. */
+  lines:number[]
+  /** Specific failing command within the related source lines, when known. */
+  primaryLine?:number
+  /** Separate generated output locations, never used as source line numbers. */
+  targetLines?:number[]
+}
 export interface Ref { lines:number[] }
 export interface Service extends Ref {id:number; outer?:number; inner?:number; pop?:number; symmetric?:boolean; bridge?:number}
 export interface Port extends Ref {
@@ -23,15 +31,15 @@ export interface Model {
   ipRouting?:boolean; ipv6Routing?:boolean
 }
 export interface InputLine {n:number; text:string; indent:number; skip?:boolean}
-export interface Statement {line:number; text:string; status:'preserved'|'transformed'|'needs input'|'unsupported'|'intentionally omitted'|'unparsed'; reason:string; object?:string; targets:number[]}
+export interface Statement {line:number; text:string; status:'preserved'|'transformed'|'needs input'|'unsupported'|'intentionally omitted'|'unparsed'|'withheld'; reason:string; object?:string; targets:number[]}
 export interface ParseContext {
   os:OS; lines:InputLine[]; model:Model;
   mark:(line:number,object:string,reason?:string)=>void;
-  omit:(line:number,reason:string)=>void;
+  omit:(line:number,reason:string,kind?:'setting')=>void;
   issue:(line:number,code:string,message:string,severity?:Finding['severity'])=>void;
 }
 export type Emit=(text:string,lines:number[],reason?:string)=>void
-export interface Adapter {parse:(ctx:ParseContext)=>void; render:(model:Model,emit:Emit,options:Options,findings:Finding[])=>void}
+export interface Adapter {parse:(ctx:ParseContext)=>void; render:(model:Model,emit:Emit,options:Options,findings:Finding[],input?:InputLine[])=>void}
 export interface Inventory {name:string; speed?:string; media?:string; reserved?:boolean; breakout?:boolean; management?:boolean}
 export interface Options {
   source:OS|'auto'; target:OS; mapping?:Record<string,string>; confirmed?:boolean; inventory?:Inventory[];

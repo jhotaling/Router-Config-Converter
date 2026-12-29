@@ -1,14 +1,15 @@
 import './style.css'
 import { convert } from '../engine.ts'
 import { examples } from '../examples.ts'
-import { readConfig, prepare } from '../import/index.ts'
+import { ConfigReadError, readConfig, prepare } from '../import/index.ts'
 import { profiles, directions } from '../profiles.ts'
 import { audit, report, mapping, share, canExport } from '../reports/index.ts'
 import { inventoryFor } from '../services/index.ts'
 import type { OS, Options, Result, Inventory } from '../types.ts'
 import { icon } from './icons.ts'
 import { escapeHtml as e, inventoryIssue, parseMap, link, type Selection, type Side } from './view.ts'
-import { shell, pair, bar, review, linkedDetail, mappingPanel, findingsPanel, summary, findingRows, smallButton, inventoryRow, tabKeys, pane, PAGE, findLabel, type Tab } from './panels.ts'
+import { shell, pair, bar, review, linkedDetail, mappingPanel, findingsPanel, summary, smallButton, inventoryRow, tabKeys, pane, PAGE, findLabel, type Tab } from './panels.ts'
+import { findingRows, issueList } from './issues.ts'
 
 const byId=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T
 const app=byId('app')
@@ -58,16 +59,19 @@ function showTab(next:Tab,focus=false){
     review(result,file,sample,wrap,pick)
   if(tab==='compare'){
     pages.src=pages.dst=0
-    if(pick && pick.n>PAGE)highlight(pick)
+    if(pick)highlight(pick)
   }
   if(focus)byId('tab-'+tab).focus({preventScroll:true})
 }
 function update(msg:string,target:Tab=tab) {
   request++
+  byId('import-error').hidden=true
+  toast.hidden=true
   decisions=[...decisions.slice(-15),msg]
   result=convert(raw,options)
-  pick=undefined
-  if(sample&&result.output.length){
+  const first=result.findings.find(f=>f.severity==='error'&&f.lines.length)
+  pick=first?{side:'src',n:first.primaryLine??first.lines[0]}:undefined
+  if(!pick&&sample&&result.output.length){
     const mapped=result.statements.find(s=>/^interface (?!Loopback)/i.test(s.text.trim())&&s.targets.length)
     if(mapped&&mapped.line<=12)pick={side:'src',n:mapped.line}
   }
@@ -102,13 +106,19 @@ function loadExample(id:string){
   options.confirmed=true
   update(`Loaded ${sample} with its example port assignments.`,'compare')
 }
+function rejectImport(message:string){
+  if(modal.open){byId('dialog-error').textContent=message;return}
+  const alert=byId('import-error')
+  toast.hidden=true
+  alert.hidden=false
+  alert.textContent='Import failed. '+message+(raw?' The previous configuration is still open.':'')
+  alert.scrollIntoView({block:'nearest'})
+}
 function loadRaw(text:string,name:string,fragment=false){
   const intake=prepare(text)
   if(!intake.lines.length || !text.trim()){
-    const msg=intake.findings[0]?.message??'Choose a nonempty configuration.'
-    if(modal.open)byId('dialog-error').textContent=msg
-    else notice(msg+' Previous input retained.')
-    return
+    const issue=intake.findings[0], n=issue?.lines[0]
+    return rejectImport((n?'Line '+n+'. ':'')+(issue?.message??'Choose a nonempty configuration.'))
   }
   dismiss()
   decisions=[]
@@ -132,8 +142,10 @@ async function openFile(file:File,map=false){
     options.mapping=assignments
     options.confirmed=false
     update('Loaded a port mapping file.','mapping')
-  }catch{
-    if(request===key)notice(map?'Use a JSON object of source and target port names. Previous mapping retained.':'Use a UTF-8 file up to 4 MiB. Previous input retained.')
+  }catch(error){
+    if(request!==key)return
+    if(map)notice('Use a JSON object of source and target port names. Previous mapping retained.')
+    else rejectImport(error instanceof ConfigReadError?error.message:'Could not read the file. Use a UTF-8 file up to 4 MiB.')
   }
 }
 
@@ -213,6 +225,7 @@ function changePort(){
   options.mapping=Object.fromEntries(Array.from(fields,i=>[i.dataset.source!,i.value.trim()]))
   options.confirmed=false
   request++
+  pick=undefined
   result=convert(raw,options)
   byId('bar').innerHTML=bar(result,tab)
   const confirm=byId<HTMLButtonElement>('confirm')
@@ -251,7 +264,10 @@ function highlight(selected:Selection,focus=false){
       if(first===n){
         const top=line.offsetTop-box.scrollTop
         if(top<0||top+line.offsetHeight>box.clientHeight)box.scrollTop=line.offsetTop-box.clientHeight/2
-        if(focus&&side===selected.side)line.focus({preventScroll:true})
+        if(focus&&side===selected.side){
+          line.focus({preventScroll:true})
+          line.scrollIntoView({block:'nearest',inline:'nearest'})
+        }
       }
     })
   }
@@ -273,7 +289,7 @@ function help(){
   dialog('RouteShift guide',`<p>Work locally on a sanitized copy. Nothing is sent to a router or remote service. Clear the session when you finish.</p>
     <h3>1. Choose the configuration</h3><p>Drop a UTF-8 file here or paste up to 4 MiB. Check the detected OS, model and release. The version families are lab templates. Mark an incomplete excerpt as partial.</p>
     <h3>2. Check assignments</h3><p>In Port mapping, compare suggested data ports with the actual target. Edit the inventory when needed and confirm the mapping. Changes require a new review.</p>
-    <h3>3. Inspect the translation</h3><p>Select a line to highlight linked commands. The arrow keys move between lines. Use the magnifier to find an address. Protected lines and unknown input are withheld.</p>
+    <h3>3. Inspect the translation</h3><p>Select a line number to see the original location and reason. Related numbers identify commands in the same block or dependency. Search Findings for a line number, such as 38. Errors block export. Warnings identify settings to review or restore separately. Protected and unknown text stays hidden.</p>
     <h3>4. Validate in a lab</h3><p>Review Findings and Summary. A candidate for lab review still needs independent syntax and device checks. Export the report for a migration checklist. No configuration is applied automatically.</p>`)
 }
 
@@ -323,7 +339,17 @@ app.addEventListener('click',event=>{
   if(Object.hasOwn(actions,id)){actions[id]();return}
   if(Object.hasOwn(files,id))return save(id as keyof typeof files)
   if(d.side)return highlight({side:d.side as Side,n:Number(d.line)})
+  if(d.issuePage!==undefined){
+    const page=Number(d.issuePage)
+    if(tab==='warning')byId('findings').innerHTML=findingRows(result.findings,field('filter').value,field('severity').value,page)
+    else byId('issues').outerHTML=issueList(result,page)
+    const box=byId(tab==='warning'?'findings':'issues')
+    if(result.status==='blocked'&&tab==='compare')byId('dst-lines').scrollTop=0
+    box.querySelector<HTMLElement>('.issue-pages button:enabled')?.focus()
+    return
+  }
   if(d.jump||d.found){
+    toast.hidden=true
     dismiss()
     if(tab!=='compare')showTab('compare')
     return highlight({side:(d.found||'src') as Side,n:Number(d.jump||d.number)},true)

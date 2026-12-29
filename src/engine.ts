@@ -13,7 +13,7 @@ import * as nxos from './vendors/nxos/index.ts'
 import * as frr from './vendors/frr/index.ts'
 
 const adapters:Record<OS,Adapter>={ios:cisco,iosxe:cisco,eos,junos,nxos,frr}
-export const version='0.1.0'
+export const version='0.1.1'
 const supported=(value:unknown):value is OS=>typeof value==='string' && Object.hasOwn(adapters,value)
 const error=(code:string,message:string,lines:number[]=[]):Finding=>({code,message,severity:'error',lines})
 
@@ -34,12 +34,13 @@ function parse(os:OS,input:ReturnType<typeof prepare>){
       row.object=object
       row.reason=reason??'Translate the effective setting for '+object+'.'
     },
-    omit(n,reason){
+    omit(n,reason,kind){
       const row=statements[n-1]
       if(!row||input.lines[n-1].skip||row.status==='unsupported') return
       row.status='intentionally omitted'
       row.reason=reason
       row.text='[omitted]'
+      if(kind==='setting') findings.push({code:'OMITTED_SETTING',severity:'warning',message:reason,lines:[n]})
     },
     issue(n,code,message,severity='error'){
       findings.push({code,message,severity,lines:n>0?[n]:[]})
@@ -55,7 +56,7 @@ function parse(os:OS,input:ReturnType<typeof prepare>){
   try {adapters[os].parse(ctx)}
   catch {findings.push(error('SOURCE_PARSE','This input could not be parsed safely. Check the dialect, hierarchy and numeric values.'))}
   const unknown=statements.filter(s=>s.status==='unparsed').map(s=>s.line)
-  if(unknown.length) findings.push(error('UNPARSED','Unrecognized statements may change behavior. Review the highlighted lines in the original file.',unknown))
+  if(unknown.length) findings.push(error('UNPARSED','No translation rule matched. Check the selected source OS and inspect the original command. Unrecognized text is hidden for privacy.',unknown))
   for(const f of input.findings) if(f.severity==='error') for(const n of f.lines){
     const row=statements[n-1]
     if(row){row.status='needs input';row.reason=f.message}
@@ -80,14 +81,19 @@ function compareInterfaces(a:Model,b:Model,findings:Finding[]){
     if(p.mtu!==q.mtu) differences.push('MTU')
     if(differences.length) findings.push(error('PORT_DRIFT','Re-reading '+p.name+' changed '+differences.join(', ')+'.',p.lines))
   }
-  if(byName.size||b.ports.length!==a.ports.length) findings.push(error('PORT_SET','Target interface count or identity changed. Review the port map.'))
+  if(byName.size||b.ports.length!==a.ports.length) findings.push(error('PORT_SET','Target interface count or identity changed. Review the port map.',a.ports.map(p=>p.lines[0])))
   const globalOnly=b.os==='eos'
   const v6=a.routes.some(r=>(!globalOnly||!r.vrf)&&r.prefix.includes(':'))||a.ports.some(p=>(!globalOnly||!p.vrf)&&p.addresses.some(ip=>ip.includes(':')))
   const v4=a.routes.some(r=>(!globalOnly||!r.vrf)&&!r.prefix.includes(':'))||a.ports.some(p=>(!globalOnly||!p.vrf)&&p.addresses.some(ip=>ip.includes('.')))
-  if(b.os==='eos' && (v4||a.bgp||a.ospf) && b.ipRouting!==true) findings.push(error('FORWARDING_V4','EOS IPv4 routing has not been enabled.'))
-  if((b.os==='eos'||b.os==='iosxe') && v6 && b.ipv6Routing!==true) findings.push(error('FORWARDING_V6','IPv6 routing has not been enabled.'))
-  if(a.ipRouting===false&&b.ipRouting!==false&&v4) findings.push(error('FORWARDING_CHANGED','Source IPv4 routing was disabled.'))
-  if(a.ipv6Routing===false&&b.ipv6Routing!==false&&v6) findings.push(error('FORWARDING_CHANGED','Source IPv6 routing was disabled.'))
+  const refs=(ipv6:boolean)=>[
+    ...a.routes.filter(r=>r.prefix.includes(':')===ipv6).flatMap(r=>r.lines),
+    ...a.ports.filter(p=>p.addresses.some(ip=>ip.includes(':')===ipv6)).flatMap(p=>p.lines),
+    ...(!ipv6?[...(a.bgp?.lines??[]),...(a.ospf?.lines??[])]:[])
+  ]
+  if(b.os==='eos' && (v4||a.bgp||a.ospf) && b.ipRouting!==true) findings.push(error('FORWARDING_V4','EOS IPv4 routing has not been enabled.',refs(false)))
+  if((b.os==='eos'||b.os==='iosxe') && v6 && b.ipv6Routing!==true) findings.push(error('FORWARDING_V6','IPv6 routing has not been enabled.',refs(true)))
+  if(a.ipRouting===false&&b.ipRouting!==false&&v4) findings.push(error('FORWARDING_CHANGED','Source IPv4 routing was disabled.',refs(false)))
+  if(a.ipv6Routing===false&&b.ipv6Routing!==false&&v6) findings.push(error('FORWARDING_CHANGED','Source IPv6 routing was disabled.',refs(true)))
 }
 
 function resolveOptions(opt:Options,detection:Detection,problems:Finding[]){
@@ -135,6 +141,9 @@ export function convert(raw:string,opt:Options):Result{
   const options=resolveOptions(opt,detection,problems)
   const {source,target}=options
   const {model:before,findings,statements}=parse(source,input)
+  if(!input.lines.length){
+    return {version,status:'blocked',options,detection,before,after:emptyModel(target),mappings:[],statements,output:[],findings,candidate:null}
+  }
   findings.unshift(...problems)
   let mappings:Result['mappings']=[], after=emptyModel(target)
   const output:OutputLine[]=[]
@@ -143,12 +152,16 @@ export function convert(raw:string,opt:Options):Result{
     if(!before.ports.length&&!before.routes.length&&!before.bgp&&!before.ospf&&!before.vlans.length){
       findings.push(error('NO_NETWORK','No usable network objects were found. Check the file and source OS.'))
     }
-    validateRouting(before,options,findings)
+    // Locate commands before display redaction. Only numeric references leave
+    // the locator, including for a directive already rejected during parsing.
+    validateRouting(before,options,findings,input.lines)
     const mapped=structuredClone(before)
-    mappings=mapPorts(mapped,options,findings)
+    mappings=mapPorts(mapped,options,findings,input.lines)
     if(!options.confirmed) findings.push({severity:'warning',code:'UNCONFIRMED',message:'Review and confirm the port assignments and lab inventory before export.',lines:[]})
     if(options.fragment) findings.push({severity:'warning',code:'FRAGMENT',message:'A partial input can hide required policies and defaults. Use a complete configuration to export.',lines:[]})
-    if(!failed()){
+    // Check independent target constraints even when an unrelated source command
+    // failed. A partial rendering is never returned or treated as a candidate.
+    if(!problems.length&&!findings.some(f=>f.code==='SOURCE_PARSE')){
       let linkCount=0
       const globalRefs=new Map<string,number[]>()
       for(const s of statements){
@@ -158,36 +171,75 @@ export function convert(raw:string,opt:Options):Result{
       adapters[target].render(mapped,(text,lines,reason)=>{
         if(!lines.length) lines=globalRefs.get(text.trim().toLowerCase())??[]
         linkCount+=lines.length
-        if(linkCount>750000) throw new Error('Source span limit')
-        if(/[\r\n\0]/.test(text)||output.length>=30000) throw new Error('Output outside supported bounds')
+        if(linkCount>750000||/[\r\n\0]/.test(text)||output.length>=30000){
+          findings.push(error('OUTPUT_LIMIT','The generated configuration exceeds the safe output limits. Review the size and structure of the affected scope.',lines))
+          throw new RangeError('Output outside supported bounds')
+        }
         output.push({text,lines:[...new Set(lines.filter(n=>n>0&&n<=statements.length))],reason:reason??(lines.length?'Native '+profiles[target].label+' syntax':'Generated target prerequisite')})
-      },options,findings)
+      },options,findings,input.lines)
+    }
+    if(!failed()){
+      indexTrace(statements,output,mappings)
       const native=output.map(o=>o.text).join('\n')+'\n'
       const check=parse(target,prepare(native))
       after=check.model
       for(const f of check.findings.filter(f=>f.severity==='error')){
         const lines=[...new Set(f.lines.flatMap(n=>output[n-1]?.lines??[]))]
-        findings.push(error('TARGET_'+f.code,'Target check failed'+(f.lines.length?' at output line '+f.lines.join(', '):'')+'. '+f.message,lines))
+        findings.push({...error('TARGET_'+f.code,'Generated configuration check failed. '+f.message,lines),targetLines:f.lines})
       }
       compareInterfaces(mapped,after,findings)
-      compareServices(mapped,after,findings)
-      compareRouting(mapped,after,findings)
-      indexTrace(statements,output,mappings)
+      compareServices(mapped,after,findings,input.lines)
+      compareRouting(mapped,after,findings,output,statements)
     }
   }catch{
-    findings.push(error('TRANSLATION_STOPPED','A conversion rule could not safely handle this input. Review the source profile, values and mapping.'))
+    if(findings.at(-1)?.code!=='OUTPUT_LIMIT')
+      findings.push(error('TRANSLATION_STOPPED','A conversion rule stopped without identifying a single source command. Review the source profile, values and mapping.'))
+  }
+  const flagged=new Set<number>()
+  const continuations=new Map<number,number[]>()
+  let start=0
+  for(const s of statements){
+    if(s.text!=='[continued]'){start=s.line;continue}
+    if(!continuations.has(start))continuations.set(start,[])
+    continuations.get(start)!.push(s.line)
+  }
+  for(const f of findings){
+    if(continuations.size){
+      const extra=f.lines.flatMap(n=>continuations.get(n)??[])
+      if(extra.length){
+        if(f.lines.length===1)f.primaryLine??=f.lines[0]
+        f.lines.push(...extra)
+      }
+    }
+    f.lines=[...new Set(f.lines.filter(n=>Number.isSafeInteger(n)&&n>0&&n<=statements.length))].sort((a,b)=>a-b)
+    if(f.primaryLine&&!f.lines.includes(f.primaryLine))delete f.primaryLine
+    if(f.severity!=='info') for(const n of f.lines) flagged.add(n)
+    if(f.severity==='warning'&&['OMITTED_SETTING','EOS_MEDIA','EOS_SPEED'].includes(f.code)){
+      for(const n of f.lines){
+        const s=statements[n-1]
+        if(!s.targets.length&&s.status==='transformed'&&(f.code==='OMITTED_SETTING'||/^(media-type|speed)\s/i.test(s.text.trim()))){
+          s.status='intentionally omitted'
+          s.reason=f.message
+        }
+      }
+    }
   }
   if(failed()){
     for(const f of findings) if(f.severity==='error') for(const n of f.lines){
       const row=statements[n-1]
+      if(f.primaryLine&&n!==f.primaryLine)continue
       if(row?.status==='transformed'||row?.status==='preserved'){row.status='needs input';row.reason=f.message}
     }
     for(const s of statements){
-      if(s.status==='transformed'||s.status==='preserved'){s.status='needs input';s.reason='No complete translation because of unresolved dependencies.'}
+      if(s.status==='transformed'||s.status==='preserved'){s.status='withheld';s.reason='Recognized. Another issue prevented export of the configuration.'}
       s.targets=[]
     }
     output.length=0
     after=emptyModel(target)
+  }else{
+    const implicit=statements.filter(s=>s.status==='transformed'&&!s.targets.length&&!flagged.has(s.line)).map(s=>s.line)
+    if(implicit.length) findings.push({code:'NO_DIRECT_OUTPUT',severity:'info',lines:implicit,
+      message:'No separate target command was generated. Check the effective setting and platform default.'})
   }
   const status=failed()?'blocked':!options.confirmed||options.fragment?'needs review':'candidate ready for lab'
   const candidate=status==='candidate ready for lab'?output.map(o=>o.text).join('\n')+'\n':null

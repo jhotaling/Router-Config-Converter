@@ -136,3 +136,36 @@ test('Cisco command-reference formatting with flattened BGP and legacy defaults'
   ].join('\n')
   assert.equal(checked(raw).bgp?.peers[0].remoteAs,'64513')
 })
+
+test('Cisco renderer identifies omitted speed and media without linking either to an emitted interface command',()=>{
+  const raw=['interface Ethernet1','   no switchport','   speed 1000','   ip address 192.0.2.1/30','ip routing'].join('\n')
+  const m=checked(raw,'eos')
+  const p=m.ports[0]
+  p.name='GigabitEthernet0/0/1'
+  const findings:Finding[]=[], refs:number[]=[]
+  render(m,(_,lines)=>refs.push(...lines),{source:'eos',target:'iosxe'},findings,prepare(raw).lines)
+  assert.deepEqual(findings.map(f=>[f.code,f.severity,f.lines,f.primaryLine]),[['OMITTED_SETTING','warning',[3],3]])
+  assert(!refs.includes(3))
+  assert(refs.includes(4))
+  // Exercise mapped media metadata without requiring EOS to accept another dialect's command.
+  p.media='sfp'
+  p.lines.push(6)
+  findings.length=0
+  render(m,()=>{}, {source:'eos',target:'iosxe'},findings,prepare(raw+'\n media-type sfp').lines)
+  assert.deepEqual(findings.map(f=>[f.code,f.lines,f.primaryLine]),[['OMITTED_SETTING',[3],3],['OMITTED_SETTING',[6],6]])
+  findings.length=0
+  render(m,()=>{}, {source:'eos',target:'iosxe'},findings)
+  assert.deepEqual(findings.map(f=>f.lines),[p.lines,p.lines])
+})
+
+test('Cisco renderer highlights original multipath and send-community commands on blocked translations',()=>{
+  const raw=[
+    'ip routing','router bgp 65001','   maximum-paths 4 ecmp 4',
+    '   neighbor 192.0.2.2 remote-as 65001','   neighbor 192.0.2.2 send-community'
+  ].join('\n')
+  const m=checked(raw,'eos')
+  const findings:Finding[]=[]
+  render(m,()=>{}, {source:'eos',target:'iosxe'},findings,prepare(raw).lines)
+  assert.deepEqual(findings.map(f=>[f.code,f.primaryLine]),[['IOS_COMMUNITY',5],['IOS_IBGP_MULTIPATH',3]])
+  for (const f of findings) assert(f.lines.includes(f.primaryLine!))
+})

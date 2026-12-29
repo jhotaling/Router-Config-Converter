@@ -1,6 +1,8 @@
 import type {Finding, Inventory, Mapping, Model, Options, OS, Port} from '../types.ts'
 import {inventoryFor, key, mediaConflict, rateConflict, validName} from './inventory.ts'
 import {checkServices} from './layer2.ts'
+import {origin} from './location.ts'
+import type {Source} from './location.ts'
 
 export {inventoryFor} from './inventory.ts'
 export {compareServices} from './layer2.ts'
@@ -50,41 +52,42 @@ function compatible(p:Port,slot:Inventory){
     !rateConflict(p.speed,slot.speed)&&!mediaConflict(p.media,slot.media)
 }
 
-function reviewSource(model:Model,opts:Options,findings:Finding[]){
+function reviewSource(model:Model,opts:Options,findings:Finding[],input:Source){
   if(!opts.sourceModel || !['ASR-920-24SZ-IM','ISR 4331','7020SR-24C2','N9K-C93180YC-EX'].includes(opts.sourceModel))return
   const specs=new Map(inventoryFor(model.os,opts.sourceModel).map(v=>[key(model.os,v.name),v]))
   for(const p of model.ports)if(p.kind==='physical'){
     const slot=specs.get(key(model.os,p.name))
-    if(!slot||slot.breakout)findings.push({severity:'warning',code:'SOURCE_INVENTORY',object:p.name,lines:p.lines,
+    if(!slot||slot.breakout)findings.push({severity:'warning',code:'SOURCE_INVENTORY',object:p.name,...origin(p,input),
       message:p.name+' is outside the fixed data port template for '+opts.sourceModel+'. Verify the source variant, modules and lane layout.'})
-    else if(rateConflict(p.speed,slot.speed))findings.push({severity:'error',code:'SOURCE_SPEED',object:p.name,lines:p.lines,
+    else if(rateConflict(p.speed,slot.speed))findings.push({severity:'error',code:'SOURCE_SPEED',object:p.name,...origin(p,input,/^speed\s/i),
       message:p.name+' specifies a speed outside the selected source profile. Verify the interface and hardware model.'})
   }
 }
 
 // The engine passes a clone. Source strings in the original model and evidence
 // remain stable even when two destination names exchange places.
-export function mapPorts(model:Model,opts:Options,findings:Finding[]):Mapping[] {
-  reviewSource(model,opts,findings)
-  checkServices(model,opts,findings)
+export function mapPorts(model:Model,opts:Options,findings:Finding[],input:Source=[]):Mapping[] {
+  reviewSource(model,opts,findings,input)
+  checkServices(model,opts,findings,input)
   const source=model.os, target=opts.target
   const inventory=inventoryIndex(opts,findings)
   const physical=[...inventory.values()].filter(v=>!v.management&&!v.reserved&&!v.breakout)
   const explicit=opts.mapping!==undefined
   const custom=new Map<string,string>()
   const ports=new Map(model.ports.map(p=>[key(source,p.name),p]))
-  const report=(code:string,message:string,lines:number[]=[],object?:string)=>
-    findings.push({severity:'error',code,message,lines,object})
+  const report=(code:string,message:string,lines:number[]=[],object?:string,primaryLine=lines[0])=>
+    findings.push({severity:'error',code,message,lines,object,primaryLine})
   if(explicit) {
     if(!opts.mapping||typeof opts.mapping!=='object'||Array.isArray(opts.mapping))
       report('MAP_INVALID','Supply a mapping object with source and target port names.')
     else for(const [from,to] of Object.entries(opts.mapping)){
       const id=key(source,from)
-      if(!ports.has(id)){report('MAP_STALE','A mapped source port is absent. Reload the mapping for this input.');continue}
-      if(custom.has(id)){report('MAP_AMBIGUOUS','Multiple entries refer to the same source interface.',ports.get(id)?.lines);continue}
+      const port=ports.get(id)
+      if(!port){report('MAP_STALE','A mapped source port is absent. Reload the mapping for this input.');continue}
+      if(custom.has(id)){report('MAP_AMBIGUOUS','Multiple entries refer to the same source interface.',origin(port,input).lines);continue}
       if(to==='')continue
       if(typeof to!=='string'||!/^[A-Za-z][A-Za-z0-9._/-]{0,63}$/.test(to)){
-        report('MAP_INVALID','Specify a valid destination interface name.',ports.get(id)?.lines)
+        report('MAP_INVALID','Specify a valid destination interface name.',origin(port,input).lines)
         continue
       }
       custom.set(id,to)
@@ -98,7 +101,7 @@ export function mapPorts(model:Model,opts:Options,findings:Finding[]):Mapping[] 
     const original=p.name
     const sourceId=key(source,original)
     const request=custom.get(sourceId)
-    const fail=(code:string,msg:string)=>report(code,original+' '+msg,p.lines,original)
+    const fail=(code:string,msg:string,command?:RegExp)=>report(code,original+' '+msg,origin(p,input,command).lines,original)
     if(renamed.has(sourceId))fail('SOURCE_DUPLICATE','is ambiguous. Resolve duplicate source names before mapping.')
     if(p.unit!==undefined&&p.unit!==0)fail('UNIT_UNSUPPORTED','has a nonzero unit. Supply explicit encapsulation and unit support.')
     let proposed='', reason=''
@@ -126,8 +129,8 @@ export function mapPorts(model:Model,opts:Options,findings:Finding[]):Mapping[] 
         if(slot.management)fail('MANAGEMENT_ISOLATION','cannot use management destination '+proposed+'.')
         if(slot.breakout)fail('BREAKOUT_UNVERIFIED','cannot use '+proposed+' without an independently verified lane layout.')
         if(slot.reserved)fail('PORT_RESERVED','uses reserved destination '+proposed+'.')
-        if(rateConflict(p.speed,slot.speed))fail('SPEED_MISMATCH','has an incompatible or unrecognized speed for '+proposed+'.')
-        if(mediaConflict(p.media,slot.media))fail('MEDIA_MISMATCH','requires different media from '+proposed+'. Verify the actual installed optics and cabling.')
+        if(rateConflict(p.speed,slot.speed))fail('SPEED_MISMATCH','has an incompatible or unrecognized speed for '+proposed+'.',/^speed\s/i)
+        if(mediaConflict(p.media,slot.media))fail('MEDIA_MISMATCH','requires different media from '+proposed+'. Verify the actual installed optics and cabling.',/^media-type\s/i)
       }
     }else if(p.kind==='bdi'||p.kind==='subinterface'){
       reason='No verified encapsulation mapping. Review the service findings.'
@@ -141,9 +144,10 @@ export function mapPorts(model:Model,opts:Options,findings:Finding[]):Mapping[] 
     if(proposed){
       const id=key(target,proposed)
       const other=used.get(id)
+      const here=origin(p,input)
       if(other)report('MAP_DUPLICATE',other.source+' and '+original+' both map to '+proposed+'. Choose distinct targets.',
-        [...other.lines,...p.lines],original)
-      else used.set(id,{source:original,lines:p.lines})
+        [...other.lines,...here.lines],original,here.primaryLine)
+      else used.set(id,{source:original,lines:here.lines})
       p.name=proposed
       if(target==='junos')p.unit=0
       else delete p.unit
@@ -157,7 +161,7 @@ export function mapPorts(model:Model,opts:Options,findings:Finding[]):Mapping[] 
     const destination=renamed.get(key(source,name))
     if(destination)peer.updateSource=destination
     else if(!/^(?:[0-9.]+|[0-9a-f]*:[0-9a-f:.]*)$/i.test(name))
-      report('UPDATE_SOURCE_MISSING','BGP update source has no resolved target interface.',peer.lines)
+      report('UPDATE_SOURCE_MISSING','BGP update source has no resolved target interface.',origin(peer,input,/^neighbor\s+\S+\s+update-source\s/i).lines)
   }
   return mappings
 }

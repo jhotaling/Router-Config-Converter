@@ -1,8 +1,11 @@
 import {test} from 'node:test'
+import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {emptyModel,getPort} from '../common.ts'
 import type {Finding, Model, Options} from '../types.ts'
 import {inventoryFor,mapPorts,compareServices} from './index.ts'
+import {convert} from '../engine.ts'
+import {prepare} from '../import/index.ts'
 
 function run(input:Model,overrides:Partial<Options>={}){
   const mapped=structuredClone(input), findings:Finding[]=[]
@@ -29,6 +32,7 @@ test('collision names both sources, rejects missing, stale and injected mappings
   const duplicate=run(edge,{mapping:{[one]:'Ethernet1',[two]:'ethernet1'}})
   assert.deepEqual(duplicate.codes,['MAP_DUPLICATE'])
   assert.deepEqual(duplicate.findings[0].lines,[2,3])
+  assert.equal(duplicate.findings[0].primaryLine,3)
   assert.ok([one,two].every(name=>duplicate.findings[0].message.includes(name)))
   assert.ok(run(edge,{mapping:{[one]:'Ethernet1'}}).codes.includes('MAP_MISSING'))
   assert.ok(run(edge,{mapping:{bad:'Ethernet1'}}).codes.includes('MAP_STALE'))
@@ -86,7 +90,63 @@ test('C02 and N01 preserve tag identities and BDI dependencies in blocked eviden
   assert.deepEqual(n.codes,['QINQ_UNVERIFIED','QINQ_UNVERIFIED'])
   assert.match(n.findings[0].message,/service 17.*310\/41.*BDI77.*egress restore 2/)
   assert.match(n.findings[1].message,/service 18.*310\/42.*BDI78.*egress restore 2/)
+  // Without input text, use the service declarations themselves.
+  assert.deepEqual(n.findings.map(f=>f.primaryLine),[4,10])
   assert.deepEqual(n.mapped.vlans,[])
+})
+
+test('C02 and N01 select the exact source classifier with distinct BDI dependencies',()=>{
+  const read=(file:string)=>readFileSync(new URL('../../test-pack/examples/'+file,import.meta.url),'utf8')
+  const opts:Options={source:'iosxe',target:'eos',confirmed:true}
+  const c=convert(read('C02-asr920-evc.cfg'),opts).findings.find(f=>f.code==='EVC_UNVERIFIED')
+  assert.equal(c?.primaryLine,8)
+  const raw=read('N01-asr920-qinq.cfg')
+  const n=convert(raw,opts).findings.filter(f=>f.code==='QINQ_UNVERIFIED')
+  assert.deepEqual(n.map(f=>f.primaryLine),[8,13])
+  assert.deepEqual(n.map(f=>[...f.lines].sort((a,b)=>a-b)),[
+    [3,7,8,9,10,18,19,20],[3,12,13,14,15,22,23,24]
+  ])
+  const changed=raw.replace('  encapsulation dot1q 310 second-dot1q 41','  ! lab note\n\n  encapsulation dot1q 310 second-dot1q 41')
+  const r=convert(changed,opts).findings.filter(f=>f.code==='QINQ_UNVERIFIED')
+  assert.deepEqual(r.map(f=>f.primaryLine),[10,15])
+  for(const f of r)assert.ok(f.primaryLine&&f.lines.includes(f.primaryLine))
+})
+
+test('mapping findings identify only the implicated interface and effective media/speed setting',()=>{
+  const config=['hostname LAB','interface GigabitEthernet0/0/1',' description Transit',' speed 1000',' speed 100',
+    ' media-type rj45',' no shutdown','interface GigabitEthernet0/0/2',' shutdown','end'].join('\n')
+  const result=convert(config,{source:'iosxe',target:'eos',confirmed:true,mapping:{[one]:'Ethernet1',[two]:'Ethernet1'}})
+  const find=(code:string)=>result.findings.find(f=>f.code===code)
+  assert.equal(find('SPEED_MISMATCH')?.primaryLine,5)
+  assert.equal(find('MEDIA_MISMATCH')?.primaryLine,6)
+  assert.deepEqual(find('MAP_DUPLICATE')?.lines,[2,8])
+  assert.equal(find('MAP_DUPLICATE')?.primaryLine,8)
+})
+
+test('L02 public lab media and missing update-source findings refer to original commands',()=>{
+  const raw=readFileSync(new URL('../../test-pack/public-lab/L02-ios-border.cfg',import.meta.url),'utf8')
+  const opts:Options={source:'ios',target:'eos',confirmed:true}
+  const media=convert(raw,opts).findings.find(f=>f.code==='MEDIA_MISMATCH')
+  assert.equal(media?.primaryLine,18)
+  assert.deepEqual(media?.lines.slice().sort((a,b)=>a-b),[14,18])
+  const missing=convert(raw.replace('update-source Loopback0','update-source Loopback99'),opts)
+  assert.equal(missing.findings.find(f=>f.code==='UPDATE_SOURCE_MISSING')?.primaryLine,42)
+})
+
+test('inherited trunk drift and extra rendered VLANs never use target lines as source evidence',()=>{
+  const source=emptyModel('eos'), parsed=emptyModel('nxos')
+  const input=prepare('interface Port-Channel7\n switchport mode trunk\n switchport trunk native vlan 20\ninterface Ethernet1\n channel-group 7 mode active').lines
+  Object.assign(getPort(source,'Port-Channel7',1),{mode:'trunk',native:20,lines:[1,2,3]})
+  Object.assign(getPort(source,'Ethernet1/1',4),{bundle:7,lacp:'active',lines:[4,5]})
+  Object.assign(getPort(parsed,'Port-Channel7',110),{mode:'trunk',native:20})
+  Object.assign(getPort(parsed,'Ethernet1/1',120),{bundle:7,lacp:'active',native:30})
+  parsed.vlans=[{id:40,lines:[100]}]
+  const findings:Finding[]=[]
+  compareServices(source,parsed,findings,input)
+  assert.equal(findings[0].primaryLine,3)
+  assert.deepEqual(findings[0].lines,[3,1,5,4])
+  assert.deepEqual(findings[1].lines,[])
+  assert.deepEqual(findings[1].targetLines,[100])
 })
 
 test('L03 lab requires five usable ports and cannot consume management',()=>{

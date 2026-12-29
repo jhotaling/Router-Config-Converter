@@ -1,0 +1,12 @@
+{
+  "source": "ios",
+  "target": "eos",
+  "sourceModel": "IOSv",
+  "sourceVersion": "15.7",
+  "targetModel": "7020SR-24C2",
+  "targetVersion": "4.x",
+  "confirmed": true,
+  "mapping": {
+    "GigabitEthernet0/1": "Ethernet1"
+  }
+}

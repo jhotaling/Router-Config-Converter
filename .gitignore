@@ -4,6 +4,7 @@ scratch/
 .env
 .env.*
 /qa/conversion/.work-*/
+/qa/conversion/.line-checks-*/
 
 # Keep the published app and packages. Ignore other local build outputs.
 /dist/*
@@ -14,10 +15,17 @@ scratch/
 !/release/RouteShift-0.1.0-31fedf9e3a9c-app.zip
 !/release/RouteShift-0.1.0-31fedf9e3a9c-developer.zip
 !/release/RouteShift-0.1.0-31fedf9e3a9c-checksums.json
+!/release/RouteShift-0.1.1-a0522298244b-app.zip
+!/release/RouteShift-0.1.1-a0522298244b-developer.zip
+!/release/RouteShift-0.1.1-a0522298244b-checksums.json
 
 # Only the reviewed, public-fixture QA runs belong to this release.
 /qa/behavior/evidence/*
 !/qa/behavior/evidence/31fedf9e3a9c/
+!/qa/behavior/evidence/a0522298244b/
 /qa/conversion/evidence/*
 !/qa/conversion/evidence/31fedf9e3a9c-20261229T220941364Z.json
 !/qa/conversion/evidence/31fedf9e3a9c-20261229T221001974Z.json
+!/qa/conversion/evidence/a0522298244b-20261229T232824176Z.json
+!/qa/conversion/evidence/a0522298244b-20261229T232844233Z.json
+!/qa/conversion/evidence/a0522298244b-lines.json

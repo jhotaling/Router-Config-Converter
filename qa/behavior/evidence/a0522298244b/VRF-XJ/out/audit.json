@@ -1,0 +1,365 @@
+{
+  "schemaVersion": 1,
+  "version": "0.1.1",
+  "status": "candidate ready for lab",
+  "candidateAvailable": true,
+  "options": {
+    "source": "iosxe",
+    "target": "junos",
+    "sourceModel": "ISR 4331",
+    "targetModel": "vMX",
+    "sourceVersion": "17.x",
+    "targetVersion": "22.x",
+    "confirmed": true,
+    "fragment": false
+  },
+  "detection": {
+    "os": "iosxe",
+    "reasons": [
+      "Three-part GigabitEthernet name"
+    ],
+    "ambiguous": false
+  },
+  "counts": {
+    "severity": {
+      "error": 0,
+      "warning": 0,
+      "info": 0
+    },
+    "disposition": {
+      "preserved": 0,
+      "transformed": 18,
+      "needs input": 0,
+      "unsupported": 0,
+      "intentionally omitted": 5,
+      "unparsed": 0,
+      "withheld": 0
+    }
+  },
+  "inventory": {
+    "before": {
+      "interfaces": 2,
+      "addressed": 2,
+      "vlans": 0,
+      "services": 0,
+      "vrfs": 2,
+      "staticRoutes": 3,
+      "bgpPeers": 0,
+      "ospfProcesses": 0,
+      "prefixRules": 0,
+      "policyTerms": 0,
+      "aclRules": 0
+    },
+    "after": {
+      "interfaces": 2,
+      "addressed": 2,
+      "vlans": 0,
+      "services": 0,
+      "vrfs": 2,
+      "staticRoutes": 3,
+      "bgpPeers": 0,
+      "ospfProcesses": 0,
+      "prefixRules": 0,
+      "policyTerms": 0,
+      "aclRules": 0
+    }
+  },
+  "mappings": [
+    {
+      "source": "GigabitEthernet0/0/1",
+      "target": "ge-0/0/0",
+      "reason": "Explicit port selection. Confirm optics, cabling, speed and license in the lab."
+    },
+    {
+      "source": "GigabitEthernet0/0/2",
+      "target": "ge-0/0/1",
+      "reason": "Explicit port selection. Confirm optics, cabling, speed and license in the lab."
+    }
+  ],
+  "findings": [],
+  "statements": [
+    {
+      "line": 1,
+      "status": "transformed",
+      "reason": "Translate the effective setting for hostname.",
+      "object": "hostname",
+      "targets": [
+        1
+      ]
+    },
+    {
+      "line": 2,
+      "status": "transformed",
+      "reason": "Translate the effective setting for VRF BLUE.",
+      "object": "VRF BLUE",
+      "targets": [
+        2
+      ]
+    },
+    {
+      "line": 3,
+      "status": "transformed",
+      "reason": "Translate the effective setting for VRF BLUE.",
+      "object": "VRF BLUE",
+      "targets": [
+        2
+      ]
+    },
+    {
+      "line": 4,
+      "status": "transformed",
+      "reason": "Translate the effective setting for VRF BLUE.",
+      "object": "VRF BLUE",
+      "targets": [
+        2
+      ]
+    },
+    {
+      "line": 5,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 6,
+      "status": "transformed",
+      "reason": "Map GigabitEthernet0/0/1 to ge-0/0/0 and carry over its settings.",
+      "object": "GigabitEthernet0/0/1",
+      "targets": [
+        4,
+        5
+      ]
+    },
+    {
+      "line": 7,
+      "status": "transformed",
+      "reason": "Translate the effective setting for GigabitEthernet0/0/1.",
+      "object": "GigabitEthernet0/0/1",
+      "targets": [
+        5
+      ]
+    },
+    {
+      "line": 8,
+      "status": "transformed",
+      "reason": "Keep the host address and network prefix in the target notation.",
+      "object": "GigabitEthernet0/0/1",
+      "targets": [
+        4
+      ]
+    },
+    {
+      "line": 9,
+      "status": "transformed",
+      "reason": "Translate the effective setting for GigabitEthernet0/0/1.",
+      "object": "GigabitEthernet0/0/1",
+      "targets": [
+        4
+      ]
+    },
+    {
+      "line": 10,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 11,
+      "status": "transformed",
+      "reason": "Translate the effective setting for route 203.0.113.0/24.",
+      "object": "route 203.0.113.0/24",
+      "targets": [
+        8
+      ]
+    },
+    {
+      "line": 12,
+      "status": "transformed",
+      "reason": "Translate the effective setting for route 198.51.100.0/24.",
+      "object": "route 198.51.100.0/24",
+      "targets": [
+        9
+      ]
+    },
+    {
+      "line": 13,
+      "status": "transformed",
+      "reason": "Translate the effective setting for VRF GREEN.",
+      "object": "VRF GREEN",
+      "targets": [
+        3
+      ]
+    },
+    {
+      "line": 14,
+      "status": "transformed",
+      "reason": "Translate the effective setting for VRF GREEN.",
+      "object": "VRF GREEN",
+      "targets": [
+        3
+      ]
+    },
+    {
+      "line": 15,
+      "status": "transformed",
+      "reason": "Translate the effective setting for VRF GREEN.",
+      "object": "VRF GREEN",
+      "targets": [
+        3
+      ]
+    },
+    {
+      "line": 16,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 17,
+      "status": "transformed",
+      "reason": "Map GigabitEthernet0/0/2 to ge-0/0/1 and carry over its settings.",
+      "object": "GigabitEthernet0/0/2",
+      "targets": [
+        6,
+        7
+      ]
+    },
+    {
+      "line": 18,
+      "status": "transformed",
+      "reason": "Translate the effective setting for GigabitEthernet0/0/2.",
+      "object": "GigabitEthernet0/0/2",
+      "targets": [
+        7
+      ]
+    },
+    {
+      "line": 19,
+      "status": "transformed",
+      "reason": "Keep the host address and network prefix in the target notation.",
+      "object": "GigabitEthernet0/0/2",
+      "targets": [
+        6
+      ]
+    },
+    {
+      "line": 20,
+      "status": "transformed",
+      "reason": "Translate the effective setting for GigabitEthernet0/0/2.",
+      "object": "GigabitEthernet0/0/2",
+      "targets": [
+        6
+      ]
+    },
+    {
+      "line": 21,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 22,
+      "status": "transformed",
+      "reason": "Translate the effective setting for route 203.0.113.0/24.",
+      "object": "route 203.0.113.0/24",
+      "targets": [
+        10
+      ]
+    },
+    {
+      "line": 23,
+      "status": "intentionally omitted",
+      "reason": "End of Cisco configuration",
+      "targets": []
+    }
+  ],
+  "output": [
+    {
+      "line": 1,
+      "lines": [
+        1
+      ],
+      "reason": "Native Juniper Junos syntax"
+    },
+    {
+      "line": 2,
+      "lines": [
+        2,
+        3,
+        4
+      ],
+      "reason": "Isolate this VRF without MPLS VPN import or export"
+    },
+    {
+      "line": 3,
+      "lines": [
+        13,
+        14,
+        15
+      ],
+      "reason": "Isolate this VRF without MPLS VPN import or export"
+    },
+    {
+      "line": 4,
+      "lines": [
+        6,
+        9,
+        8
+      ],
+      "reason": "Native Juniper Junos syntax"
+    },
+    {
+      "line": 5,
+      "lines": [
+        6,
+        7
+      ],
+      "reason": "Native Juniper Junos syntax"
+    },
+    {
+      "line": 6,
+      "lines": [
+        17,
+        20,
+        19
+      ],
+      "reason": "Native Juniper Junos syntax"
+    },
+    {
+      "line": 7,
+      "lines": [
+        17,
+        18
+      ],
+      "reason": "Native Juniper Junos syntax"
+    },
+    {
+      "line": 8,
+      "lines": [
+        11
+      ],
+      "reason": "Native Juniper Junos syntax"
+    },
+    {
+      "line": 9,
+      "lines": [
+        12
+      ],
+      "reason": "Native Juniper Junos syntax"
+    },
+    {
+      "line": 10,
+      "lines": [
+        22
+      ],
+      "reason": "Native Juniper Junos syntax"
+    }
+  ],
+  "evidence": {
+    "source": "offline translation",
+    "nativeSyntax": "unverified",
+    "forwarding": "unverified",
+    "virtualLab": "unrun",
+    "physicalDevice": "unrun"
+  }
+}

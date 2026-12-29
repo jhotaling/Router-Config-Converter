@@ -1,5 +1,6 @@
-import type { Emit, Finding, Model, Options, ParseContext, Port, Route } from '../../types.ts'
+import type { Emit, Finding, InputLine, Model, Options, ParseContext, Port, Ref, Route } from '../../types.ts'
 import { getPort, maskToLength, expandVlans, compressVlans } from '../../common.ts'
+import { origin } from '../../services/location.ts'
 
 type Vlan = Model['vlans'][number]
 type Vrf = Model['vrfs'][number]
@@ -102,7 +103,7 @@ function portSetting(line:string, port:Port, n:number, issue:Problem):boolean {
 
 // Check dependencies in either direction. A member with omitted switchport
 // commands inherits its bundle settings. Contradictory explicit settings block.
-function validate(m:Model, issue:Problem) {
+function validate(m:Model, issue:Problem, input:InputLine[]) {
   const vlans=new Set([1,...m.vlans.map(v=>v.id)])
   const vrfs=new Set(m.vrfs.map(v=>v.name))
   const bundles=new Map(m.ports.filter(p=>p.kind==='bundle').map(p=>[Number(p.name.match(/\d+$/)?.[0]),p]))
@@ -114,37 +115,56 @@ function validate(m:Model, issue:Problem) {
   for (const r of m.routes) if (r.vrf && !vrfs.has(r.vrf)) issue(r.lines[0],'NX_VRF','The static route references an undefined VRF.')
   for (const p of m.ports) {
     const n=p.lines[0]
+    const at=(command:RegExp)=>origin(p,input,command).primaryLine??n
+    const mode=at(/^(?:no\s+)?switchport(?:\s+mode\s|$)/i)
+    const access=at(/^switchport\s+access\s+vlan\s/i)
+    const native=at(/^switchport\s+trunk\s+native\s+vlan\s/i)
+    const allowed=at(/^switchport\s+trunk\s+allowed\s+vlan\s/i)
+    const channel=at(/^channel-group\s/i)
     const parent=p.bundle===undefined?undefined:bundles.get(p.bundle)
     if (p.kind==='svi') checkVlan(Number(p.name.slice(4)),n)
-    if (p.vrf && !vrfs.has(p.vrf)) issue(n,'NX_VRF','Declare the interface VRF and review its routes.')
+    if (p.vrf && !vrfs.has(p.vrf)) issue(at(/^vrf\s/i),'NX_VRF','Declare the interface VRF and review its routes.')
     if (p.kind==='management') issue(n,'NX_MANAGEMENT','Plan out-of-band management independently of data ports.')
     if (p.bundle!==undefined) {
-      if (!parent || p.kind!=='physical' || !p.lacp || p.addresses.length || p.vrf) issue(n,'NX_BUNDLE','A channel member requires a defined port channel, compatible mode, and no local L3 settings.')
-      else if ((p.mode && p.mode!==parent.mode)
-          || (p.access!==undefined&&p.access!==(parent.access??1))
-          || (p.native!==undefined&&p.native!==(parent.native??1))
-          || (p.allowed!==undefined&&compressVlans(p.allowed)!==compressVlans(parent.allowed??[]))) {
-        issue(n,'NX_CONFLICT','Align member mode, access VLAN, allowed VLANs and native VLAN with the port channel.')
+      if (!parent || p.kind!=='physical' || !p.lacp || p.addresses.length || p.vrf) issue(channel,'NX_BUNDLE','A channel member requires a defined port channel, compatible mode, and no local L3 settings.')
+      else {
+        const conflict=(line:number,field:string)=>issue(line,'NX_CONFLICT','Align the member '+field+' with its port channel.')
+        if (p.mode && p.mode!==parent.mode) conflict(mode,'mode')
+        if (p.access!==undefined&&p.access!==(parent.access??1)) conflict(access,'access VLAN')
+        if (p.native!==undefined&&p.native!==(parent.native??1)) conflict(native,'native VLAN')
+        if (p.allowed!==undefined&&compressVlans(p.allowed)!==compressVlans(parent.allowed??[])) conflict(allowed,'allowed VLAN list')
       }
     }
     if (p.kind==='bundle' && (!/^Port-Channel[1-9]\d*$/i.test(p.name)||Number(p.name.slice(12))>4096)) {
       issue(n,'NX_GROUP_ID','Use a Nexus port-channel ID between 1 and 4096.')
     }
-    if (p.access!==undefined) checkVlan(p.access,n)
-    if (p.native!==undefined) checkVlan(p.native,n)
-    if (p.allowed?.some(v=>!Number.isInteger(v)||v<1||v>3967)) issue(n,'NX_RESERVED_VLAN','A trunk permits a reserved VLAN. Review the target allocation.')
-    if (p.mode==='trunk' && !p.allowed && !parent) issue(n,'NX_OPEN_TRUNK','Specify an explicit trunk allow list to preserve the VLAN boundary.')
-    if (p.allowed && !p.allowed.length) issue(n,'NX_EMPTY_TRUNK','A trunk allowing no VLANs cannot be translated as an unrestricted trunk.')
-    if ((p.mode==='access'||p.mode==='trunk') && (p.addresses.length||p.vrf)) issue(n,'NX_L2_L3','An L2 switchport cannot carry a routed address or VRF directly.')
+    if (p.access!==undefined) checkVlan(p.access,access)
+    if (p.native!==undefined) checkVlan(p.native,native)
+    const reserved=new Set(p.allowed?.filter(v=>!Number.isInteger(v)||v<1||v>3967))
+    if (reserved.size) {
+      // A subsequent remove or unrelated add is not the source of a bad ID.
+      const locations=new Set<number>()
+      for (let i=p.lines.length-1;i>=0&&reserved.size;i--) {
+        const line=p.lines[i]
+        const item=/^switchport\s+trunk\s+allowed\s+vlan\s+(?:add\s+)?([\d,-]+)$/i.exec(input[line-1]?.text.trim()??'')
+        if (!item) continue
+        for(const id of vlanList(item[1])??[]) if(reserved.delete(id))locations.add(line)
+      }
+      if (reserved.size) locations.add(allowed)
+      for(const line of locations) issue(line,'NX_RESERVED_VLAN','A trunk permits a reserved VLAN. Review the target allocation.')
+    }
+    if (p.mode==='trunk' && !p.allowed && !parent) issue(mode,'NX_OPEN_TRUNK','Specify an explicit trunk allow list to preserve the VLAN boundary.')
+    if (p.allowed && !p.allowed.length) issue(allowed,'NX_EMPTY_TRUNK','A trunk allowing no VLANs cannot be translated as an unrestricted trunk.')
+    if ((p.mode==='access'||p.mode==='trunk') && (p.addresses.length||p.vrf)) issue(at(/^(?:(?:ip|ipv6)\s+address|vrf)\s/i),'NX_L2_L3','An L2 switchport cannot carry a routed address or VRF directly.')
     if ((p.mode!=='trunk' && (p.native!==undefined||p.allowed!==undefined)) || (p.mode!=='access'&&p.access!==undefined)) {
-      issue(n,'NX_MODE','Resolve contradictory active and inactive switchport settings.')
+      issue(mode,'NX_MODE','Resolve contradictory active and inactive switchport settings.')
     }
   }
 }
 
 export function parse(ctx:ParseContext) {
   const {model:m,mark,omit,issue}=ctx
-  const features=new Set<string>()
+  const features=new Map<string,number>()
   const explicitState=new Set<Port>()
   const bareSwitchports=new Set<Port>()
   const vlanMap=new Map<number,Vlan>()
@@ -199,13 +219,18 @@ export function parse(ctx:ParseContext) {
       scope={};m.hostname=a[1];m.hostnameLines.push(n);mark(n,'hostname');continue
     }
     if ((a=/^feature (lacp|interface-vlan)$/i.exec(line))) {
-      scope={};features.add(a[1].toLowerCase());mark(n,'NX-OS feature','The target expresses this feature on interfaces.');continue
+      scope={}
+      const id=a[1].toLowerCase()
+      const previous=features.get(id)
+      if (previous) omit(previous,'Duplicate feature enable command.')
+      features.set(id,n)
+      mark(n,'NX-OS feature','The target expresses this feature on interfaces.');continue
     }
     if ((a=/^(no )?system default switchport( shutdown)?$/i.exec(line))) {
       scope={}
       if (a[2]) {defaultShut=!a[1]; if (!a[1]) defaultMode='access'}
       else defaultMode=a[1]?'routed':'access'
-      mark(n,'Interface defaults','Apply defaults to the imported physical ports only.');continue
+      omit(n,'Global switchport default omitted. Only the effective mode and state of imported ports are translated. Review remaining ports separately.','setting');continue
     }
     if (lower==='ip routing' || lower==='ipv6 unicast-routing') {
       scope={}
@@ -229,6 +254,10 @@ export function parse(ctx:ParseContext) {
         const v=scope.vlans[0];v.name=a[1];v.lines.push(n);mark(n,'VLAN '+v.id);continue
       }
       if (/^(?:state active|no shutdown)$/i.test(line)) {
+        if ((vlanWork+=scope.vlans.length)>16384) {
+          issue(n,'NX_VLAN_RANGE','Reduce overlapping VLAN commands.');continue
+        }
+        for(const v of scope.vlans) v.lines.push(n)
         mark(n,'VLAN database','The VLAN remains active on the clean target.');continue
       }
     }
@@ -236,6 +265,7 @@ export function parse(ctx:ParseContext) {
     if (indent===0) scope={}
   }
   const bundles=new Map(m.ports.filter(p=>p.kind==='bundle').map(p=>[Number(p.name.slice(12)),p]))
+  const usedFeatures=new Set<string>()
   for (const p of m.ports) {
     const parent=p.bundle!==undefined?bundles.get(p.bundle):undefined
     // A bare "switchport" selects L2 without explicitly requiring access mode.
@@ -247,25 +277,64 @@ export function parse(ctx:ParseContext) {
       p.shutdown=p.kind==='svi'||(p.mode??parent?.mode??defaultMode)==='routed'||defaultShut
       issue(p.lines[0],'NX_DEFAULT_STATE','No explicit admin state. Check the Nexus system defaults before lab testing.','info')
     }
-    if (p.kind==='svi' && !features.has('interface-vlan')) issue(p.lines[0],'NX_SVI_FEATURE','Confirm feature interface-vlan on the source before migrating an SVI.')
-    if (p.lacp && p.lacp!=='on' && !features.has('lacp')) issue(p.lines[0],'NX_LACP_FEATURE','Confirm feature lacp on the source before migrating active or passive members.')
+    const required=p.kind==='svi'?'interface-vlan':p.lacp && p.lacp!=='on'?'lacp':undefined
+    if (required) {
+      const enabled=features.get(required)
+      if (enabled) {usedFeatures.add(required);p.lines.push(enabled)}
+      else if (required==='interface-vlan') issue(p.lines[0],'NX_SVI_FEATURE','Confirm feature interface-vlan on the source before migrating an SVI.')
+      else issue(origin(p,ctx.lines,/^channel-group\s/i).primaryLine??p.lines[0],'NX_LACP_FEATURE','Confirm feature lacp on the source before migrating active or passive members.')
+    }
   }
-  validate(m,issue)
+  for(const [feature,n] of features) if(!usedFeatures.has(feature)) {
+    omit(n,'The '+feature+' feature has no configured dependent interface. Review the unused feature on the target.','setting')
+  }
+  validate(m,issue,ctx.lines)
 }
 
-export function render(m:Model,emit:Emit,_options:Options,findings:Finding[]) {
+// Unsupported objects are reported by independent scope. A protocol or named
+// policy is a whole blocked block, while an attachment is a single command.
+function scopedLines(ref:Ref,input:InputLine[],field:RegExp) {
+  const matching=ref.lines.filter(n=>field.test(input[n-1]?.text.trim()??''))
+  return matching.length?matching:ref.lines
+}
+
+export function render(m:Model,emit:Emit,_options:Options,findings:Finding[],input:InputLine[]=[]) {
   const fail:Problem=(n,code,message)=>findings.push({severity:'error',lines:n?[n]:[],code,message})
-  validate(m,fail)
-  if (m.bgp || m.ospf || m.acls.length || m.policies.length || m.prefixes.length) {
-    const obj=m.bgp??m.ospf??m.acls[0]??m.policies[0]??m.prefixes[0]
-    fail(obj.lines[0],'NX_ROUTING_POLICY','Dynamic protocols and routing or access policies require separate NX-OS design. No clean export is available.')
+  const block=(lines:number[],code:string,message:string,object?:string)=>{
+    const refs=[...new Set(lines)].sort((a,b)=>a-b)
+    findings.push({severity:'error',lines:refs,code,message,object})
   }
-  if (m.ipRouting===false && (m.routes.some(r=>!r.prefix.includes(':')) || m.ports.filter(p=>p.addresses.some(a=>!a.includes(':'))).length>1)) {
-    fail(m.routes[0]?.lines[0]??0,'NX_FORWARDING','Verify IPv4 forwarding on the source. The destination must not enable unintended routing.')
+  const unsupported=(rules:(Ref&{name:string})[],code:string,label:string)=>{
+    const scopes=new Map<string,number[]>()
+    for(const rule of rules) {
+      const group=scopes.get(rule.name)??[]
+      for(const n of rule.lines)group.push(n)
+      scopes.set(rule.name,group)
+    }
+    for(const [name,lines] of scopes) block(lines,code,label+' requires separate NX-OS translation. Review every term and its references.',name)
+  }
+  validate(m,fail,input)
+  if(m.bgp) block([...m.bgp.lines,...m.bgp.peers.flatMap(peer=>peer.lines)],'NX_BGP',
+    'BGP translation is unavailable in this NX-OS profile. Review the process, peers, advertised routes and policies.','BGP')
+  if(m.ospf) block(m.ospf.lines,'NX_OSPF',
+    'OSPF translation is unavailable in this NX-OS profile. Review areas, neighbor formation and redistribution.','OSPF')
+  unsupported(m.acls,'NX_ACL','This access list')
+  unsupported(m.prefixes,'NX_PREFIX','This prefix list')
+  unsupported(m.policies,'NX_ROUTING_POLICY','This route map')
+  for(const ipv6 of [false,true]) {
+    if ((ipv6?m.ipv6Routing:m.ipRouting)!==false) continue
+    const routes=m.routes.filter(r=>!r.vrf&&r.prefix.includes(':')===ipv6)
+    const links=m.ports.filter(p=>!p.vrf&&p.addresses.some(a=>a.includes(':')===ipv6))
+    if(!routes.length&&!links.length) continue
+    const disabled=ipv6?/^no\s+ipv6\s+unicast-routing$/i:/^no\s+ip\s+routing$/i
+    const command=input.findLast(l=>!l.skip&&disabled.test(l.text.trim()))
+    const addresses=ipv6?/^ipv6\s+address\s/i:/^ip\s+address\s/i
+    const refs=[...(command?[command.n]:[]),...routes.flatMap(r=>r.lines),...links.flatMap(p=>scopedLines(p,input,addresses))]
+    block(refs,'NX_FORWARDING','Verify '+(ipv6?'IPv6':'IPv4')+' forwarding on the source. The destination must not enable unintended routing.')
   }
   if (m.hostname) emit('hostname '+m.hostname,m.hostnameLines)
   const lacp=m.ports.filter(p=>p.lacp && p.lacp!=='on')
-  if (lacp.length) emit('feature lacp',lacp.map(p=>p.lines[0]),'Enable LACP before adding members.')
+  if (lacp.length) emit('feature lacp',lacp.flatMap(p=>scopedLines(p,input,/^channel-group\s/i)),'Enable LACP before adding members.')
   const svis=m.ports.filter(p=>p.kind==='svi')
   if (svis.length) emit('feature interface-vlan',svis.map(p=>p.lines[0]),'Enable VLAN interfaces before addressing them.')
   for (const v of m.vrfs) {
@@ -273,7 +342,7 @@ export function render(m:Model,emit:Emit,_options:Options,findings:Finding[]) {
     emit('vrf context '+v.name,v.lines);emit('exit',v.lines)
   }
   for (const v of m.vlans) {
-    if (v.name && !/^[\w.:-]{1,32}$/.test(v.name)) fail(v.lines[0],'NX_VLAN_NAME','Use a compatible VLAN name before exporting.')
+    if (v.name && !/^[\w.:-]{1,32}$/.test(v.name)) block(scopedLines(v,input,/^name\s/i),'NX_VLAN_NAME','Use a compatible VLAN name before exporting.')
     emit('vlan '+v.id,v.lines)
     if (v.name) emit('  name '+v.name,v.lines)
     emit('exit',v.lines)
@@ -283,9 +352,21 @@ export function render(m:Model,emit:Emit,_options:Options,findings:Finding[]) {
   for (const p of ordered) {
     const parent=p.bundle!==undefined?bundles.get(p.bundle):undefined
     const n=p.lines[0]
-    if (portName(p.name)?.[1]!==p.kind || p.services.length || p.aclIn || p.aclOut || p.ospfArea) {
-      fail(n,'NX_INTERFACE','Resolve incompatible interface types, services and attached policies first.');continue
-    }
+    const incompatible=portName(p.name)?.[1]!==p.kind
+    if (incompatible) block(p.lines,'NX_INTERFACE','Map this unsupported interface type to a compatible target.',p.name)
+    for(const service of p.services) block(service.lines.length?service.lines:p.lines,'NX_INTERFACE',
+      'This Ethernet service needs separate verification on the NX-OS target.',p.name)
+    if(p.aclIn) block(scopedLines(p,input,/^ip\s+access-group\s+\S+\s+in$/i),'NX_INTERFACE',
+      'The inbound access list binding cannot be translated to this NX-OS profile.',p.name)
+    if(p.aclOut) block(scopedLines(p,input,/^ip\s+access-group\s+\S+\s+out$/i),'NX_INTERFACE',
+      'The outbound access list binding cannot be translated to this NX-OS profile.',p.name)
+    if(p.ospfArea!==undefined) block(scopedLines(p,input,/^ip\s+ospf\s+area\s/i),'NX_INTERFACE',
+      'The interface OSPF area requires separate NX-OS configuration.',p.name)
+    const badSpeed=!!p.speed&&!/^(?:auto|\d+)$/i.test(p.speed)
+    if (badSpeed) block(scopedLines(p,input,/^speed\s/i),'NX_SPEED','Verify this vendor-specific speed setting and negotiate a compatible link.',p.name)
+    const secondary=p.addresses.filter(a=>!a.includes(':')).length>1
+    if (secondary) block(scopedLines(p,input,/^ip\s+address\s/i),'NX_SECONDARY','Verify secondary addressing before exporting to NX-OS.',p.name)
+    if(incompatible || p.services.length || p.aclIn || p.aclOut || p.ospfArea!==undefined || badSpeed || secondary)continue
     emit('interface '+p.name,p.lines)
     if (p.description) emit('  description '+p.description,p.lines)
     if (p.kind==='physical'||p.kind==='bundle') {
@@ -301,13 +382,9 @@ export function render(m:Model,emit:Emit,_options:Options,findings:Finding[]) {
       } else if (sw.mode==='routed'||sw.addresses.length) emit('  no switchport',ref)
       else fail(n,'NX_PORT_MODE','Specify a physical or port-channel interface mode.')
     }
-    if (p.speed) {
-      if (/^(?:auto|\d+)$/i.test(p.speed)) emit('  speed '+p.speed,p.lines)
-      else fail(n,'NX_SPEED','Verify this vendor-specific speed setting and negotiate a compatible link.')
-    }
+    if (p.speed) emit('  speed '+p.speed,p.lines)
     if (p.mtu!==undefined) emit('  mtu '+p.mtu,p.lines)
     if (p.vrf) emit('  vrf member '+p.vrf,p.lines)
-    if (p.addresses.filter(a=>!a.includes(':')).length>1) fail(n,'NX_SECONDARY','Verify secondary addressing before exporting to NX-OS.')
     for (const addr of p.addresses) emit('  '+(addr.includes(':')?'ipv6':'ip')+' address '+addr,p.lines)
     if (p.bundle!==undefined) emit('  channel-group '+p.bundle+' mode '+(p.lacp??'on'),p.lines)
     emit('  '+(p.shutdown?'shutdown':'no shutdown'),p.lines)

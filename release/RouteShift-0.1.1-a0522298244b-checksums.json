@@ -1,0 +1,12 @@
+{
+  "version": "0.1.1",
+  "buildId": "a0522298244b82141e43d6833da15179546c7febb9d113c25080993598227f7c",
+  "hashes": {
+    "RouteShift.html": "89a2e6bd40b83ee501cdd5921b0be99c0f81985bcdf1a2108d260d53b985019e",
+    "routeshift.mjs": "67a820fb03efb4bbc2df974f9b8502588755520035ba43b10dfdd173aeb67f35"
+  },
+  "archives": {
+    "RouteShift-0.1.1-a0522298244b-app.zip": "a6ea554934bea219597301407bbe75c2eedcc926e455b4ef6b032ef8cb5906bb",
+    "RouteShift-0.1.1-a0522298244b-developer.zip": "1e35b4f0b8129140279684429a84dd9dcc8bb3d24fa0d4fef8a674edab49393d"
+  }
+}

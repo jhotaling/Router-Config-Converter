@@ -6,14 +6,20 @@ const MAX_WIDTH = 8192
 const sizeHelp = 'Use a UTF-8 text export of at most 4 MiB, 30,000 lines and 8,192 characters per line.'
 const decodeHelp = 'Re-export the file as UTF-8 plain text without terminal control codes.'
 
+export class ConfigReadError extends Error {}
+
 /** Reject oversized files before allocating the full input buffer in the browser. */
 export async function readConfig(file: Blob): Promise<string> {
-  if (file.size > MAX_BYTES) throw new Error(sizeHelp)
-  try {
-    return new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer())
-  } catch {
-    throw new Error(decodeHelp)
-  }
+  if (file.size > MAX_BYTES) throw new ConfigReadError(sizeHelp)
+  const text=new TextDecoder('utf-8').decode(await file.arrayBuffer())
+  const invalidLine=invalidTextLine(text)
+  if(invalidLine) throw new ConfigReadError('Line '+invalidLine+'. '+decodeHelp)
+  return text
+}
+
+function invalidTextLine(raw:string){
+  const at=raw.search(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069\ufffd]/)
+  return at<0?0:1+(raw.slice(0,at).match(/\r\n?|\n/g)?.length??0)
 }
 
 type Clue = [OS, number, RegExp, string]
@@ -65,10 +71,11 @@ function invalid(code:string,message:string,line?:number):Prepared {
 export function prepare(raw:string):Prepared {
   if (typeof raw !== 'string' || !raw) return invalid('EMPTY_INPUT','Choose a configuration file or paste a configuration.')
   if (raw.length>MAX_BYTES || new TextEncoder().encode(raw).length>MAX_BYTES) return invalid('INPUT_LIMIT',sizeHelp)
-  if (/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069\ufffd]/.test(raw)) return invalid('INVALID_TEXT',decodeHelp)
+  const invalidLine=invalidTextLine(raw)
+  if(invalidLine) return invalid('INVALID_TEXT',decodeHelp,invalidLine)
   const rows=raw.replace(/^\uFEFF/,'').split(/\r\n?|\n/,MAX_LINES+2)
   if (rows.at(-1)==='') rows.pop()
-  if (rows.length>MAX_LINES) return invalid('INPUT_LIMIT',sizeHelp)
+  if (rows.length>MAX_LINES) return invalid('INPUT_LIMIT',sizeHelp,MAX_LINES+1)
   const lines:InputLine[]=[]
   const findings:Finding[]=[]
   const evidence=new Set<Clue>()

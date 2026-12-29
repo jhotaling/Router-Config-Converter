@@ -1,5 +1,6 @@
-import type { Model, Options, Result } from '../types.ts'
+import type { Finding, Model, Options, Result } from '../types.ts'
 import { profiles } from '../profiles.ts'
+import { locations } from './locations.ts'
 
 const serialize = (data:unknown) => JSON.stringify(data,null,2)+'\n'
 
@@ -44,7 +45,7 @@ function inventory(model:Model){
 
 function counts(result:Result) {
   const severity={error:0,warning:0,info:0}
-  const disposition={'preserved':0,'transformed':0,'needs input':0,'unsupported':0,'intentionally omitted':0,'unparsed':0}
+  const disposition={'preserved':0,'transformed':0,'needs input':0,'unsupported':0,'intentionally omitted':0,'unparsed':0,'withheld':0}
   for(const f of result.findings) severity[f.severity]++
   for(const s of result.statements) disposition[s.status]++
   return {severity,disposition}
@@ -72,8 +73,30 @@ function table(title:string[],rows:(string|number|undefined)[][]):string {
   const row=(values:(string|number|undefined)[])=>'| '+values.map(md).join(' | ')+' |'
   return [row(title),row(title.map(()=> '---')),...rows.map(row)].join('\n')
 }
-function formatLines(lines:number[]):string {
-  return lines.length?lines.join(', '):'—'
+function reviewRows(findings:Finding[]) {
+  // Group identical one-line notices, e.g. many omitted logging directives.
+  // Keep multi-line dependencies and output diagnostics separate so each
+  // reported primary command remains associated with the right locations.
+  const rows:Finding[]=[]
+  const seen=new Map<string,Finding>()
+  for(const f of findings){
+    if(f.lines.length!==1 || f.targetLines?.length || (f.primaryLine&&f.primaryLine!==f.lines[0])){
+      rows.push(f)
+      continue
+    }
+    const key=JSON.stringify([f.severity,f.code,f.object,f.message])
+    let item=seen.get(key)
+    if(!item){
+      item={...f,lines:[],primaryLine:undefined}
+      seen.set(key,item)
+      rows.push(item)
+    }
+    item.lines.push(f.lines[0])
+  }
+  return rows.map(f=>{
+    const {source,main,target}=locations(f)
+    return [f.severity,f.code,source,main,target||undefined,f.object,f.message]
+  })
 }
 
 function preflight(result:Result):string[] {
@@ -126,7 +149,15 @@ export function report(result:Result):string {
     'The inventory reflects offline analysis only. Native syntax, forwarding, virtual devices and physical hardware remain unverified. Keep this detailed report private.',
     '',
     '## Findings','',
-    findings.length?table(['Severity','Code','Source lines','Object','Review or remedy'],findings.map(f=>[f.severity,f.code,formatLines(f.lines),f.object,f.message])):'No diagnostics were raised.',
+    ...(findings.length?[
+      'Source lines count from 1 in the original file, including comments and blanks. For a group of related commands, start at the main line. Repeated identical notices share a row.',
+      '',
+      ...(findings.some(f=>f.targetLines?.length)?[
+        'Output lines refer to attempted target syntax. A blocked conversion withholds that configuration.',
+        ''
+      ]:[]),
+      table(['Severity','Code','Source lines','Main line','Output lines','Object','Review or remedy'],reviewRows(findings))
+    ]:['No diagnostics were raised.']),
     '',
     '## Port assignments','',
     o.confirmed?'Assignments confirmed for the lab.':'Review assignments before confirming.',
@@ -139,6 +170,10 @@ export function report(result:Result):string {
     '## Source coverage','',
     table(['Disposition','Lines'],Object.entries(counts(result).disposition)),
     '',
+    ...(counts(result).disposition.withheld?[
+      'Withheld lines were recognized, but another issue blocked export. Start with unsupported settings, unparsed commands and lines that need input.',
+      ''
+    ]:[]),
     'The JSON audit records source and target line links. A missing target line can indicate an omission, a blocker or a setting expressed by the target default.',
     ''
   ]

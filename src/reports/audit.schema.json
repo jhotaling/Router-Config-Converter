@@ -40,7 +40,7 @@
       "required":["severity","disposition"],
       "properties":{
         "severity":{"$ref":"#/$defs/totals","required":["error","warning","info"]},
-        "disposition":{"$ref":"#/$defs/totals","required":["preserved","transformed","needs input","unsupported","intentionally omitted","unparsed"]}
+        "disposition":{"$ref":"#/$defs/totals","required":["preserved","transformed","needs input","unsupported","intentionally omitted","unparsed","withheld"]}
       }
     },
     "inventory":{
@@ -68,7 +68,9 @@
           "severity":{"enum":["error","warning","info"]},
           "code":{"type":"string"},
           "message":{"type":"string"},
-          "lines":{"$ref":"#/$defs/lines"},
+          "lines":{"$ref":"#/$defs/lines","description":"Original source lines, numbered from 1. Empty for file, settings or generated-only findings."},
+          "primaryLine":{"$ref":"#/$defs/line","description":"The main source command among related source lines."},
+          "targetLines":{"$ref":"#/$defs/lines","description":"Attempted target output lines, numbered from 1. These may be unavailable as a candidate after a blocked translation."},
           "object":{"type":"string"}
         }
       }
@@ -81,7 +83,7 @@
         "required":["line","status","reason","targets"],
         "properties":{
           "line":{"$ref":"#/$defs/line"},
-          "status":{"enum":["preserved","transformed","needs input","unsupported","intentionally omitted","unparsed"]},
+          "status":{"enum":["preserved","transformed","needs input","unsupported","intentionally omitted","unparsed","withheld"]},
           "reason":{"type":"string"},
           "object":{"type":"string"},
           "targets":{"$ref":"#/$defs/lines"}

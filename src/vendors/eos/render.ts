@@ -1,5 +1,6 @@
-import type {Model, Port, Finding, Options, Emit, Ref} from '../../types.ts'
+import type {Model, Port, Finding, Options, Emit, Ref, InputLine} from '../../types.ts'
 import {compressVlans} from '../../common.ts'
+import {matchingLines} from './locations.ts'
 
 function orderedGroups<T extends {name:string;seq:number}>(rules:T[]) {
   const groups=new Map<string,T[]>()
@@ -24,9 +25,11 @@ function eosName(p:Port) {
 }
 
 /** Produce EOS configuration for a clean isolated destination. Profiles do not certify hardware. */
-export function render(m:Model,emit:Emit,options:Options,findings:Finding[]):void {
-  function fail(ref:Ref,code:string,message:string) {
-    findings.push({severity:'error',code:'EOS_'+code,message,lines:ref.lines.slice()})
+export function render(m:Model,emit:Emit,options:Options,findings:Finding[],input:InputLine[]=[]):void {
+  function fail(ref:Ref,code:string,message:string,field?:RegExp) {
+    const known=field?matchingLines(ref,input,field):[]
+    const lines=known.length?known:ref.lines.slice()
+    findings.push({severity:'error',code:'EOS_'+code,message,lines,primaryLine:known.at(-1)??(lines.length===1?lines[0]:undefined)})
   }
   if (m.hostname) emit('hostname '+m.hostname,m.hostnameLines,'Preserve system name')
   for (const v of m.vrfs) emit('vrf instance '+v.name,v.lines,'Create an isolated routing table')
@@ -55,7 +58,7 @@ export function render(m:Model,emit:Emit,options:Options,findings:Finding[]):voi
     for (const r of rules) {
       if (r.src.includes(':')||r.dst.includes(':')||!/^(ip|tcp|udp|icmp)$/.test(r.protocol)
         ||(r.port&&(!/^\d+$/.test(r.port)||!/^(tcp|udp)$/.test(r.protocol)))) {
-        fail(r,'ACL_FORM','This filter term cannot be expressed by the supported IPv4 ACL profile.')
+        fail(r,'ACL_FORM','This filter term cannot be expressed by the supported IPv4 ACL profile.',/^(?:\d+\s+)?(?:permit|deny)\s/i)
         continue
       }
       const fields=[String(r.seq),r.action,r.protocol,endpoint(r.src),endpoint(r.dst)]
@@ -67,8 +70,8 @@ export function render(m:Model,emit:Emit,options:Options,findings:Finding[]):voi
     const ipv6=rules[0].prefix.includes(':')
     emit((ipv6?'ipv6':'ip')+' prefix-list '+name,rules[0].lines,'Create a route prefix filter')
     for (const r of rules) {
-      if (r.prefix.includes(':')!==ipv6) {fail(r,'PREFIX_FAMILY','Separate IPv4 and IPv6 prefix-list names.');continue}
-      if (r.seq>65535) {fail(r,'PREFIX_SEQ','Prefix sequence number exceeds the supported EOS range.');continue}
+      if (r.prefix.includes(':')!==ipv6) {fail(r,'PREFIX_FAMILY','Separate IPv4 and IPv6 prefix-list names.',/\b(?:permit|deny)\s/i);continue}
+      if (r.seq>65535) {fail(r,'PREFIX_SEQ','Prefix sequence number exceeds the supported EOS range.',/\bseq\s+\d+/i);continue}
       const fields=['seq',String(r.seq),r.action,r.prefix]
       if (r.ge!==undefined) fields.push('ge',String(r.ge))
       if (r.le!==undefined) fields.push('le',String(r.le))
@@ -79,7 +82,7 @@ export function render(m:Model,emit:Emit,options:Options,findings:Finding[]):voi
     emit('route-map '+name+' '+p.action+' '+p.seq,p.lines,'Preserve policy evaluation order')
     if (p.prefixList) {
       if (m.prefixes.some(r=>r.name===p.prefixList&&r.prefix.includes(':'))) {
-        fail(p,'POLICY_FAMILY','IPv6 policy binding needs a verified address-family profile.')
+        fail(p,'POLICY_FAMILY','IPv6 policy binding needs a verified address-family profile.',/^match\s+/i)
       }
       emit('   match ip address prefix-list '+p.prefixList,p.lines,'Bind the original IPv4 prefix filter')
     }
@@ -89,6 +92,7 @@ export function render(m:Model,emit:Emit,options:Options,findings:Finding[]):voi
 
   // Declare channel settings before members to avoid transient inheritance from a new empty bundle.
   const interfaces=m.ports.slice().sort((a,b)=>Number(b.kind==='bundle')-Number(a.kind==='bundle'))
+  const portRefs=new Map<Port,number[]>()
   for (const p of interfaces) {
     if (p.kind==='bdi'||p.services.length) {
       if (!findings.some(f=>f.severity==='error'&&f.lines.some(n=>p.lines.includes(n)))) {
@@ -96,9 +100,24 @@ export function render(m:Model,emit:Emit,options:Options,findings:Finding[]):voi
       }
       continue
     }
-    if (!eosName(p)) {fail(p,'PORT_NAME','Map this interface to a valid EOS port of the same kind.');continue}
-    const line=(s:string,why?:string)=>emit('   '+s,p.lines,why)
-    emit('interface '+p.name,p.lines,'Use the selected EOS port or logical interface')
+    if (!eosName(p)) {fail(p,'PORT_NAME','Map this interface to a valid EOS port of the same kind.',/^interface\s+/i);continue}
+    const omitted=new Set<number>()
+    for (const [field,code,description] of [
+      ['media','EOS_MEDIA','Media selection'],['speed','EOS_SPEED','Speed selection']
+    ] as const) {
+      if (!p[field]) continue
+      const refs=matchingLines(p,input,field==='media'?/^media-type\s+/i:/^speed\s+/i)
+      for (const n of refs) omitted.add(n)
+      const kind=options.targetModel==='vEOS'?'virtual link':'EOS port'
+      findings.push({severity:'warning',code,object:p.name,lines:refs.length?refs:p.lines.slice(),primaryLine:refs.at(-1),
+        message:description+' was not copied to '+p.name+'. Verify speed, optics and negotiation on the mapped '+kind+'.'})
+    }
+    // Retain these lines on the source model for inventory checks, but never
+    // suggest that a routed-mode or address command replaced an omitted optic.
+    const refs=p.lines.filter(n=>!omitted.has(n))
+    portRefs.set(p,refs)
+    const line=(s:string,why?:string)=>emit('   '+s,refs,why)
+    emit('interface '+p.name,refs,'Use the selected EOS port or logical interface')
     if (p.description) line('description '+p.description)
     if (p.shutdown) line('shutdown','Keep this interface administratively disabled')
     if (p.mode==='access'||p.mode==='trunk') {
@@ -108,21 +127,17 @@ export function render(m:Model,emit:Emit,options:Options,findings:Finding[]):voi
       } else {
         if (p.native!==undefined) line('switchport trunk native vlan '+p.native)
         if (p.allowed?.length) line('switchport trunk allowed vlan '+compressVlans(p.allowed),'Keep the exact allowed VLAN set')
-        else fail(p,'TRUNK_SCOPE','Specify all permitted VLANs before creating the trunk.')
+        else fail(p,'TRUNK_SCOPE','Specify all permitted VLANs before creating the trunk.',/^switchport\s+(?:mode\s+trunk|trunk\s+allowed)/i)
       }
-      if (p.addresses.length||p.vrf) fail(p,'SWITCHED_IP','A switched port cannot also carry routed interface settings.')
+      if (p.addresses.length||p.vrf) fail(p,'SWITCHED_IP','A switched port cannot also carry routed interface settings.',/^(?:(?:ip|ipv6)\s+address|vrf)\s+/i)
     } else if ((p.kind==='physical'||p.kind==='bundle')&&p.bundle===undefined) {
       line('no switchport','Make the EOS port routed before applying IP settings')
     }
     if (p.bundle!==undefined) {
-      if (!p.lacp) fail(p,'LACP_MODE','Select a verified channel mode for this member.')
+      if (!p.lacp) fail(p,'LACP_MODE','Select a verified channel mode for this member.',/^channel-group\s+/i)
       else line('channel-group '+p.bundle+' mode '+p.lacp,'Preserve channel membership and negotiation')
     }
     if (p.mtu!==undefined) line('mtu '+p.mtu)
-    if (p.speed||p.media) {
-      findings.push({severity:'warning',code:'EOS_MEDIA',lines:p.lines,
-        message:'Review speed, optic and negotiation on the mapped '+(options.targetModel==='vEOS'?'virtual link':'EOS port')+'. Physical settings are not emitted.'})
-    }
     if (p.vrf) line('vrf '+p.vrf,'Assign VRF before configuring addresses')
     let ipv4=0
     for (const a of p.addresses) {
@@ -143,7 +158,7 @@ export function render(m:Model,emit:Emit,options:Options,findings:Finding[]):voi
     emit('router ospf '+o.process,o.lines)
     if (o.routerId) emit('   router-id '+o.routerId,o.lines)
     for (const net of o.networks) emit('   network '+net.prefix+' area '+net.area,o.lines,'Preserve network selection and area')
-    for (const p of m.ports) if (p.passive) emit('   passive-interface '+p.name,p.lines,'Suppress OSPF adjacencies on the passive link')
+    for (const p of m.ports) if (p.passive) emit('   passive-interface '+p.name,portRefs.get(p)??p.lines,'Suppress OSPF adjacencies on the passive link')
     if (o.redistributeConnected) emit('   redistribute connected',o.lines)
   }
   if (m.bgp) {

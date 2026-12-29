@@ -1,4 +1,12 @@
 # Integration contract
+
+## Source locations in 0.1.1
+
+Adapters can accept `input?:InputLine[]` as the fifth argument of `render` to locate a field within a parser-owned span. Only use this text for matching. Never include unrecognized or protected input in diagnostics. Use `ctx.omit(n, reason, 'setting')` for skipped settings that require a warning. Reserve plain `ctx.omit(n, reason)` for structural syntax, annotations and inactive input.
+
+`Finding.lines` contains original source coordinates. Use `primaryLine` for a specific command within that set and `targetLines` for separate attempted output positions. A file or profile error can have no position. The `withheld` disposition identifies recognized rows whose output was suppressed by an independent blocker. See the [audit schema](src/reports/audit.schema.json) for the complete set of fields.
+
+## Adapter interfaces
 Node 26, strict TypeScript, ES modules with explicit .ts extensions, use import type for types. Native Node runs tests via node --test path/to/name.test.ts. Build via esbuild. No new dependencies. All paths relative to RouteShift. Own your directory and tests there. No recursive agents. See src/types.ts.
 
 Vendor folders src/vendors/{cisco-ios,eos,junos,nxos,frr}/index.ts each export named parse(ctx:ParseContext) and render(model:Model,emit:Emit,options:Options,findings:Finding[]) returning void. ctx.model initialized empty. ctx.lines includes all lines, n one-based, text trimmed, indent original count. Ignore skip lines. Call ctx.mark(n,object,reason?) on EVERY recognized line or ctx.omit for wrappers/nonsemantic noise. ctx.issue(n,code,message,severity?) defaults error. Unmarked non-skip lines auto BLOCK with masked text. Don't put untrusted raw text in diagnostics. Track lines arrays per object for emission. In render emit ONE line at a time with indentation in text, emit(text,sourceLines,reason?). Emit with [] and reason for prerequisites. Emit ERROR finding on unsupported feature loss. Model passed to renderer is already mapped to destination names, model.os remains source. Reparse generated output with destination adapter. Support your own emitted syntax. Preserve order/semantics and handle named feature examples in test pack.

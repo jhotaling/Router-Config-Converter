@@ -1,6 +1,6 @@
 # RouteShift issue ledger
 
-Final retests refer to build `31fedf9e3a9c`. Earlier runs are retained separately in the working QA directories. The developer package contains the final build's evidence.
+Final retests refer to build `a0522298244b`. Earlier runs are retained separately in the working QA directories. The developer package contains the final build's evidence.
 
 | ID | Severity and owner | Observation | Disposition |
 |---|---|---|---|
@@ -10,6 +10,7 @@ Final retests refer to build `31fedf9e3a9c`. Earlier runs are retained separatel
 | UX-04 | Major · Interface | A pending file read could replace a newer session. Narrow mapping tables needed more room. | Cancel obsolete reads on session changes, discard pasted text when dismissed and reflow mapping rows at phone widths. Layout and browser tests passed. |
 | QA-05 | Test infrastructure · Configuration tester | A long Chrome session timed out on a second download for H-XE. A separate Edge launch in the sandbox failed. | Individual Chrome rerun succeeded. Isolated final Chrome cases and an authorized headless Edge run matched CLI exports. No application failure reproduced. |
 | QA-06 | Test input · Network tester | Original BGP-FE included a Cisco-style forwarding command in FRR. | Original preserved as a blocked case. The explicitly separate Linux-host scenario passed the same route assertions. |
+| UX-07 | Major · Diagnostics | Grouped errors linked only the first source row. Some omitted settings and rejected imports lacked visible line details. | Fixed in 0.1.1. Translation and Findings expose source links, main commands and related lines. Browser, CLI and report checks cover blocked, corrected and warning-only inputs. |
 | OPEN-01 | Release blocker · Carrier Ethernet | The profile cannot establish equivalent bidirectional rewrite and isolation for C02 and N01. | Keep export blocked. Requires independent profile-specific tag and failure captures. |
 | OPEN-02 | Release blocker · IOS to EOS | Full L02 needs additional-paths, aggregation, dampening and physical handoff behavior. | Keep export blocked. The narrower L02-CORE and L02-ACL passes do not resolve this issue. |
 | OPEN-03 | Release blocker · Lab validation | Vendor-native syntax, topology convergence, traffic and ASIC behavior were not exercised on licensed images or equipment. | All directions remain experimental. See [remaining checks](QA.md#remaining-validation). |

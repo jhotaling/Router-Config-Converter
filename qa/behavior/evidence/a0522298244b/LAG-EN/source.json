@@ -1,0 +1,12 @@
+{
+  "facts": {
+    "members": 2,
+    "active": 2,
+    "untagged": "192.0.2.1/24",
+    "tag20": "198.51.100.1/24",
+    "tag30": null,
+    "afterOneFailure": true,
+    "afterBothFailures": false
+  },
+  "unmodeledLines": []
+}

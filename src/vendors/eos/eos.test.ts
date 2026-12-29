@@ -9,14 +9,15 @@ import {parse,render} from './index.ts'
 function read(raw:string) {
   const {lines,findings}=prepare(raw),model=emptyModel('eos')
   const missing=new Set(lines.filter(l=>!l.skip).map(l=>l.n))
+  const omitted:number[]=[]
   parse({model,lines,os:'eos',
-    mark:n=>{missing.delete(n)},omit:n=>{missing.delete(n)},
+    mark:n=>{missing.delete(n)},omit:(n,_reason,kind)=>{missing.delete(n);if(kind==='setting')omitted.push(n)},
     issue:(n,code,message,severity='error')=>{
       findings.push({severity,code,message,lines:[n]})
       missing.delete(n)
     }})
   const errors=findings.filter(f=>f.severity==='error').map(f=>f.code)
-  return {model,missing:[...missing],errors}
+  return {model,missing:[...missing],errors,findings,omitted}
 }
 function clean(raw:string) {
   const a=read(raw)
@@ -118,4 +119,31 @@ test('EOS leaves unknown subcommands for the blocking audit and diagnoses static
   assert.deepEqual(read('ip prefix-list OUT').errors,['EOS_EMPTY_FILTER'])
   assert.deepEqual(read('vlan 10-3').errors,['EOS_VLAN_RANGE'])
   assert.deepEqual(read('interface Ethernet1\n   switchport mode trunk').errors,['EOS_OPEN_TRUNK'])
+})
+test('EOS diagnostics identify the failing leaf within the correct source block',()=>{
+  const input=['interface Ethernet1','   description WAN','   ip address 192.0.2.1/30',
+    'interface Ethernet2','   description Tagged','   switchport mode trunk',
+    'router bgp 65000','   neighbor 192.0.2.2 remote-as 65001','   neighbor 192.0.2.2 peer group MISSING'].join('\n')
+  assert.deepEqual(read(input).findings.map(f=>[f.code,f.lines]),[
+    ['EOS_SWITCHED_IP',[3]],['EOS_OPEN_TRUNK',[6]],['EOS_PEER_GROUP',[9]]
+  ])
+})
+test('EOS omitted settings and replacement primary do not erase a secondary address',()=>{
+  const r=read(['switchport default mode routed','interface Ethernet3','   ip address 192.0.2.1/30',
+    '   ip address 198.51.100.1/24 secondary','   ip address 192.0.2.5/30','end'].join('\n'))
+  assert.deepEqual(r.omitted,[1,3])
+  assert.deepEqual(r.model.ports[0].addresses,['192.0.2.5/30','198.51.100.1/24'])
+  assert.deepEqual(r.model.ports[0].lines,[2,4,5])
+  assert.equal(r.model.ports[0].mode,'routed')
+})
+test('real L02 media and speed warnings point to independent commands, never the ACL or address',()=>{
+  const raw=readFileSync(new URL('../../../test-pack/public-lab/L02-ios-border.cfg',import.meta.url),'utf8')
+  const m=emptyModel('ios')
+  m.ports.push({name:'Ethernet1',kind:'physical',lines:[14,15,16,17,18,19],mode:'routed',
+    shutdown:false,addresses:['10.12.11.2/24'],media:'gbic',speed:'1000',services:[]})
+  const findings:Finding[]=[],refs:number[]=[]
+  render(m,(_s,lines)=>refs.push(...lines),{source:'ios',target:'eos'},findings,prepare(raw).lines)
+  assert.deepEqual(findings.map(f=>[f.code,f.primaryLine,f.lines]),[['EOS_MEDIA',18,[18]],['EOS_SPEED',19,[19]]])
+  assert.ok(refs.includes(15))
+  assert.ok(!refs.includes(18)&&!refs.includes(19))
 })

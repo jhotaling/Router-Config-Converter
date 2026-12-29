@@ -38,3 +38,23 @@ test('On failures all reports exclude raw credentials and unfamiliar commands',(
   const reviewed=convert(input,{...options,confirmed:false})
   assert.equal(canExport(reviewed),false)
 })
+
+test('Report separates source, primary, target and file-level findings and groups repeated omissions',()=>{
+  const result=convert(input,options)
+  result.findings=[
+    {severity:'error',code:'TARGET_UNPARSED',message:'Review the target.',lines:[8,7,2,6,8],primaryLine:7,targetLines:[5,4,14]},
+    {severity:'error',code:'DIALECT',message:'Check profile.',lines:[]},
+    ...Array.from({length:1000},(_,n)=>({severity:'warning' as const,code:'OMITTED_SETTING',message:'Manual replacement needed.',lines:[n+1]}))
+  ]
+  const detail=report(result)
+  assert.match(detail,/Source lines \| Main line \| Output lines/)
+  assert.match(detail,/\| 2, 6-8 \| 7 \| 4-5, 14 \|/)
+  assert.match(detail,/\| File or settings \|/)
+  assert.match(detail,/\| 1-1000 \|/)
+  assert.equal(detail.match(/Manual replacement needed/g)?.length,1)
+  const parsed=JSON.parse(audit(result))
+  assert.equal(parsed.findings.length,1002)
+  assert.equal(parsed.findings[0].primaryLine,7)
+  assert.deepEqual(parsed.findings[0].targetLines,[5,4,14])
+  assert.doesNotMatch(share(result),/Manual replacement|Review the target|1-1000/)
+})

@@ -68,7 +68,7 @@ export class BgpReader {
       } else if (statement==='activate') p.active=!no
       else if (statement==='shutdown') p.shutdown=!no
       else if (!no && /^description .+/.test(statement)) {
-        ctx.omit(n,'Neighbor annotation only. Recreate the label separately.')
+        ctx.omit(n,'BGP neighbor description omitted. Recreate the label separately.','setting')
         return true
       } else return false
       p.lines.push(n)
@@ -76,7 +76,7 @@ export class BgpReader {
       ctx.mark(n,'BGP neighbor '+name,'Resolve neighbor inheritance and route policy')
       return true
     } else if (/^(no )?bgp log-neighbor-changes$/.test(s)) {
-      ctx.omit(n,'FRR logging preference has no forwarding effect.')
+      ctx.omit(n,'BGP neighbor change logging was not copied. Review logging on the target.','setting')
       return true
     } else return false
     return mark()

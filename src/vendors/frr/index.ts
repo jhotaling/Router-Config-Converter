@@ -1,5 +1,5 @@
 import { getPort } from '../../common.ts'
-import type { Emit, Finding, Model, Options, ParseContext, Policy, Port, PrefixRule } from '../../types.ts'
+import type { Emit, Finding, InputLine, Model, Options, ParseContext, Policy, Port, PrefixRule } from '../../types.ts'
 import { BgpReader, renderBgp } from './bgp.ts'
 
 type Scope = {port:Port} | {policy:Policy} | {vrf:string} | 'bgp' | 'ospf' | undefined
@@ -72,7 +72,7 @@ export function parse(ctx:ParseContext):void {
       continue
     }
     if (/^(?:service integrated-vtysh-config|service password-encryption|line vty|log (?:syslog|stdout)(?: [a-z]+)?)$/.test(s)) {
-      ctx.omit(n,'Review FRR local persistence and logging preferences on the new platform.')
+      ctx.omit(n,'Local FRR service setting omitted. Review persistence, terminal and logging preferences on the target.','setting')
       continue
     }
     if ((m=/^hostname ([\w.-]+)$/.exec(s))) {
@@ -176,26 +176,33 @@ export function parse(ctx:ParseContext):void {
   }
 }
 
-export function render(model:Model,emit:Emit,options:Options,findings:Finding[]):void {
-  const error=(code:string,message:string,lines:number[])=>findings.push({severity:'error',code,message,lines})
+export function render(model:Model,emit:Emit,options:Options,findings:Finding[],input?:InputLine[]):void {
+  // Narrow a field failure to its own command. Never copy source values into a diagnostic.
+  const error=(code:string,message:string,refs:number[],field?:RegExp)=>{
+    const matches=field && input ? refs.filter(n=>field.test(input[n-1]?.text??'')) : []
+    const lines=matches.length ? matches : refs
+    findings.push({severity:'error',code,message,lines,primaryLine:lines.length===1?lines[0]:undefined})
+  }
   const daemons=['zebra',model.routes.length?'staticd':'',model.bgp?'bgpd':'',model.ospf?'ospfd':''].filter(Boolean)
   findings.push({severity:'info',code:'FRR_HOST_PREREQUISITES',message:hostChecks+' Confirm FRR '+(options.targetVersion??'10.x')+' integrated configuration and daemons '+daemons.join(', ')+'.',lines:[]})
   emit('frr defaults traditional',[],'Use an explicit FRR default profile.')
   if (model.hostname) emit('hostname '+model.hostname,model.hostnameLines)
-  if (model.acls.length) error('FRR_PACKET_FILTER','FRR route filters do not enforce transit ACLs. Translate and validate the Linux firewall separately.',model.acls.flatMap(a=>a.lines))
-  if (model.vlans.length) error('FRR_VLANS','Linux bridge and VLAN membership require an independent host configuration.',model.vlans.flatMap(v=>v.lines))
+  if (model.acls.length) error('FRR_PACKET_FILTER','FRR route filters do not enforce transit ACLs. Translate and validate the Linux firewall separately.',[...new Set(model.acls.flatMap(a=>a.lines))],/^ip\s+access-list\s/i)
+  if (model.vlans.length) error('FRR_VLANS','Linux bridge and VLAN membership require an independent host configuration.',model.vlans.flatMap(v=>v.lines),/^vlan\s/i)
   for (const v of model.vrfs) {
     emit('vrf '+v.name,v.lines)
     emit('exit-vrf',v.lines)
   }
   for (const p of model.ports) {
-    if (!/^[A-Za-z0-9_][\w.-]{0,14}$/.test(p.name)) error('FRR_LINK_NAME','Select a Linux link name of at most 15 ASCII characters.',p.lines)
+    if (!/^[A-Za-z0-9_][\w.-]{0,14}$/.test(p.name)) error('FRR_LINK_NAME','Select a Linux link name of at most 15 ASCII characters.',p.lines,/^interface\s/i)
+    if (p.aclIn||p.aclOut) error('FRR_ACL_BINDING','A Linux packet filter must replace this interface ACL before forwarding.',p.lines,/^ip\s+access-group\s/i)
+    if (p.mtu || p.media || p.speed) error('FRR_PHYSICAL','Verify link speed, media and MTU independently on the Linux host.',p.lines,/^(?:mtu|media-type|media|speed)\s/i)
     if (!['physical','loopback'].includes(p.kind)||p.services.length||p.mode==='trunk'||p.mode==='access'||p.bundle!=null) {
-      error('FRR_LINK_MODE','Switch ports, services and bundles require independent Linux link configuration.',p.lines)
+      const mode=/^(?:switchport(?:\s|$)|channel-group\s|service\s+instance\s)/i
+      const explicit=p.lines.some(n=>mode.test(input?.[n-1]?.text??''))
+      error('FRR_LINK_MODE','Switch ports, services and bundles require independent Linux link configuration.',p.lines,explicit?mode:/^interface\s/i)
       continue
     }
-    if (p.aclIn||p.aclOut) error('FRR_ACL_BINDING','A Linux packet filter must replace this interface ACL before forwarding.',p.lines)
-    if (p.mtu || p.media || p.speed) error('FRR_PHYSICAL','Verify link speed, media and MTU independently on the Linux host.',p.lines)
     const out=(s:string)=>emit(s,p.lines,'Routed Linux interface. Verify link creation on the host.')
     out('interface '+p.name+(p.vrf?' vrf '+p.vrf:''))
     if (p.description) out(' description '+p.description)
@@ -233,7 +240,7 @@ export function render(model:Model,emit:Emit,options:Options,findings:Finding[])
     if (o.routerId) add(' ospf router-id '+o.routerId)
     if (o.redistributeConnected) add(' redistribute connected')
     if (o.networks.length && !model.ports.some(p=>p.ospfArea!==undefined)) {
-      error('FRR_OSPF_SCOPE','Resolve OSPF selectors onto the target interface inventory before translation.',o.lines)
+      error('FRR_OSPF_SCOPE','Resolve OSPF selectors onto the target interface inventory before translation.',o.lines,/^network\s/i)
     }
     add('exit')
   }

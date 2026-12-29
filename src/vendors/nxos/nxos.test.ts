@@ -141,3 +141,48 @@ test('EOS to NX-OS emits native dependencies, member settings and per-VRF routes
   assert.equal(raw.match(/vrf member BLUE/g)?.length,2)
   assert.equal(convert(eos.replace('110,120','110,4000'),{source:'eos',target:'nxos',confirmed:true}).candidate,null)
 })
+test('unsupported NX-OS policy groups and attachments retain every affected source command',()=>{
+  const raw=[
+    'hostname TEST','ip routing','interface Ethernet1','   description retain','   no switchport','   ip address 192.0.2.1/30',
+    '   ip access-group EDGE in','   ip access-group ADMIN out','   ip ospf area 0',
+    'ip access-list EDGE','   10 permit ip any any','   20 deny ip any any',
+    'ip access-list ADMIN','   10 deny ip any any',
+    'ip prefix-list ROUTES','   seq 10 permit 192.0.2.0/24','   seq 20 deny 0.0.0.0/0 le 32',
+    'route-map ACCEPT permit 10','   match ip address prefix-list ROUTES','route-map ACCEPT deny 20',
+    'router bgp 65000','   router-id 192.0.2.1','   neighbor 192.0.2.2 remote-as 65001','   neighbor 192.0.2.2 route-map ACCEPT in',
+    'router ospf 1','   router-id 192.0.2.1','   passive-interface Ethernet1'
+  ].join('\n')
+  const result=convert(raw,{source:'eos',target:'nxos',confirmed:true})
+  assert.equal(result.candidate,null)
+  const lines=(code:string)=>result.findings.filter(f=>f.code===code).map(f=>f.lines)
+  assert.deepEqual(lines('NX_INTERFACE'),[[7],[8],[9]])
+  assert.deepEqual(lines('NX_ACL'),[[10,11,12],[13,14]])
+  assert.deepEqual(lines('NX_PREFIX'),[[15,16,17]])
+  assert.deepEqual(lines('NX_ROUTING_POLICY'),[[18,19,20]])
+  assert.deepEqual(lines('NX_BGP'),[[21,22,23,24]])
+  assert.deepEqual(lines('NX_OSPF'),[[25,26,27]])
+  assert.ok(result.statements.slice(0,6).every(s=>s.status==='withheld'))
+  assert.ok(result.statements.slice(6).every(s=>s.status==='needs input'))
+})
+test('NX-OS omissions distinguish settings from headers and effective feature dependencies',()=>{
+  const raw=['version 10.4(2)F','feature lacp','system default switchport','vlan 10','  state active',
+    'interface Ethernet1/1','  switchport access vlan 10','  no shutdown','exit'].join('\n')
+  const result=convert(raw,{source:'nxos',target:'eos',confirmed:true})
+  assert.equal(result.status,'candidate ready for lab')
+  assert.deepEqual(result.findings.filter(f=>f.code==='OMITTED_SETTING').map(f=>f.lines[0]).sort(),[2,3])
+  assert.ok(result.statements[4].targets.length)
+  const used=convert(trunk,{source:'nxos',target:'eos',confirmed:true})
+  assert.ok(used.statements[1].targets.length)
+  assert.ok(used.statements[2].targets.length)
+  assert.ok(!used.findings.some(f=>f.code==='OMITTED_SETTING'))
+})
+test('NX-OS tagged handoff, secondary address and forwarding errors identify their own settings',()=>{
+  const port=['interface Ethernet1','  description Transit','  no switchport','  ip address 192.0.2.1/30','  ip address 198.51.100.1/24 secondary']
+  const raw=['no ip routing',...port,'  ipv6 address 2001:db8::1/64','ip route 10.0.0.0/8 192.0.2.2'].join('\n')
+  const result=convert(raw,{source:'eos',target:'nxos',confirmed:true})
+  assert.deepEqual(result.findings.find(f=>f.code==='NX_SECONDARY')?.lines,[5,6])
+  assert.deepEqual(result.findings.find(f=>f.code==='NX_FORWARDING')?.lines,[1,5,6,8])
+  const invalid=convert(trunk.replace('10,20-21','4000,20-21'),{source:'nxos',target:'eos',confirmed:true})
+  assert.equal(invalid.candidate,null)
+  assert.deepEqual(invalid.findings.find(f=>f.code==='NX_RESERVED_VLAN')?.lines,[13])
+})

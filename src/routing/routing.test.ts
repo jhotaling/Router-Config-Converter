@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import type { Model, Finding, OS } from '../types.ts'
+import { readFileSync } from 'node:fs'
+import { convert } from '../engine.ts'
+import type { Model, Finding, OS, Statement } from '../types.ts'
 import { emptyModel, getPort } from '../common.ts'
 import { address, prefix, prefixKey, areaNumber } from './ip.ts'
 import { compareRouting, validateRouting } from './index.ts'
@@ -201,4 +203,100 @@ test('duplicate emitted sequence numbers and unmatched OSPF selectors are unsafe
   t.acls[1].seq=t.acls[0].seq
   t.ospf!.networks.push({prefix:'203.0.113.0/24',area:'1'})
   assert.deepEqual(differences(m,t),['TARGET_RULE_ID','TARGET_OSPF_NO_MATCH'])
+})
+
+function sourceRows(...commands:string[]):Statement[] {
+  return commands.map((text,i)=>({line:i+1,text,status:'transformed',reason:'',targets:[]}))
+}
+
+test('L02 each inherited iBGP neighbor points to its own membership, not the shared remote AS', () => {
+  const raw=readFileSync(new URL('../../test-pack/public-lab/L02-ios-border.cfg',import.meta.url),'utf8')
+  const result=convert(raw,{source:'ios',target:'eos',confirmed:true})
+  const notes=result.findings.filter(f=>f.code==='BGP_REACHABILITY')
+  assert.deepEqual(notes.map(f=>f.primaryLine),[41,43])
+  assert.deepEqual(notes.map(f=>f.lines),[[41],[43]])
+})
+
+test('peer-specific failures distinguish the group membership, inherited AS and update source', () => {
+  const m=policy()
+  const peer=m.bgp!.peers[0]
+  Object.assign(peer,{lines:[1,2,3,4,5],group:'EDGE',remoteAs:'0',updateSource:'Loopback9'})
+  m.ports[0].shutdown=true
+  const rows=sourceRows('neighbor EDGE peer-group','neighbor EDGE remote-as 0',
+    'neighbor 192.0.2.2 peer-group EDGE','neighbor 192.0.2.2 update-source Loopback9','neighbor 192.0.2.2 activate')
+  const findings:Finding[]=[]
+  validateRouting(m,{source:'iosxe',target:'eos'},findings,rows)
+  assert.equal(findings.find(f=>f.code==='BGP_LINK')?.primaryLine,3)
+  assert.equal(findings.find(f=>f.code==='BGP_REMOTE_AS')?.primaryLine,2)
+  assert.equal(findings.find(f=>f.code==='BGP_UPDATE_SOURCE')?.primaryLine,4)
+  const target=structuredClone(m)
+  target.bgp!.peers[0].community='both'
+  rows[4].text='neighbor 192.0.2.2 send-community extended'
+  const drift:Finding[]=[]
+  compareRouting(m,target,drift,[],rows)
+  assert.equal(drift.find(f=>f.code==='COMPARE_BGP_PEER')?.primaryLine,5)
+})
+
+test('dangling filter references identify exact commands, preserving the dependency chain', () => {
+  const m=policy()
+  m.prefixes=[]
+  m.policies[0].lines=[1,2,3]
+  m.bgp!.peers[0].lines=[4,5,6]
+  m.ports[0].lines=[7,8,9,10]
+  m.ports[0].aclOut='MISSING'
+  const rows=sourceRows('route-map TRANSIT-OUT permit 10',' match ip address prefix-list TO-TRANSIT',
+    ' set metric 10',' neighbor 192.0.2.2 remote-as 65020',' neighbor 192.0.2.2 activate',
+    ' neighbor 192.0.2.2 route-map TRANSIT-OUT out','interface Ethernet1',' ip address 192.0.2.1/30',
+    ' ip access-group LAN in',' ip access-group MISSING out')
+  const findings:Finding[]=[]
+  validateRouting(m,{source:'iosxe',target:'eos'},findings,rows)
+  const peer=findings.find(f=>f.code==='PEER_POLICY_UNRESOLVED')!
+  assert.deepEqual(peer.lines,[2,6])
+  assert.equal(peer.primaryLine,6)
+  assert.deepEqual(findings.find(f=>f.code==='PREFIX_LIST_UNDEFINED')?.lines,[2])
+  assert.deepEqual(findings.find(f=>f.code==='ACL_UNDEFINED')?.lines,[10])
+})
+
+test('invalid network, forwarding state and address conflicts use exact source commands', () => {
+  const m=policy()
+  m.ports[0].lines=[1,2,3]
+  const p=getPort(m,'Ethernet2',4)
+  p.addresses=['192.0.2.2/30']
+  p.lines=[4,5,6]
+  m.bgp!.lines=[7,8,9,10]
+  m.bgp!.networks.push('198.51.100.9/24')
+  m.ipRouting=false
+  m.routes[0].lines=[11]
+  const rows=sourceRows('interface Ethernet1',' ip address 192.0.2.1/30',' ipv6 address 2001:db8:10::1/64',
+    'interface Ethernet2',' description Switch',' ip address 192.0.2.2/30','router bgp 65010',
+    ' network 192.0.2.0/30',' network 198.51.100.9/24',' neighbor 192.0.2.2 activate',
+    'ip route 0.0.0.0/0 192.0.2.2','no ip routing')
+  const findings:Finding[]=[]
+  validateRouting(m,{source:'iosxe',target:'eos'},findings,rows)
+  assert.deepEqual(findings.find(f=>f.code==='ADDRESS_OVERLAP')?.lines,[2,6])
+  assert.deepEqual(findings.find(f=>f.code==='BGP_NETWORK')?.lines,[9])
+  assert.equal(findings.find(f=>f.code==='IP_FORWARDING')?.primaryLine,12)
+})
+
+test('target validation and changed ACL facts map generated commands to original lines', () => {
+  const m=policy()
+  m.acls[0].lines=[2,3]
+  m.acls[1].lines=[2,4]
+  const t=structuredClone(m)
+  t.acls[0].lines=[1,2]
+  t.acls[1].lines=[1,3]
+  t.acls[1].seq=t.acls[0].seq
+  t.acls[1].action='permit'
+  const rows=sourceRows('hostname EDGE','ip access-list extended LAN',' 10 permit tcp any host 203.0.113.10 eq 443',' 20 deny ip any any')
+  const output=[{text:'ip access-list LAN',lines:[2],reason:''},
+    {text:' 10 permit tcp any host 203.0.113.10 eq 443',lines:[2,3],reason:''},
+    {text:' 10 permit ip any any',lines:[2,4],reason:''}]
+  const findings:Finding[]=[]
+  compareRouting(m,t,findings,output,rows)
+  assert.deepEqual(findings.map(f=>f.code),['TARGET_RULE_ID','COMPARE_ACL'])
+  for (const finding of findings) {
+    assert.equal(finding.primaryLine,4)
+    assert.deepEqual(finding.lines,[4])
+    assert.deepEqual(finding.targetLines,[3])
+  }
 })

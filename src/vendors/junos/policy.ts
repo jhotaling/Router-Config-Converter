@@ -121,7 +121,7 @@ export function parseBgp(ctx:ParseContext,leaves:Leaf[],routerId?:string,routerL
   }
 }
 
-export function renderBgp(m:Model,emit:Emit,block:(lines:number[],message:string)=>void):void {
+export function renderBgp(m:Model,emit:Emit,block:(lines:number[],message:string,pattern?:RegExp)=>void):void {
   const bgp=m.bgp
   const outbound=new Set(bgp?.peers.map(p=>p.out))
   for (const p of m.prefixes) {
@@ -134,7 +134,7 @@ export function renderBgp(m:Model,emit:Emit,block:(lines:number[],message:string
   const grouped=new Map<string,Policy[]>()
   for (const p of m.policies) {
     if (!identifier(p.name) || p.prefixList && !identifier(p.prefixList) || p.metric!=null) {
-      block(p.lines,'Review the policy name, metric or referenced prefix list.')
+      block(p.lines,'Review the policy name, metric or referenced prefix list.',p.metric!=null?/^set\s+metric\b/i:/^(?:route-map|match)\b/i)
       continue
     }
     const rules=grouped.get(p.name)??[]
@@ -156,13 +156,15 @@ export function renderBgp(m:Model,emit:Emit,block:(lines:number[],message:string
     }
   }
   if (!bgp) return
-  if (!asn(bgp.asn)) {block(bgp.lines,'Check the local BGP AS number.');return}
-  if (bgp.networks.length || bgp.maximumPaths) block(bgp.lines,'Network origination and multipath require a separately verified Junos export and path-selection policy.')
+  if (!asn(bgp.asn)) {block(bgp.lines,'Check the local BGP AS number.',/^router\s+bgp\b/i);return}
+  if (bgp.networks.length) block(bgp.lines,'Network origination requires a separately verified Junos export policy.',/^network\s+/i)
+  if (bgp.maximumPaths!=null) block(bgp.lines,'Multipath requires a separately verified Junos path-selection policy.',/^maximum-paths\s+/i)
   emit('set routing-options autonomous-system '+bgp.asn,bgp.lines)
   for (const [i,p] of bgp.peers.entries()) {
     if (!v4.test(p.ip) || !asn(p.remoteAs) || p.in && !identifier(p.in) || p.out && !identifier(p.out) ||
         p.shutdown || p.updateSource || p.community!=='both' && p.community!=='all') {
-      block(p.lines,'Verify peer family, community propagation, update source and shutdown state. This profile requires both standard and extended community propagation.')
+      block(p.lines,'Verify peer family, community propagation, update source and shutdown state. This profile requires both standard and extended community propagation.',
+        /^neighbor\s+\S+\s+(?:update-source|shutdown|send-community)\b/i)
       continue
     }
     const group='set protocols bgp group PEER-'+(i+1)+' '

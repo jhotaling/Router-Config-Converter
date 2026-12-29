@@ -1,0 +1,569 @@
+{
+  "schemaVersion": 1,
+  "version": "0.1.1",
+  "status": "candidate ready for lab",
+  "candidateAvailable": true,
+  "options": {
+    "source": "frr",
+    "target": "eos",
+    "sourceModel": "Linux",
+    "targetModel": "7020SR-24C2",
+    "sourceVersion": "10.x",
+    "targetVersion": "4.x",
+    "confirmed": true,
+    "fragment": false
+  },
+  "detection": {
+    "os": "frr",
+    "reasons": [
+      "FRRouting version or defaults",
+      "Linux interface names"
+    ],
+    "ambiguous": false
+  },
+  "counts": {
+    "severity": {
+      "error": 0,
+      "warning": 0,
+      "info": 2
+    },
+    "disposition": {
+      "preserved": 14,
+      "transformed": 9,
+      "needs input": 0,
+      "unsupported": 0,
+      "intentionally omitted": 6,
+      "unparsed": 0,
+      "withheld": 0
+    }
+  },
+  "inventory": {
+    "before": {
+      "interfaces": 2,
+      "addressed": 2,
+      "vlans": 0,
+      "services": 0,
+      "vrfs": 0,
+      "staticRoutes": 0,
+      "bgpPeers": 1,
+      "ospfProcesses": 0,
+      "prefixRules": 3,
+      "policyTerms": 2,
+      "aclRules": 0
+    },
+    "after": {
+      "interfaces": 2,
+      "addressed": 2,
+      "vlans": 0,
+      "services": 0,
+      "vrfs": 0,
+      "staticRoutes": 0,
+      "bgpPeers": 1,
+      "ospfProcesses": 0,
+      "prefixRules": 3,
+      "policyTerms": 2,
+      "aclRules": 0
+    }
+  },
+  "mappings": [
+    {
+      "source": "eth1",
+      "target": "Ethernet1",
+      "reason": "Explicit port selection. Confirm optics, cabling, speed and license in the lab."
+    },
+    {
+      "source": "eth2",
+      "target": "Ethernet2",
+      "reason": "Explicit port selection. Confirm optics, cabling, speed and license in the lab."
+    }
+  ],
+  "findings": [
+    {
+      "code": "FRR_HOST_STATE",
+      "message": "Linux must provide the intended links, VRF devices, table IDs, link membership, loopback devices, MTUs and administrative states. Verify IPv4 and IPv6 kernel forwarding, host firewall rules and reverse paths separately.",
+      "severity": "info",
+      "lines": [
+        1
+      ]
+    },
+    {
+      "code": "NO_DIRECT_OUTPUT",
+      "severity": "info",
+      "lines": [
+        2
+      ],
+      "message": "No separate target command was generated. Check the effective setting and platform default."
+    }
+  ],
+  "statements": [
+    {
+      "line": 1,
+      "status": "intentionally omitted",
+      "reason": "FRR version header. Profile syntax and original release are recorded separately.",
+      "targets": []
+    },
+    {
+      "line": 2,
+      "status": "transformed",
+      "reason": "Resolve the eBGP policy requirement using the FRR defaults profile. No separate target command. Check the effective value and platform default.",
+      "object": "FRR profile",
+      "targets": []
+    },
+    {
+      "line": 3,
+      "status": "preserved",
+      "reason": "Translate the effective setting for Hostname.",
+      "object": "Hostname",
+      "targets": [
+        1
+      ]
+    },
+    {
+      "line": 4,
+      "status": "transformed",
+      "reason": "Map eth1 to Ethernet1 and carry over its settings.",
+      "object": "eth1",
+      "targets": [
+        12,
+        13,
+        14,
+        15
+      ]
+    },
+    {
+      "line": 5,
+      "status": "preserved",
+      "reason": "Keep the host address and network prefix in the target notation.",
+      "object": "eth1",
+      "targets": [
+        14
+      ]
+    },
+    {
+      "line": 6,
+      "status": "preserved",
+      "reason": "Translate the effective setting for eth1.",
+      "object": "eth1",
+      "targets": [
+        15
+      ]
+    },
+    {
+      "line": 7,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 8,
+      "status": "transformed",
+      "reason": "Map eth2 to Ethernet2 and carry over its settings.",
+      "object": "eth2",
+      "targets": [
+        16,
+        17,
+        18,
+        19
+      ]
+    },
+    {
+      "line": 9,
+      "status": "preserved",
+      "reason": "Keep the host address and network prefix in the target notation.",
+      "object": "eth2",
+      "targets": [
+        18
+      ]
+    },
+    {
+      "line": 10,
+      "status": "preserved",
+      "reason": "Translate the effective setting for eth2.",
+      "object": "eth2",
+      "targets": [
+        19
+      ]
+    },
+    {
+      "line": 11,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 12,
+      "status": "transformed",
+      "reason": "Preserve ordered prefix-list matching.",
+      "object": "IN",
+      "targets": [
+        3,
+        4
+      ]
+    },
+    {
+      "line": 13,
+      "status": "transformed",
+      "reason": "Preserve ordered prefix-list matching.",
+      "object": "IN",
+      "targets": [
+        5
+      ]
+    },
+    {
+      "line": 14,
+      "status": "transformed",
+      "reason": "Preserve ordered prefix-list matching.",
+      "object": "OUT",
+      "targets": [
+        6,
+        7
+      ]
+    },
+    {
+      "line": 15,
+      "status": "preserved",
+      "reason": "Preserve route-map sequence and verdict.",
+      "object": "IMPORT",
+      "targets": [
+        8,
+        9
+      ]
+    },
+    {
+      "line": 16,
+      "status": "preserved",
+      "reason": "Translate the effective setting for IMPORT.",
+      "object": "IMPORT",
+      "targets": [
+        8,
+        9
+      ]
+    },
+    {
+      "line": 17,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 18,
+      "status": "preserved",
+      "reason": "Preserve route-map sequence and verdict.",
+      "object": "EXPORT",
+      "targets": [
+        10,
+        11
+      ]
+    },
+    {
+      "line": 19,
+      "status": "preserved",
+      "reason": "Translate the effective setting for EXPORT.",
+      "object": "EXPORT",
+      "targets": [
+        10,
+        11
+      ]
+    },
+    {
+      "line": 20,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 21,
+      "status": "preserved",
+      "reason": "Translate the effective setting for BGP 65010.",
+      "object": "BGP 65010",
+      "targets": [
+        20,
+        21,
+        26
+      ]
+    },
+    {
+      "line": 22,
+      "status": "transformed",
+      "reason": "Translate the effective setting for BGP 65010.",
+      "object": "BGP 65010",
+      "targets": [
+        21
+      ]
+    },
+    {
+      "line": 23,
+      "status": "preserved",
+      "reason": "Resolve neighbor inheritance and route policy",
+      "object": "BGP neighbor 192.0.2.2",
+      "targets": [
+        22,
+        23
+      ]
+    },
+    {
+      "line": 24,
+      "status": "transformed",
+      "reason": "Translate the effective setting for BGP 65010.",
+      "object": "BGP 65010",
+      "targets": [
+        20,
+        21,
+        26
+      ]
+    },
+    {
+      "line": 25,
+      "status": "preserved",
+      "reason": "Translate the effective setting for BGP 65010.",
+      "object": "BGP 65010",
+      "targets": [
+        26
+      ]
+    },
+    {
+      "line": 26,
+      "status": "preserved",
+      "reason": "Resolve neighbor inheritance and route policy",
+      "object": "BGP neighbor 192.0.2.2",
+      "targets": [
+        23,
+        24
+      ]
+    },
+    {
+      "line": 27,
+      "status": "preserved",
+      "reason": "Resolve neighbor inheritance and route policy",
+      "object": "BGP neighbor 192.0.2.2",
+      "targets": [
+        23,
+        25
+      ]
+    },
+    {
+      "line": 28,
+      "status": "transformed",
+      "reason": "Translate the effective setting for BGP 65010.",
+      "object": "BGP 65010",
+      "targets": [
+        20,
+        21,
+        26
+      ]
+    },
+    {
+      "line": 29,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    }
+  ],
+  "output": [
+    {
+      "line": 1,
+      "lines": [
+        3
+      ],
+      "reason": "Preserve system name"
+    },
+    {
+      "line": 2,
+      "lines": [],
+      "reason": "Enable EOS forwarding in the default table"
+    },
+    {
+      "line": 3,
+      "lines": [
+        12
+      ],
+      "reason": "Create a route prefix filter"
+    },
+    {
+      "line": 4,
+      "lines": [
+        12
+      ],
+      "reason": "Preserve exact prefix and length constraints"
+    },
+    {
+      "line": 5,
+      "lines": [
+        13
+      ],
+      "reason": "Preserve exact prefix and length constraints"
+    },
+    {
+      "line": 6,
+      "lines": [
+        14
+      ],
+      "reason": "Create a route prefix filter"
+    },
+    {
+      "line": 7,
+      "lines": [
+        14
+      ],
+      "reason": "Preserve exact prefix and length constraints"
+    },
+    {
+      "line": 8,
+      "lines": [
+        15,
+        16
+      ],
+      "reason": "Preserve policy evaluation order"
+    },
+    {
+      "line": 9,
+      "lines": [
+        15,
+        16
+      ],
+      "reason": "Bind the original IPv4 prefix filter"
+    },
+    {
+      "line": 10,
+      "lines": [
+        18,
+        19
+      ],
+      "reason": "Preserve policy evaluation order"
+    },
+    {
+      "line": 11,
+      "lines": [
+        18,
+        19
+      ],
+      "reason": "Bind the original IPv4 prefix filter"
+    },
+    {
+      "line": 12,
+      "lines": [
+        4
+      ],
+      "reason": "Use the selected EOS port or logical interface"
+    },
+    {
+      "line": 13,
+      "lines": [
+        4
+      ],
+      "reason": "Make the EOS port routed before applying IP settings"
+    },
+    {
+      "line": 14,
+      "lines": [
+        4,
+        5
+      ],
+      "reason": "Keep the host address and CIDR prefix length"
+    },
+    {
+      "line": 15,
+      "lines": [
+        4,
+        6
+      ],
+      "reason": "Enable the configured interface on the clean target"
+    },
+    {
+      "line": 16,
+      "lines": [
+        8
+      ],
+      "reason": "Use the selected EOS port or logical interface"
+    },
+    {
+      "line": 17,
+      "lines": [
+        8
+      ],
+      "reason": "Make the EOS port routed before applying IP settings"
+    },
+    {
+      "line": 18,
+      "lines": [
+        8,
+        9
+      ],
+      "reason": "Keep the host address and CIDR prefix length"
+    },
+    {
+      "line": 19,
+      "lines": [
+        8,
+        10
+      ],
+      "reason": "Enable the configured interface on the clean target"
+    },
+    {
+      "line": 20,
+      "lines": [
+        21,
+        24,
+        28
+      ],
+      "reason": "Native Arista EOS syntax"
+    },
+    {
+      "line": 21,
+      "lines": [
+        21,
+        22,
+        24,
+        28
+      ],
+      "reason": "Native Arista EOS syntax"
+    },
+    {
+      "line": 22,
+      "lines": [
+        23
+      ],
+      "reason": "Preserve effective BGP neighbor settings"
+    },
+    {
+      "line": 23,
+      "lines": [
+        23,
+        26,
+        27
+      ],
+      "reason": "Preserve effective BGP neighbor settings"
+    },
+    {
+      "line": 24,
+      "lines": [
+        26
+      ],
+      "reason": "Preserve effective BGP neighbor settings"
+    },
+    {
+      "line": 25,
+      "lines": [
+        27
+      ],
+      "reason": "Preserve effective BGP neighbor settings"
+    },
+    {
+      "line": 26,
+      "lines": [
+        21,
+        24,
+        25,
+        28
+      ],
+      "reason": "Originate the exact IPv4 network"
+    }
+  ],
+  "evidence": {
+    "source": "offline translation",
+    "nativeSyntax": "unverified",
+    "forwarding": "unverified",
+    "virtualLab": "unrun",
+    "physicalDevice": "unrun"
+  }
+}

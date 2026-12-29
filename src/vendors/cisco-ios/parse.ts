@@ -130,7 +130,8 @@ export function parse(ctx: ParseContext): void {
   const passive=new Map<string,{enabled:boolean;n:number}>()
   const nextSeq=new Map<string,number>()
   const seenSeq=new Set<string>()
-  const binding=new Map<string,string>()
+  const binding=new Map<string,{process:string;line:number}>()
+  const primaryAddress=new Map<string,number>()
   let family=0, ended=false
   function requireClosedFamily() {
     if (family) ctx.issue(family,'IOS_TRUNCATED_AF','Unclosed address-family. Supply the complete configuration including policy bindings and exit-address-family.')
@@ -268,7 +269,10 @@ export function parse(ctx: ParseContext): void {
       } else if ((m=t.match(/^description\s+(.+)$/i))) p.description=m[1]
       else if (/^no description$/i.test(t)) delete p.description
       else if (/^(no )?shut(?:down)?$/i.test(t)) p.shutdown=!/^no/i.test(t)
-      else if (/^no ip address$/i.test(t)) p.addresses=p.addresses.filter(a=>a.includes(':'))
+      else if (/^no ip address$/i.test(t)) {
+        p.addresses=p.addresses.filter(a=>a.includes(':'))
+        primaryAddress.delete(p.name)
+      }
       else if (/^no ipv6 address$/i.test(t)) p.addresses=p.addresses.filter(a=>!a.includes(':'))
       else if ((m=t.match(/^ip address\s+([0-9.]+)\s+([0-9.]+)(?:\s+(secondary))?$/i))) {
         const len=maskToLength(m[2])
@@ -277,9 +281,15 @@ export function parse(ctx: ParseContext): void {
         const primary=p.addresses.findIndex(a=>!a.includes(':'))
         if (m[3] && primary===-1) {block('SECONDARY','A secondary address needs an IPv4 primary.');continue}
         if (!m[3] && primary!==-1) {
+          const prior=primaryAddress.get(p.name)
+          if(prior){
+            ctx.omit(prior,'A later command replaces this primary IPv4 address. Verify the final value.','setting')
+            p.lines=p.lines.filter(line=>line!==prior)
+          }
           p.addresses[primary]=value
           ctx.issue(n,'IOS_OVERRIDE','Repeated IPv4 primary address. The final setting is effective.','warning')
         } else p.addresses.push(value)
+        if(!m[3])primaryAddress.set(p.name,n)
       } else if ((m=t.match(/^ipv6 address\s+([0-9a-f:]+\/\d+)$/i))) p.addresses.push(m[1])
       else if ((m=t.match(/^(?:ip )?vrf forwarding\s+([\w.:-]+)$/i))) {
         if (p.addresses.length && p.vrf!==m[1]) {block('VRF_ORDER','Changing the forwarding VRF after addressing may remove interface IPs. Confirm the running state.');continue}
@@ -288,11 +298,11 @@ export function parse(ctx: ParseContext): void {
         if (m[2].toLowerCase()==='in') p.aclIn=m[1]
         else p.aclOut=m[1]
       } else if ((m=t.match(/^ip ospf\s+(\d+)\s+area\s+([0-9.]+)$/i))) {
-        p.ospfArea=m[2];binding.set(p.name,m[1])
+        p.ospfArea=m[2];binding.set(p.name,{process:m[1],line:n})
       } else if ((m=t.match(/^mtu\s+(\d+)$/i))) p.mtu=+m[1]
       else if ((m=t.match(/^speed\s+(auto|\d+)$/i))) p.speed=m[1]
       else if ((m=t.match(/^media-type\s+(gbic|sfp|rj45|auto-select)$/i))) p.media=m[1]
-      else if (/^(duplex auto|negotiation auto)$/i.test(t)) {ctx.omit(n,'Link negotiation defaults require a compatible physical handoff.');continue}
+      else if (/^(duplex auto|negotiation auto)$/i.test(t)) {ctx.omit(n,'Automatic link negotiation was not copied. Verify the speed and duplex settings on both ends.','setting');continue}
       else if (/^duplex\b/i.test(t)) {block('DUPLEX','Explicit link duplex requires matching media and peer settings.');continue}
       else if (/^no switchport$/i.test(t)) p.mode='routed'
       else if (/^(?:switchport|channel-group|service-policy|xconnect|mpls|ip nat|standby|vrrp|bfd)\b/i.test(t)) {block('ATTACHMENT','Unsupported port service or protocol attachment. Do not enable the interface without a reviewed replacement.');continue}
@@ -320,9 +330,9 @@ export function parse(ctx: ParseContext): void {
     if (mode==='bgp' && model.bgp) {
       const b=model.bgp
       if ((m=t.match(/^bgp router-id\s+([0-9.]+)$/i))) b.routerId=m[1]
-      else if (/^bgp log-neighbor-changes$/i.test(t)) {ctx.omit(n,'Source logging setting. Review target logging separately.');continue}
+      else if (/^bgp log-neighbor-changes$/i.test(t)) {ctx.omit(n,'BGP neighbor change logging was not copied. Review logging on the target.','setting');continue}
       else if (/^no (?:auto-summary|synchronization)$/i.test(t)) {
-        ctx.omit(n,'Legacy BGP compatibility setting. Keep explicit prefixes without automatic aggregation or IGP synchronization.')
+        ctx.omit(n,'Legacy BGP compatibility setting omitted. Check automatic aggregation and IGP synchronization on the target.','setting')
         continue
       }
       else if (/^address-family ipv4(?: unicast)?$/i.test(t)) {requireClosedFamily();family=n}
@@ -361,9 +371,9 @@ export function parse(ctx: ParseContext): void {
   requireClosedFamily()
   if (model.bgp) resolvePeers(ctx,model.bgp,drafts,groups,defaultActive)
   for (const p of model.ports) {
-    const process=binding.get(p.name)
-    if (process && model.ospf?.process!==process)
-      ctx.issue(p.lines[0],'IOS_OSPF_BINDING','An interface references an absent or conflicting OSPF process.')
+    const attached=binding.get(p.name)
+    if (attached && model.ospf?.process!==attached.process)
+      ctx.issue(attached.line,'IOS_OSPF_BINDING','An interface references an absent or conflicting OSPF process.')
   }
   if(model.ospf) attachOspf(ctx,model.ospf,passiveAll,passive)
   model.acls.sort((a,b)=>a.name===b.name?a.seq-b.seq:a.name<b.name?-1:1)

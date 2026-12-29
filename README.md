@@ -2,11 +2,19 @@
 
 RouteShift translates a local router or switch configuration into a **lab candidate** for another network OS. It includes a browser app and a command line that share the same TypeScript engine. A failed critical check withholds the candidate. No device login, deployment or cloud processing is part of the application.
 
-**[Download the offline app](https://github.com/jhotaling/Router-Config-Converter/raw/refs/heads/main/release/RouteShift-0.1.0-31fedf9e3a9c-app.zip)** · [Installation guide](INSTALL.md) · [Quick start](QUICKSTART.md) · [Coverage and limitations](SUPPORT.md) · [Test report](QA.md) · [Issue ledger](ISSUES.md)
+**[Download the offline app](https://github.com/jhotaling/Router-Config-Converter/raw/refs/heads/main/release/RouteShift-0.1.1-a0522298244b-app.zip)** · [Installation guide](INSTALL.md) · [Quick start](QUICKSTART.md) · [Coverage and limitations](SUPPORT.md) · [Test report](QA.md) · [Issue ledger](ISSUES.md)
 
 Extract the app ZIP and open **RouteShift.html** in Edge or Chrome. If you already have the repository, open **dist/RouteShift.html** directly. The browser app runs offline without Node.js or a server.
 
 ![RouteShift showing a Cisco ASR 920 configuration and its Arista 7020SR translation side by side](docs/translation.png)
+
+## Find a conversion problem
+
+Select **Examples → N01**. RouteShift blocks export and explains why the two VLAN tag rewrites need review. Select **Line 8** or **Line 13** to jump directly to the source command. Smaller **Related** numbers show the surrounding service or dependencies. Use **Findings** to search by original line number, severity or diagnostic code.
+
+Warnings also appear when a candidate is available. Review each omitted setting before lab testing. RouteShift counts blank lines and comments, masks protected and unrecognized text, and labels issues affecting the entire file or profile separately. The CLI prints locations and keeps the full list in `report.md` and `audit.json`.
+
+![Two unsupported service instances highlighted at their original source lines](docs/conversion-issues.png)
 
 ## Windows development
 
@@ -20,6 +28,7 @@ Use Node.js 24 or later, npm, and an installed Chrome or Edge browser for the br
 | Type-check the application | `npm.cmd run check` |
 | Build and run all unit and integration regressions | `npm.cmd test` |
 | Check the shipped CLI, browser downloads and independent target forms | `node qa/conversion/run.mjs` |
+| Verify source locations, navigation, redaction and corrected imports | `node qa/conversion/line-checks.mjs` |
 | Compare modeled outcomes and inject faults on temporary copies | `node qa/behavior/run.mjs` |
 | Check the browser layout and capture synthetic examples locally | `node scripts/preview.mjs` |
 | Build the Windows ZIPs and check clean extraction | `npm.cmd run package` |

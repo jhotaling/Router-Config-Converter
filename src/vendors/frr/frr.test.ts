@@ -110,3 +110,20 @@ test('Switch ACLs and Linux-host-only settings cannot disappear in export',()=>{
   blocked(toFrr(eos.replace('   description Lab transit','   mtu 9000')),'FRR_PHYSICAL')
   blocked(toEos(frr+'\nno ip forwarding'),'FRR_FORWARDING_OFF')
 })
+test('FRR blockers identify field lines without implicating adjacent descriptions or addresses',()=>{
+  const source=[
+    'ip routing','interface Ethernet1','   description mtu 9000','   no switchport',
+    '   ip address 192.0.2.1/30','   mtu 9000','   ip access-group STOP in',
+    'ip access-list STOP','   10 deny ip any any'
+  ].join('\n')
+  const result=toFrr(source)
+  for(const [code,line] of [['FRR_PHYSICAL',6],['FRR_ACL_BINDING',7],['FRR_PACKET_FILTER',8]] as const) {
+    const issue=result.findings.find(f=>f.code===code)
+    assert.deepEqual(issue?.lines,[line])
+    assert.equal(issue?.primaryLine,line)
+  }
+  assert.equal(result.statements[2].status,'withheld')
+  assert.equal(result.statements[4].status,'withheld')
+  const disabled=toEos('frr defaults traditional\nno ip forwarding\ninterface eth1\n ip address 192.0.2.1/30')
+  assert.deepEqual(disabled.findings.find(f=>f.code==='FRR_FORWARDING_OFF')?.lines,[2])
+})

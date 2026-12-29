@@ -3,6 +3,7 @@ import {profiles} from '../profiles.ts'
 import {audit,canExport,mapping,report,share} from '../reports/index.ts'
 import type {Options} from '../types.ts'
 import {readJSON,readSource,UsageError,withOutput} from './io.ts'
+import {diagnostics} from './diagnostics.ts'
 
 const help=[
   'RouteShift | Offline configuration translator',
@@ -84,12 +85,14 @@ function main(argv:string[]){
   const input=args.get('input'), out=args.get('out')
   if(!input||!out)throw new UsageError('Supply --input and --out. Run with --help for usage.')
   const inputs=[input,args.get('options'),args.get('map')].filter((v):v is string=>!!v)
-  let code=1,summary=''
+  let code=1,summary='',notices=''
   withOutput(out,inputs,()=>{
     const result=convert(readSource(input),options(args))
     const ready=canExport(result)
     code=ready?0:result.status==='needs review'?2:3
-    summary='RouteShift | '+result.status+' | '+result.findings.length+' findings | '+(ready?'candidate.cfg written':'candidate withheld')
+    const count=result.findings.length
+    summary='RouteShift | '+result.status+' | '+count+(count===1?' finding':' findings')+' | '+(ready?'candidate.cfg written':'candidate withheld')
+    notices=diagnostics(result.findings)
     return {
       'audit.json':audit(result),
       'mapping.json':mapping(result),
@@ -99,6 +102,7 @@ function main(argv:string[]){
     }
   })
   console.log(summary)
+  if(notices)console.error(notices)
   return code
 }
 

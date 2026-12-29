@@ -1,4 +1,4 @@
-# RouteShift 0.1 • Offline lab preview
+# RouteShift 0.1.1 • Offline lab preview
 
 Open **RouteShift.html** from the extracted app folder in Edge or Chrome. The source project puts this file in `dist`. There is no web server, sign-in or network connection to configure.
 
@@ -6,9 +6,16 @@ Open **RouteShift.html** from the extracted app folder in Edge or Chrome. The so
 
 1. Start with the preloaded S01 Cisco ASR 920 example. Select an IP address in the left pane to see its EOS counterpart. Check that the spare port stays shut and the default route points to 192.0.2.2.
 2. Open **Examples** and choose **C01**. Find CLIENT-IN on the LAN port, then inspect the order of the ACL rules. Check that each BGP policy is attached in the correct direction.
-3. Choose **N01**. Inspect **Findings** for the two service instances that share VLAN 310. Export the report. Candidate download is disabled because the selected template cannot verify double-tag handling.
+3. Choose **N01**. In **Translation**, select **Line 8** and **Line 13** to inspect the two services that use VLAN 310. Export the report. Candidate download is disabled because the selected template cannot verify double-tag handling.
 
 The examples use predefined lab assumptions. Importing a new file starts a separate review.
+
+## Read the diagnostics
+
+- **Error** blocks the candidate. Start with the highlighted command. Select **Related** numbers to inspect dependencies. A line marked **withheld** was recognized but a different issue blocked export.
+- **Warning** identifies settings that need review, including commands you must recreate separately. A candidate can still be available. **Information** can explain an indirect translation or a platform default.
+- Source numbering starts at 1 and includes comments and blank lines. Search **Findings** for a number such as `line 38`. If a line is hidden, inspect the same number in your private source file. **Generated lines** refer to attempted target syntax. **File or settings** identifies a problem without a specific source line.
+- A failed import leaves the previous configuration open. Check the error message before continuing. Correct the sanitized source in your editor and import it again to refresh all line numbers.
 
 ## Use your own file
 
@@ -27,6 +34,8 @@ The examples use predefined lab assumptions. Importing a new file starts a separ
 Keep the configuration, detailed report, port map and JSON audit private. The sharing report contains aggregate counts. Review it before distribution. Close the browser tab to discard the in-memory session. Downloads, clipboard contents and browser-managed files are outside RouteShift's control.
 
 ## Optional command line
+
+The console shows up to 16 notices and six ranges per location. Use `report.md` or `audit.json` in the output directory to review the full list.
 
 Use Node.js 24 or later. From the extracted **app** directory run these two steps in PowerShell. The first command deliberately returns 2 while awaiting review. Review the proposed assignments before running the second.
 

@@ -1,8 +1,10 @@
-import type { Finding, Model, Options, Port, Ref } from '../types.ts'
+import type { Finding, Model, Options, OutputLine, Port, Ref, Statement } from '../types.ts'
 import { address, areaNumber, endpoint, hostKey, prefix, prefixKey, usable } from './ip.ts'
 import type { Address, Prefix } from './ip.ts'
+import { locator } from './locations.ts'
+import type { Hint } from './locations.ts'
 
-type Issue = (code: string, message: string, ref: Ref, severity?: Finding['severity']) => void
+type Issue = (code: string, message: string, ref: Ref, severity?: Finding['severity'], hint?:Hint) => void
 const integer = (n: number, lo: number, hi: number) => Number.isInteger(n) && n >= lo && n <= hi
 const validName = (s: string) => /^[A-Za-z0-9_.:@-]{1,128}$/.test(s)
 const label = (s: string) => validName(s) ? s : '[invalid identifier]'
@@ -19,7 +21,7 @@ function network(s: string) {
   return p && p.first === p.value ? p : undefined
 }
 
-type Link = { subnet: Prefix; port: Port }
+type Link = { subnet: Prefix; port: Port; cidr:string }
 
 // A separate address space per (VRF, family). Sort subnets once to check
 // overlaps and use binary search for next-hop resolution on large snapshots.
@@ -31,12 +33,12 @@ function connected(model: Model, issue: Issue) {
     for (const cidr of port.addresses) {
       const p = prefix(cidr)
       if (!p || !usable(p) || !endpoint(p,p)) {
-        issue('INTERFACE_ADDRESS', 'Check the interface address, prefix length and host bits.', port)
+        issue('INTERFACE_ADDRESS', 'Check the interface address, prefix length and host bits.', port, 'error', {value:cidr})
         continue
       }
       const table = key(p,port.vrf)
       const links = tables.get(table) ?? []
-      links.push({subnet:p,port})
+      links.push({subnet:p,port,cidr})
       tables.set(table, links)
       locals.add(table + '/' + p.value)
     }
@@ -46,7 +48,7 @@ function connected(model: Model, issue: Issue) {
     let active: Link | undefined
     for (const link of links) {
       if (active && link.subnet.first <= active.subnet.last) {
-        issue('ADDRESS_OVERLAP', 'Overlapping interface prefixes in one routing table. Verify the prefix lengths and VRF membership.', mergeLines(active.port,link.port))
+        issue('ADDRESS_OVERLAP', 'Overlapping interface prefixes in one routing table. Verify the prefix lengths and VRF membership.', mergeLines(active.port,link.port),'error',{value:link.cidr,related:active.cidr})
       }
       if (!active || link.subnet.last > active.subnet.last) active = link
     }
@@ -133,7 +135,7 @@ function validateFilters(model: Model, issue: Issue) {
   const acls = new Set(model.acls.map(a => a.name))
   for (const port of model.ports) {
     for (const [direction,name] of [['ingress',port.aclIn],['egress',port.aclOut]] as const) {
-      if (name !== undefined && !acls.has(name)) issue('ACL_UNDEFINED', 'Missing ' + direction + ' ACL ' + label(name) + '. Restore its ordered rules before activating the interface.', port)
+      if (name !== undefined && !acls.has(name)) issue('ACL_UNDEFINED', 'Missing ' + direction + ' ACL ' + label(name) + '. Restore its ordered rules before activating the interface.', port,'error',{value:direction==='ingress'?'in':'out'})
     }
   }
   for (const rule of model.acls) {
@@ -167,8 +169,9 @@ function validateFilters(model: Model, issue: Issue) {
     if (rule.prefixList !== undefined && ipv6.has(rule.prefixList)) {
       issue('POLICY_AF','An IPv4 route policy cannot reference an IPv6 prefix list. Review the address family and policy binding.',rule)
     }
-    if ([rule.metric,rule.localPref].some(n => n !== undefined && !integer(n,0,4294967295))) {
-      issue('POLICY_ACTION','Route policy metric or local preference is outside the supported range.',rule)
+    for(const n of [rule.metric,rule.localPref]){
+      if(n!==undefined&&!integer(n,0,4294967295))
+        issue('POLICY_ACTION','Route policy metric or local preference is outside the supported range.',rule,'error',{value:String(n)})
     }
   }
   for (const peer of model.bgp?.peers ?? []) {
@@ -178,7 +181,7 @@ function validateFilters(model: Model, issue: Issue) {
       const absent = missing.get(name)
       if (!policies.has(name) || absent) {
         const suffix = absent ? ' depends on missing prefix list ' + label(absent.name) : ' is undefined'
-        issue('PEER_POLICY_UNRESOLVED','Neighbor ' + label(peer.ip) + ' ' + dir + ' policy ' + label(name) + suffix + '. Restore the complete policy before export.',absent ? mergeLines(absent.ref,peer) : peer)
+        issue('PEER_POLICY_UNRESOLVED','Neighbor ' + label(peer.ip) + ' ' + dir + ' policy ' + label(name) + suffix + '. Restore the complete policy before export.',absent ? mergeLines(absent.ref,peer) : peer,'error',{value:dir})
       }
     }
   }
@@ -190,7 +193,8 @@ function validateBgp(model: Model, links: ReturnType<typeof connected>, issue: I
   if (!asn(bgp.asn)) issue('BGP_ASN', 'Local BGP AS must be a valid decimal AS number.',bgp)
   if (bgp.routerId !== undefined && !validRouterId(bgp.routerId)) issue('BGP_ID','BGP router ID must be a nonzero IPv4 identifier.',bgp)
   if (bgp.maximumPaths !== undefined && !integer(bgp.maximumPaths,1,65535)) issue('BGP_PATHS','Invalid BGP path limit.',bgp)
-  if (bgp.networks.some(s => network(s)?.bits !== 32)) issue('BGP_NETWORK','Only aligned IPv4 unicast BGP network statements are modeled.',bgp)
+  for(const value of bgp.networks)if(network(value)?.bits!==32)
+    issue('BGP_NETWORK','Only aligned IPv4 unicast BGP network statements are modeled.',bgp,'error',{value})
   const peers = new Set<string>()
   const ports = new Map(model.ports.map(p => [p.name,p]))
   for (const peer of bgp.peers) {
@@ -222,7 +226,7 @@ function validateBgp(model: Model, links: ReturnType<typeof connected>, issue: I
 // selector and the other emits an interface-level area.
 function ospfMembership(model: Model, issue?: Issue) {
   const result = new Map<string,number>()
-  const selectors = new Map<string, {area:number; matched:boolean}>()
+  const selectors = new Map<string, {area:number; matched:boolean; prefix:string}>()
   const ospf = model.ospf
   if (ospf) {
     if (ospf.routerId !== undefined && !validRouterId(ospf.routerId)) issue?.('OSPF_ID','OSPF router ID must be a nonzero IPv4 identifier.',ospf)
@@ -230,12 +234,12 @@ function ospfMembership(model: Model, issue?: Issue) {
       const p = prefix(net.prefix)
       const area = areaNumber(net.area)
       if (!p || p.bits !== 32 || area === undefined) {
-        issue?.('OSPF_NETWORK','Check the IPv4 network selector and 32-bit OSPF area ID.',ospf)
+        issue?.('OSPF_NETWORK','Check the IPv4 network selector and 32-bit OSPF area ID.',ospf,'error',{value:net.prefix})
         continue
       }
       const key = p.first + '/' + p.length
-      if (selectors.has(key) && selectors.get(key)?.area !== area) issue?.('OSPF_CONFLICT','One OSPF network selector maps to conflicting areas.',ospf)
-      selectors.set(key,{area,matched:false})
+      if (selectors.has(key) && selectors.get(key)?.area !== area) issue?.('OSPF_CONFLICT','One OSPF network selector maps to conflicting areas.',ospf,'error',{value:net.prefix})
+      selectors.set(key,{area,matched:false,prefix:net.prefix})
     }
   }
   for (const port of model.ports) {
@@ -264,18 +268,28 @@ function ospfMembership(model: Model, issue?: Issue) {
     if (areas.size && !ospf) issue?.('OSPF_PROCESS','An interface belongs to an OSPF area without a defined routing process.',port)
     if (areas.size === 1) result.set(port.name,[...areas][0])
   }
-  if (ospf && [...selectors.values()].some(s => !s.matched)) issue?.('OSPF_NO_MATCH','An OSPF selector matches no imported link. Supply the missing interface or resolve the inactive selector.',ospf)
+  if(ospf)for(const selector of selectors.values())if(!selector.matched)
+    issue?.('OSPF_NO_MATCH','An OSPF selector matches no imported link. Supply the missing interface or resolve the inactive selector.',ospf,'error',{value:selector.prefix})
   return result
 }
 
-export function validateRouting(model: Model, options: Options, findings: Finding[]): void {
+export function validateRouting(model: Model, options: Options, findings: Finding[], statements:readonly Pick<Statement,'text'>[]=[]): void {
+  const locate=locator(statements)
   let count = 0
-  const issue: Issue = (code,message,ref,severity='error') => {
-    // One repeated address block can otherwise produce quadratic diagnostics.
-    if (++count === 501) {
-      findings.push({code:'ROUTING_LIMIT',severity:'error',lines:[],message:'Routing diagnostic limit reached. Fix the first findings and retry.'})
+  const overflow=new Map<string,{message:string;severity:Finding['severity'];lines:Set<number>}>()
+  const issue: Issue = (code,message,ref,severity='error',hint) => {
+    const position=locate(code,ref,hint)
+    if(++count<=500){
+      findings.push({code,message,...position,severity})
+      return
     }
-    if (count <= 500) findings.push({code,message,lines:ref.lines.length>128 ? ref.lines.slice(0,128) : ref.lines,severity})
+    // Repeated bad prefixes can generate quadratic output. Keep all distinct
+    // affected locations while grouping further notices of the same kind.
+    const key=severity+' '+code
+    const group=overflow.get(key)??{message,severity,lines:new Set<number>()}
+    if(group.message!==message)group.message='Additional '+code+' findings. Review the affected settings and dependencies.'
+    for(const line of position.lines)group.lines.add(line)
+    overflow.set(key,group)
   }
   const links = connected(model,issue)
   validateTables(model,options,links,issue)
@@ -286,13 +300,22 @@ export function validateRouting(model: Model, options: Options, findings: Findin
     const area = members.get(port.name)
     if (area !== undefined && port.ospfArea === undefined) port.ospfArea = String(area)
   }
+  if(overflow.size){
+    findings.push({code:'ROUTING_LIMIT',severity:'error',lines:[],
+      message:'More than 500 routing findings. Additional findings are grouped by type and source line. Review the groups and rerun the checks.'})
+    for(const [key,group] of overflow){
+      const lines=[...group.lines].sort((a,b)=>a-b)
+      for(let i=0;i<Math.max(1,lines.length);i+=128)
+        findings.push({code:key.split(' ')[1],message:group.message,severity:group.severity,lines:lines.slice(i,i+128)})
+    }
+  }
 }
 
 // Compare semantic facts. The key identifies a service, the values describe
 // its behavior. Only semantically unordered collections are sorted by value.
-interface Fact extends Ref {
+interface Fact {
   kind:string
-  values:string[]
+  entries:{ref:Ref; value:string}[]
 }
 
 function facts(model:Model, issue?:Issue): Map<string,Fact> {
@@ -301,11 +324,10 @@ function facts(model:Model, issue?:Issue): Map<string,Fact> {
     const id = kind + '|' + key
     let fact = all.get(id)
     if (!fact) {
-      fact = {kind,lines:[],values:[]}
+      fact = {kind,entries:[]}
       all.set(id,fact)
     }
-    for (const line of ref.lines) fact.lines.push(line)
-    fact.values.push(JSON.stringify(value))
+    fact.entries.push({ref,value:JSON.stringify(value)})
   }
 
   const areas = ospfMembership(model,issue)
@@ -342,7 +364,9 @@ function facts(model:Model, issue?:Issue): Map<string,Fact> {
       record('BGP_PEER',hostKey(peer.ip),peer,[peer.remoteAs,peer.in,peer.out,peer.updateSource,peer.community,!!peer.shutdown])
     }
   }
-  for (const fact of all.values()) if (fact.kind === 'STATIC_ROUTE') fact.values.sort()
+  for (const fact of all.values()) if (fact.kind === 'STATIC_ROUTE') {
+    fact.entries.sort((a,b)=>a.value<b.value?-1:a.value>b.value?1:0)
+  }
   return all
 }
 
@@ -360,12 +384,45 @@ const guidance:Record<string,string> = {
   BGP_PEER:'Verify the peer, remote AS, import and export policies, community propagation, update source and admin state.'
 }
 
-export function compareRouting(mapped:Model, reparsed:Model, findings:Finding[]): void {
+// These positions match the semantic fields recorded in facts(). When a
+// single value changes, select its own declaration inside the object scope.
+const fields:Record<string,string[]> = {
+  ACL_BINDING:['in','out'],
+  OSPF_INTERFACE:['area','passive'],
+  POLICY:['action','prefix-list','local-preference','metric'],
+  OSPF:['router-id','redistribute'],
+  BGP:['asn','router-id','maximum-paths','network'],
+  BGP_PEER:['remote-as','in','out','update-source','send-community','shutdown']
+}
+
+function changedField(kind:string, before?:string, after?:string):Hint|undefined {
+  if (!fields[kind] || !before || !after) return
+  const a=JSON.parse(before), b=JSON.parse(after)
+  const field=fields[kind].find((_,i)=>JSON.stringify(a[i])!==JSON.stringify(b[i]))
+  return {value:field}
+}
+
+export function compareRouting(mapped:Model, reparsed:Model, findings:Finding[],output:readonly OutputLine[]=[],statements:readonly Statement[]=[]): void {
+  const locateSource=locator(statements)
+  const locateTarget=locator(output)
+  function origin(code:string, targetLines:number[], hint?:Hint) {
+    const lines=new Set<number>()
+    for (const n of targetLines) {
+      for (const source of output[n-1]?.lines.slice(0,128) ?? []) {
+        if (source > 0 && (!statements.length || source<=statements.length)) lines.add(source)
+      }
+      if (lines.size>=128) break
+    }
+    return locateSource(code,{lines:[...lines]},hint)
+  }
   // Renumbering is safe only if every resulting rule keeps a distinct index.
   // Likewise an added invalid OSPF selector may leave active members unchanged.
-  const targetIssue:Issue = (code,message,ref) => {
-    const suffix = ref.lines.length ? ' at output line ' + ref.lines[0] : ''
-    findings.push({code:'TARGET_' + code, severity:'error', lines:[], message:'Invalid target' + suffix + '. ' + message})
+  const targetIssue:Issue = (code,message,ref,_severity,hint) => {
+    const target=locateTarget(code,ref,hint)
+    const line=target.primaryLine ?? target.lines[0]
+    const suffix = line ? ' at output line ' + line : ''
+    findings.push({code:'TARGET_' + code, severity:'error', ...origin(code,target.lines,hint), targetLines:target.lines,
+      message:'Invalid target' + suffix + '. ' + message})
   }
   validateFilters(reparsed,targetIssue)
   const source = facts(mapped)
@@ -373,10 +430,17 @@ export function compareRouting(mapped:Model, reparsed:Model, findings:Finding[])
   for (const key of new Set([...source.keys(), ...target.keys()])) {
     const before = source.get(key)
     const after = target.get(key)
-    if (JSON.stringify(before?.values) === JSON.stringify(after?.values)) continue
+    // A changed ACL rule must not implicate every other entry in that ACL.
+    const a=before?.entries ?? [], b=after?.entries ?? []
+    let i=0
+    while(i<a.length && i<b.length && a[i].value===b[i].value) i++
+    if (i===a.length && i===b.length) continue
     const kind = (before ?? after)!.kind
     const message = !before ? 'Unexpected target configuration.' : !after ? 'Target configuration missing.' : 'Target behavior changed.'
-    findings.push({code:'COMPARE_' + kind,severity:'error',message:message + ' ' + guidance[kind],
-      lines:[...new Set(before?.lines ?? [])].sort((a,b)=>a-b)})
+    const hint=changedField(kind,a[i]?.value,b[i]?.value)
+    const targetLines = b[i] ? locateTarget(kind,b[i].ref,hint).lines : []
+    const refs = a[i] ? locateSource(kind,a[i].ref,hint) : origin(kind,targetLines,hint)
+    findings.push({code:'COMPARE_' + kind,severity:'error',message:message + ' ' + guidance[kind], ...refs,
+      ...(targetLines.length ? {targetLines} : {})})
   }
 }

@@ -1,4 +1,5 @@
-import type { Finding, Inventory, Options, OS, Result, Statement } from '../types.ts'
+import type { Inventory, Options, OS, Result, Statement } from '../types.ts'
+import { findingRows, issueList } from './issues.ts'
 import { profiles, directions } from '../profiles.ts'
 import { examples } from '../examples.ts'
 import { inventoryFor } from '../services/index.ts'
@@ -39,6 +40,7 @@ export function shell(){
         <input hidden type="file" id="map-file" accept=".json,application/json">
       </div>
     </div>
+    <div id="import-error" role="alert" hidden></div>
     <section id="profiles" aria-label="Translation direction"></section>
     <div id="bar"></div>
     <section id="panel" role="tabpanel" tabindex="0"></section>
@@ -84,14 +86,16 @@ export const PAGE=250
 export function pane(r:Result,side:Side,start:number,selected:number[]){
   const src=side==='src'
   const lines=src?r.statements:r.output
-  const errors=new Set(src?r.findings.filter(f=>f.severity==='error').flatMap(f=>f.lines):[])
+  const flaggedLines=(severity:string)=>new Set(src?r.findings.filter(f=>f.severity===severity).flatMap(f=>f.primaryLine?[f.primaryLine]:f.lines):[])
+  const errors=flaggedLines('error'), warnings=flaggedLines('warning')
   const focus = new Set(selected)
   const first = Math.max(0,Math.min(start,lines.length-1))
   const end = Math.min(first+PAGE,lines.length)
   const rows=lines.slice(first,end).map((row,i)=>{
     const n=first+i+1
     const flagged=src&&(errors.has(n)||['unparsed','unsupported'].includes((row as Statement).status))
-    return `<button data-line="${n}" data-side="${side}" class="line${focus.has(n)?' linked':''}${flagged?' flagged':''}" tabindex="${i===0?0:-1}" aria-pressed="${focus.has(n)}"><span class="ln">${n}</span><code>${tint(row.text)||' '}</code></button>`
+    const level=flagged?'error':warnings.has(n)?'warning':''
+    return `<button data-line="${n}" data-side="${side}" class="line${focus.has(n)?' linked':''}${flagged?' flagged':level?' advised':''}" tabindex="${i===0?0:-1}" aria-pressed="${focus.has(n)}"><span class="ln">${level?`<span role="img" aria-label="${level}">!</span>`:''}${n}</span><code>${tint(row.text)||' '}</code></button>`
   }).join('')
   const pages=lines.length>PAGE?`<div class="row pages">
     <button class="ghost" data-page="${side}" data-start="${first-PAGE}" ${first?'':'disabled'}>Previous</button>
@@ -105,14 +109,24 @@ export function pane(r:Result,side:Side,start:number,selected:number[]){
 export function linkedDetail(r:Result,pick?:Selection){
   if(!pick) return `${icon('linked')}Select a line to trace its translation.`
   const {src,dst,reason,status}=link(r,pick)
+  if(pick.side==='src'){
+    const issues=r.findings.filter(f=>f.severity!=='info'&&f.lines.includes(pick.n))
+    const main=issues.filter(f=>!f.primaryLine||f.primaryLine===pick.n)
+    const first=main.find(f=>f.severity==='error')??main[0]??issues[0]
+    if(first){
+      const detail=!main.length?`Related to line ${first.primaryLine}`:first.severity
+      return `${icon(first.severity)}<b>Source ${pick.n}</b><span class="explain"><strong>${e(detail)}</strong>${e(first.message)}</span>`
+    }
+  }
   const display=(numbers:number[])=>numbers.length?numbers.slice(0,5).join(', ')+(numbers.length>5?'…':''):'—'
   return `${icon('linked')}<b>Source ${display(src)}</b>${icon('arrow',14)}<b>Target ${display(dst)}</b><span class="explain">${status?`<strong>${e(status)}</strong> `:''}${e(reason)}</span>`
 }
 
 export function review(r:Result,file:string,sample:string,wrap:boolean,selected?:Selection) {
   const trace=selected?link(r,selected):{src:[],dst:[]}
-  const subhead = canExport(r)?'Candidate':'Preview only'
-  return `<div class="editors ${wrap?'wrapping':''}" id="editors">
+  const blocked=r.status==='blocked'
+  const subhead = blocked?'Export blocked':canExport(r)?'Candidate':'Preview only'
+  return `${blocked?'':issueList(r)}<div class="editors ${wrap?'wrapping':''}" id="editors">
     <div class="code-panel">
       <div class="row code-title"><span class="side-label">Source</span>
         <strong title="${e(file)}">${e(file)}</strong>
@@ -126,11 +140,11 @@ export function review(r:Result,file:string,sample:string,wrap:boolean,selected?
       <div class="row code-title"><span class="side-label target">Target</span>
         <strong>${e(profiles[r.options.target].label)}</strong>
         <span class="size">${subhead}</span><span class="grow"></span>
-        <span class="size">${r.output.length} lines</span>
+        ${blocked?'':`<span class="size">${r.output.length} lines</span>`}
         ${smallButton('wrap','Wrap long lines','wrap',`aria-pressed="${wrap}"`)}
         ${smallButton('copy','Copy candidate','copy',canExport(r)?'':'disabled')}
       </div>
-      <div id="dst-pane">${pane(r,'dst',0,trace.dst)}</div>
+      <div id="dst-pane">${blocked?`<div class="lines issue-scroll" id="dst-lines">${issueList(r)}</div>`:pane(r,'dst',0,trace.dst)}</div>
     </div>
     <div id="trace" class="row" aria-live="polite">${linkedDetail(r,selected)}</div>
   </div>`
@@ -171,17 +185,6 @@ export function mappingPanel(r:Result,options:Options) {
     </div>
   </div>`
 }
-export function findingRows(findings:Finding[],filter:string,severity:string){
-  const list=findings.filter(f=>(!severity||f.severity===severity)&&(!filter||[f.message,f.code,f.object,...f.lines].join(' ').toLowerCase().includes(filter.toLowerCase())))
-  if(!list.length)return '<p class="pad">No findings match this view.</p>'
-  const groups=list.slice(0,PAGE).map(f=>`<div class="finding">
-    <span class="row ${f.severity}">${icon(f.severity)}${e(f.severity)}</span>
-    <div><h3>${e(f.code)} ${e(f.object)}</h3>${e(f.message)}</div>
-    ${f.lines[0]?`<button class="jump" data-jump="${Number(f.lines[0])}">Line ${Number(f.lines[0])}${f.lines.length>1?` +${f.lines.length-1}`:''}${icon('arrow',14)}</button>`:''}
-  </div>`).join('')
-  return groups+(list.length>PAGE?'<p class="pad">Showing the first 250 findings. Refine your search or export the full audit.</p>':'')
-}
-
 export function findingsPanel(r:Result){
   return `<div class="surface">
     <div class="row section-bar">

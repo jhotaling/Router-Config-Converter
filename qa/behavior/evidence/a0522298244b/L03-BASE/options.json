@@ -1,0 +1,16 @@
+{
+  "source": "eos",
+  "target": "iosxe",
+  "sourceModel": "vEOS",
+  "sourceVersion": "4.21.1.1F",
+  "targetModel": "ASR-920-24SZ-IM",
+  "targetVersion": "17.x",
+  "confirmed": true,
+  "mapping": {
+    "Ethernet1": "GigabitEthernet0/0/1",
+    "Ethernet2": "GigabitEthernet0/0/2",
+    "Ethernet3": "GigabitEthernet0/0/3",
+    "Ethernet4": "GigabitEthernet0/0/4",
+    "Ethernet10": "GigabitEthernet0/0/5"
+  }
+}

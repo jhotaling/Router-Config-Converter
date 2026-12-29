@@ -34,8 +34,9 @@ export function readSource(file:string):string {
   // Trigger the same engine findings as UI input without loading oversized
   // data into memory. Malformed UTF-8 also gets a structured engine blocker.
   if(!input) return ' '.repeat(MAX_BYTES+1)
-  try{return new TextDecoder('utf8',{fatal:true,ignoreBOM:true}).decode(input)}
-  catch{return '\ufffd'}
+  // Keep line breaks intact. The shared importer rejects U+FFFD before
+  // parsing, so it can identify the original row of an invalid UTF-8 byte.
+  return new TextDecoder('utf8',{ignoreBOM:true}).decode(input)
 }
 
 export function readJSON(file:string):unknown {
