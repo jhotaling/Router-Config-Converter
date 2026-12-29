@@ -1,0 +1,10 @@
+{
+  "generator": "RouteShift",
+  "hashes": {
+    "audit.json": "9133c2cc22410093f3007706d7bd79f4420107273310d03096371439cb171c5c",
+    "mapping.json": "50aba126d8429f70c4ffa8f3e893f757ba0af5b9bfcf09a60e92755efbb9af19",
+    "report.md": "94b77df351c03a8122c0a8350891b6d04e8cc2a82c9fae3d36772ef0d8565a7c",
+    "share.md": "2cc3dfa687bf7d21e2b0bfd94bbe463a417780eed338b205b4b5d66a59df75e2",
+    "candidate.cfg": "c66bc2725fc1f9540f6d58209c48ea0a47ca372488a6847992d2b91229cbad09"
+  }
+}

@@ -1,0 +1,815 @@
+{
+  "schemaVersion": 1,
+  "version": "0.1.0",
+  "status": "candidate ready for lab",
+  "candidateAvailable": true,
+  "options": {
+    "source": "nxos",
+    "target": "eos",
+    "sourceModel": "N9K-C93180YC-EX",
+    "targetModel": "7020SR-24C2",
+    "sourceVersion": "10.x",
+    "targetVersion": "4.x",
+    "confirmed": true,
+    "fragment": false
+  },
+  "detection": {
+    "os": "nxos",
+    "reasons": [
+      "NX-OS release or feature configuration",
+      "Slot and port Ethernet numbering"
+    ],
+    "ambiguous": false
+  },
+  "counts": {
+    "severity": {
+      "error": 0,
+      "warning": 0,
+      "info": 0
+    },
+    "disposition": {
+      "preserved": 25,
+      "transformed": 8,
+      "needs input": 0,
+      "unsupported": 0,
+      "intentionally omitted": 6,
+      "unparsed": 0
+    }
+  },
+  "inventory": {
+    "before": {
+      "interfaces": 5,
+      "addressed": 2,
+      "vlans": 2,
+      "services": 0,
+      "vrfs": 0,
+      "staticRoutes": 0,
+      "bgpPeers": 0,
+      "ospfProcesses": 0,
+      "prefixRules": 0,
+      "policyTerms": 0,
+      "aclRules": 0
+    },
+    "after": {
+      "interfaces": 5,
+      "addressed": 2,
+      "vlans": 2,
+      "services": 0,
+      "vrfs": 0,
+      "staticRoutes": 0,
+      "bgpPeers": 0,
+      "ospfProcesses": 0,
+      "prefixRules": 0,
+      "policyTerms": 0,
+      "aclRules": 0
+    }
+  },
+  "mappings": [
+    {
+      "source": "Port-Channel7",
+      "target": "Port-Channel7",
+      "reason": "Preserve the logical interface role in target syntax."
+    },
+    {
+      "source": "Ethernet1/1",
+      "target": "Ethernet1",
+      "reason": "Explicit port selection. Confirm optics, cabling, speed and license in the lab."
+    },
+    {
+      "source": "Ethernet1/2",
+      "target": "Ethernet2",
+      "reason": "Explicit port selection. Confirm optics, cabling, speed and license in the lab."
+    },
+    {
+      "source": "Vlan10",
+      "target": "Vlan10",
+      "reason": "Preserve the logical interface role in target syntax."
+    },
+    {
+      "source": "Vlan20",
+      "target": "Vlan20",
+      "reason": "Preserve the logical interface role in target syntax."
+    }
+  ],
+  "findings": [],
+  "statements": [
+    {
+      "line": 1,
+      "status": "preserved",
+      "reason": "Translate the effective setting for hostname.",
+      "object": "hostname",
+      "targets": [
+        1
+      ]
+    },
+    {
+      "line": 2,
+      "status": "transformed",
+      "reason": "The target expresses this feature on interfaces. No separate target command. Check the effective value and platform default.",
+      "object": "NX-OS feature",
+      "targets": []
+    },
+    {
+      "line": 3,
+      "status": "transformed",
+      "reason": "The target expresses this feature on interfaces. No separate target command. Check the effective value and platform default.",
+      "object": "NX-OS feature",
+      "targets": []
+    },
+    {
+      "line": 4,
+      "status": "preserved",
+      "reason": "Translate the effective setting for VLAN database.",
+      "object": "VLAN database",
+      "targets": [
+        2,
+        3
+      ]
+    },
+    {
+      "line": 5,
+      "status": "preserved",
+      "reason": "Translate the effective setting for VLAN 10.",
+      "object": "VLAN 10",
+      "targets": [
+        2,
+        3
+      ]
+    },
+    {
+      "line": 6,
+      "status": "preserved",
+      "reason": "Translate the effective setting for VLAN database.",
+      "object": "VLAN database",
+      "targets": [
+        4,
+        5
+      ]
+    },
+    {
+      "line": 7,
+      "status": "preserved",
+      "reason": "Translate the effective setting for VLAN 20.",
+      "object": "VLAN 20",
+      "targets": [
+        4,
+        5
+      ]
+    },
+    {
+      "line": 8,
+      "status": "transformed",
+      "reason": "Keep the logical interface Port-Channel7.",
+      "object": "Port-Channel7",
+      "targets": [
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    {
+      "line": 9,
+      "status": "transformed",
+      "reason": "Translate the effective setting for Port-Channel7.",
+      "object": "Port-Channel7",
+      "targets": [
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    {
+      "line": 10,
+      "status": "preserved",
+      "reason": "Translate the effective setting for Port-Channel7.",
+      "object": "Port-Channel7",
+      "targets": [
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    {
+      "line": 11,
+      "status": "preserved",
+      "reason": "Translate the effective setting for Port-Channel7.",
+      "object": "Port-Channel7",
+      "targets": [
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    {
+      "line": 12,
+      "status": "preserved",
+      "reason": "Translate the effective setting for Port-Channel7.",
+      "object": "Port-Channel7",
+      "targets": [
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    {
+      "line": 13,
+      "status": "preserved",
+      "reason": "Translate the effective setting for Port-Channel7.",
+      "object": "Port-Channel7",
+      "targets": [
+        11
+      ]
+    },
+    {
+      "line": 14,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 15,
+      "status": "transformed",
+      "reason": "Map Ethernet1/1 to Ethernet1 and carry over its settings.",
+      "object": "Ethernet1/1",
+      "targets": [
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ]
+    },
+    {
+      "line": 16,
+      "status": "transformed",
+      "reason": "Translate the effective setting for Ethernet1/1.",
+      "object": "Ethernet1/1",
+      "targets": [
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ]
+    },
+    {
+      "line": 17,
+      "status": "preserved",
+      "reason": "Translate the effective setting for Ethernet1/1.",
+      "object": "Ethernet1/1",
+      "targets": [
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ]
+    },
+    {
+      "line": 18,
+      "status": "preserved",
+      "reason": "Translate the effective setting for Ethernet1/1.",
+      "object": "Ethernet1/1",
+      "targets": [
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ]
+    },
+    {
+      "line": 19,
+      "status": "preserved",
+      "reason": "Translate the effective setting for Ethernet1/1.",
+      "object": "Ethernet1/1",
+      "targets": [
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ]
+    },
+    {
+      "line": 20,
+      "status": "preserved",
+      "reason": "Translate the effective setting for Ethernet1/1.",
+      "object": "Ethernet1/1",
+      "targets": [
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ]
+    },
+    {
+      "line": 21,
+      "status": "preserved",
+      "reason": "Translate the effective setting for Ethernet1/1.",
+      "object": "Ethernet1/1",
+      "targets": [
+        17
+      ]
+    },
+    {
+      "line": 22,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 23,
+      "status": "transformed",
+      "reason": "Map Ethernet1/2 to Ethernet2 and carry over its settings.",
+      "object": "Ethernet1/2",
+      "targets": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ]
+    },
+    {
+      "line": 24,
+      "status": "transformed",
+      "reason": "Translate the effective setting for Ethernet1/2.",
+      "object": "Ethernet1/2",
+      "targets": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ]
+    },
+    {
+      "line": 25,
+      "status": "preserved",
+      "reason": "Translate the effective setting for Ethernet1/2.",
+      "object": "Ethernet1/2",
+      "targets": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ]
+    },
+    {
+      "line": 26,
+      "status": "preserved",
+      "reason": "Translate the effective setting for Ethernet1/2.",
+      "object": "Ethernet1/2",
+      "targets": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ]
+    },
+    {
+      "line": 27,
+      "status": "preserved",
+      "reason": "Translate the effective setting for Ethernet1/2.",
+      "object": "Ethernet1/2",
+      "targets": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ]
+    },
+    {
+      "line": 28,
+      "status": "preserved",
+      "reason": "Translate the effective setting for Ethernet1/2.",
+      "object": "Ethernet1/2",
+      "targets": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ]
+    },
+    {
+      "line": 29,
+      "status": "preserved",
+      "reason": "Translate the effective setting for Ethernet1/2.",
+      "object": "Ethernet1/2",
+      "targets": [
+        23
+      ]
+    },
+    {
+      "line": 30,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 31,
+      "status": "preserved",
+      "reason": "Keep the logical interface Vlan10.",
+      "object": "Vlan10",
+      "targets": [
+        24,
+        25,
+        26
+      ]
+    },
+    {
+      "line": 32,
+      "status": "preserved",
+      "reason": "Keep the host address and network prefix in the target notation.",
+      "object": "Vlan10",
+      "targets": [
+        25
+      ]
+    },
+    {
+      "line": 33,
+      "status": "preserved",
+      "reason": "Translate the effective setting for Vlan10.",
+      "object": "Vlan10",
+      "targets": [
+        26
+      ]
+    },
+    {
+      "line": 34,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 35,
+      "status": "preserved",
+      "reason": "Keep the logical interface Vlan20.",
+      "object": "Vlan20",
+      "targets": [
+        27,
+        28,
+        29
+      ]
+    },
+    {
+      "line": 36,
+      "status": "preserved",
+      "reason": "Keep the host address and network prefix in the target notation.",
+      "object": "Vlan20",
+      "targets": [
+        28
+      ]
+    },
+    {
+      "line": 37,
+      "status": "preserved",
+      "reason": "Translate the effective setting for Vlan20.",
+      "object": "Vlan20",
+      "targets": [
+        29
+      ]
+    },
+    {
+      "line": 38,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 39,
+      "status": "intentionally omitted",
+      "reason": "CLI mode boundary",
+      "targets": []
+    }
+  ],
+  "output": [
+    {
+      "line": 1,
+      "lines": [
+        1
+      ],
+      "reason": "Preserve system name"
+    },
+    {
+      "line": 2,
+      "lines": [
+        4,
+        5
+      ],
+      "reason": "Create VLAN before attaching members"
+    },
+    {
+      "line": 3,
+      "lines": [
+        4,
+        5
+      ],
+      "reason": "Native Arista EOS syntax"
+    },
+    {
+      "line": 4,
+      "lines": [
+        6,
+        7
+      ],
+      "reason": "Create VLAN before attaching members"
+    },
+    {
+      "line": 5,
+      "lines": [
+        6,
+        7
+      ],
+      "reason": "Native Arista EOS syntax"
+    },
+    {
+      "line": 6,
+      "lines": [],
+      "reason": "Enable EOS forwarding in the default table"
+    },
+    {
+      "line": 7,
+      "lines": [
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "reason": "Use the selected EOS port or logical interface"
+    },
+    {
+      "line": 8,
+      "lines": [
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "reason": "Native Arista EOS syntax"
+    },
+    {
+      "line": 9,
+      "lines": [
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "reason": "Native Arista EOS syntax"
+    },
+    {
+      "line": 10,
+      "lines": [
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "reason": "Keep the exact allowed VLAN set"
+    },
+    {
+      "line": 11,
+      "lines": [
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "reason": "Enable the configured interface on the clean target"
+    },
+    {
+      "line": 12,
+      "lines": [
+        15,
+        16,
+        17,
+        18,
+        19,
+        20
+      ],
+      "reason": "Use the selected EOS port or logical interface"
+    },
+    {
+      "line": 13,
+      "lines": [
+        15,
+        16,
+        17,
+        18,
+        19,
+        20
+      ],
+      "reason": "Native Arista EOS syntax"
+    },
+    {
+      "line": 14,
+      "lines": [
+        15,
+        16,
+        17,
+        18,
+        19,
+        20
+      ],
+      "reason": "Native Arista EOS syntax"
+    },
+    {
+      "line": 15,
+      "lines": [
+        15,
+        16,
+        17,
+        18,
+        19,
+        20
+      ],
+      "reason": "Keep the exact allowed VLAN set"
+    },
+    {
+      "line": 16,
+      "lines": [
+        15,
+        16,
+        17,
+        18,
+        19,
+        20
+      ],
+      "reason": "Preserve channel membership and negotiation"
+    },
+    {
+      "line": 17,
+      "lines": [
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21
+      ],
+      "reason": "Enable the configured interface on the clean target"
+    },
+    {
+      "line": 18,
+      "lines": [
+        23,
+        24,
+        25,
+        26,
+        27,
+        28
+      ],
+      "reason": "Use the selected EOS port or logical interface"
+    },
+    {
+      "line": 19,
+      "lines": [
+        23,
+        24,
+        25,
+        26,
+        27,
+        28
+      ],
+      "reason": "Native Arista EOS syntax"
+    },
+    {
+      "line": 20,
+      "lines": [
+        23,
+        24,
+        25,
+        26,
+        27,
+        28
+      ],
+      "reason": "Native Arista EOS syntax"
+    },
+    {
+      "line": 21,
+      "lines": [
+        23,
+        24,
+        25,
+        26,
+        27,
+        28
+      ],
+      "reason": "Keep the exact allowed VLAN set"
+    },
+    {
+      "line": 22,
+      "lines": [
+        23,
+        24,
+        25,
+        26,
+        27,
+        28
+      ],
+      "reason": "Preserve channel membership and negotiation"
+    },
+    {
+      "line": 23,
+      "lines": [
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29
+      ],
+      "reason": "Enable the configured interface on the clean target"
+    },
+    {
+      "line": 24,
+      "lines": [
+        31
+      ],
+      "reason": "Use the selected EOS port or logical interface"
+    },
+    {
+      "line": 25,
+      "lines": [
+        31,
+        32
+      ],
+      "reason": "Keep the host address and CIDR prefix length"
+    },
+    {
+      "line": 26,
+      "lines": [
+        31,
+        33
+      ],
+      "reason": "Enable the configured interface on the clean target"
+    },
+    {
+      "line": 27,
+      "lines": [
+        35
+      ],
+      "reason": "Use the selected EOS port or logical interface"
+    },
+    {
+      "line": 28,
+      "lines": [
+        35,
+        36
+      ],
+      "reason": "Keep the host address and CIDR prefix length"
+    },
+    {
+      "line": 29,
+      "lines": [
+        35,
+        37
+      ],
+      "reason": "Enable the configured interface on the clean target"
+    }
+  ],
+  "evidence": {
+    "source": "offline translation",
+    "nativeSyntax": "unverified",
+    "forwarding": "unverified",
+    "virtualLab": "unrun",
+    "physicalDevice": "unrun"
+  }
+}

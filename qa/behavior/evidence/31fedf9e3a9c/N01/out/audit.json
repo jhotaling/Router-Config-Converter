@@ -1,0 +1,297 @@
+{
+  "schemaVersion": 1,
+  "version": "0.1.0",
+  "status": "blocked",
+  "candidateAvailable": false,
+  "options": {
+    "source": "iosxe",
+    "target": "eos",
+    "sourceModel": "ASR-920-24SZ-IM",
+    "targetModel": "7020SR-24C2",
+    "sourceVersion": "17.x",
+    "targetVersion": "4.x",
+    "confirmed": true,
+    "fragment": false
+  },
+  "detection": {
+    "os": "iosxe",
+    "reasons": [
+      "Three-part GigabitEthernet name",
+      "Service instance or bridge domain"
+    ],
+    "ambiguous": false
+  },
+  "counts": {
+    "severity": {
+      "error": 2,
+      "warning": 0,
+      "info": 0
+    },
+    "disposition": {
+      "preserved": 0,
+      "transformed": 0,
+      "needs input": 19,
+      "unsupported": 0,
+      "intentionally omitted": 6,
+      "unparsed": 0
+    }
+  },
+  "inventory": {
+    "before": {
+      "interfaces": 3,
+      "addressed": 2,
+      "vlans": 0,
+      "services": 2,
+      "vrfs": 0,
+      "staticRoutes": 0,
+      "bgpPeers": 0,
+      "ospfProcesses": 0,
+      "prefixRules": 0,
+      "policyTerms": 0,
+      "aclRules": 0
+    },
+    "after": {
+      "interfaces": 0,
+      "addressed": 0,
+      "vlans": 0,
+      "services": 0,
+      "vrfs": 0,
+      "staticRoutes": 0,
+      "bgpPeers": 0,
+      "ospfProcesses": 0,
+      "prefixRules": 0,
+      "policyTerms": 0,
+      "aclRules": 0
+    }
+  },
+  "mappings": [
+    {
+      "source": "GigabitEthernet0/0/3",
+      "target": "Ethernet3",
+      "reason": "Explicit port selection. Confirm optics, cabling, speed and license in the lab."
+    },
+    {
+      "source": "BDI77",
+      "target": "",
+      "reason": "No verified encapsulation mapping. Review the service findings."
+    },
+    {
+      "source": "BDI78",
+      "target": "",
+      "reason": "No verified encapsulation mapping. Review the service findings."
+    }
+  ],
+  "findings": [
+    {
+      "severity": "error",
+      "code": "QINQ_UNVERIFIED",
+      "object": "GigabitEthernet0/0/3",
+      "lines": [
+        3,
+        7,
+        8,
+        9,
+        10,
+        18,
+        19,
+        20
+      ],
+      "message": "GigabitEthernet0/0/3 service 17 matches 310/41 → BD77 / BDI77 198.51.100.1/24 (ingress pop 2, egress restore 2). QinQ classification, isolation and two-way tag rewrite are unverified. Preserve both tags independently. Never merge services by outer VLAN."
+    },
+    {
+      "severity": "error",
+      "code": "QINQ_UNVERIFIED",
+      "object": "GigabitEthernet0/0/3",
+      "lines": [
+        3,
+        12,
+        13,
+        14,
+        15,
+        22,
+        23,
+        24
+      ],
+      "message": "GigabitEthernet0/0/3 service 18 matches 310/42 → BD78 / BDI78 203.0.113.1/24 (ingress pop 2, egress restore 2). QinQ classification, isolation and two-way tag rewrite are unverified. Preserve both tags independently. Never merge services by outer VLAN."
+    }
+  ],
+  "statements": [
+    {
+      "line": 1,
+      "status": "needs input",
+      "reason": "No complete translation because of unresolved dependencies.",
+      "object": "hostname",
+      "targets": []
+    },
+    {
+      "line": 2,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 3,
+      "status": "needs input",
+      "reason": "GigabitEthernet0/0/3 service 17 matches 310/41 → BD77 / BDI77 198.51.100.1/24 (ingress pop 2, egress restore 2). QinQ classification, isolation and two-way tag rewrite are unverified. Preserve both tags independently. Never merge services by outer VLAN.",
+      "object": "GigabitEthernet0/0/3",
+      "targets": []
+    },
+    {
+      "line": 4,
+      "status": "needs input",
+      "reason": "No complete translation because of unresolved dependencies.",
+      "object": "GigabitEthernet0/0/3",
+      "targets": []
+    },
+    {
+      "line": 5,
+      "status": "needs input",
+      "reason": "No complete translation because of unresolved dependencies.",
+      "object": "GigabitEthernet0/0/3",
+      "targets": []
+    },
+    {
+      "line": 6,
+      "status": "needs input",
+      "reason": "No complete translation because of unresolved dependencies.",
+      "object": "GigabitEthernet0/0/3",
+      "targets": []
+    },
+    {
+      "line": 7,
+      "status": "needs input",
+      "reason": "GigabitEthernet0/0/3 service 17 matches 310/41 → BD77 / BDI77 198.51.100.1/24 (ingress pop 2, egress restore 2). QinQ classification, isolation and two-way tag rewrite are unverified. Preserve both tags independently. Never merge services by outer VLAN.",
+      "object": "GigabitEthernet0/0/3 service 17",
+      "targets": []
+    },
+    {
+      "line": 8,
+      "status": "needs input",
+      "reason": "GigabitEthernet0/0/3 service 17 matches 310/41 → BD77 / BDI77 198.51.100.1/24 (ingress pop 2, egress restore 2). QinQ classification, isolation and two-way tag rewrite are unverified. Preserve both tags independently. Never merge services by outer VLAN.",
+      "object": "GigabitEthernet0/0/3 service 17",
+      "targets": []
+    },
+    {
+      "line": 9,
+      "status": "needs input",
+      "reason": "GigabitEthernet0/0/3 service 17 matches 310/41 → BD77 / BDI77 198.51.100.1/24 (ingress pop 2, egress restore 2). QinQ classification, isolation and two-way tag rewrite are unverified. Preserve both tags independently. Never merge services by outer VLAN.",
+      "object": "GigabitEthernet0/0/3 service 17",
+      "targets": []
+    },
+    {
+      "line": 10,
+      "status": "needs input",
+      "reason": "GigabitEthernet0/0/3 service 17 matches 310/41 → BD77 / BDI77 198.51.100.1/24 (ingress pop 2, egress restore 2). QinQ classification, isolation and two-way tag rewrite are unverified. Preserve both tags independently. Never merge services by outer VLAN.",
+      "object": "GigabitEthernet0/0/3 service 17",
+      "targets": []
+    },
+    {
+      "line": 11,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 12,
+      "status": "needs input",
+      "reason": "GigabitEthernet0/0/3 service 18 matches 310/42 → BD78 / BDI78 203.0.113.1/24 (ingress pop 2, egress restore 2). QinQ classification, isolation and two-way tag rewrite are unverified. Preserve both tags independently. Never merge services by outer VLAN.",
+      "object": "GigabitEthernet0/0/3 service 18",
+      "targets": []
+    },
+    {
+      "line": 13,
+      "status": "needs input",
+      "reason": "GigabitEthernet0/0/3 service 18 matches 310/42 → BD78 / BDI78 203.0.113.1/24 (ingress pop 2, egress restore 2). QinQ classification, isolation and two-way tag rewrite are unverified. Preserve both tags independently. Never merge services by outer VLAN.",
+      "object": "GigabitEthernet0/0/3 service 18",
+      "targets": []
+    },
+    {
+      "line": 14,
+      "status": "needs input",
+      "reason": "GigabitEthernet0/0/3 service 18 matches 310/42 → BD78 / BDI78 203.0.113.1/24 (ingress pop 2, egress restore 2). QinQ classification, isolation and two-way tag rewrite are unverified. Preserve both tags independently. Never merge services by outer VLAN.",
+      "object": "GigabitEthernet0/0/3 service 18",
+      "targets": []
+    },
+    {
+      "line": 15,
+      "status": "needs input",
+      "reason": "GigabitEthernet0/0/3 service 18 matches 310/42 → BD78 / BDI78 203.0.113.1/24 (ingress pop 2, egress restore 2). QinQ classification, isolation and two-way tag rewrite are unverified. Preserve both tags independently. Never merge services by outer VLAN.",
+      "object": "GigabitEthernet0/0/3 service 18",
+      "targets": []
+    },
+    {
+      "line": 16,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 17,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 18,
+      "status": "needs input",
+      "reason": "GigabitEthernet0/0/3 service 17 matches 310/41 → BD77 / BDI77 198.51.100.1/24 (ingress pop 2, egress restore 2). QinQ classification, isolation and two-way tag rewrite are unverified. Preserve both tags independently. Never merge services by outer VLAN.",
+      "object": "BDI77",
+      "targets": []
+    },
+    {
+      "line": 19,
+      "status": "needs input",
+      "reason": "GigabitEthernet0/0/3 service 17 matches 310/41 → BD77 / BDI77 198.51.100.1/24 (ingress pop 2, egress restore 2). QinQ classification, isolation and two-way tag rewrite are unverified. Preserve both tags independently. Never merge services by outer VLAN.",
+      "object": "BDI77",
+      "targets": []
+    },
+    {
+      "line": 20,
+      "status": "needs input",
+      "reason": "GigabitEthernet0/0/3 service 17 matches 310/41 → BD77 / BDI77 198.51.100.1/24 (ingress pop 2, egress restore 2). QinQ classification, isolation and two-way tag rewrite are unverified. Preserve both tags independently. Never merge services by outer VLAN.",
+      "object": "BDI77",
+      "targets": []
+    },
+    {
+      "line": 21,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 22,
+      "status": "needs input",
+      "reason": "GigabitEthernet0/0/3 service 18 matches 310/42 → BD78 / BDI78 203.0.113.1/24 (ingress pop 2, egress restore 2). QinQ classification, isolation and two-way tag rewrite are unverified. Preserve both tags independently. Never merge services by outer VLAN.",
+      "object": "BDI78",
+      "targets": []
+    },
+    {
+      "line": 23,
+      "status": "needs input",
+      "reason": "GigabitEthernet0/0/3 service 18 matches 310/42 → BD78 / BDI78 203.0.113.1/24 (ingress pop 2, egress restore 2). QinQ classification, isolation and two-way tag rewrite are unverified. Preserve both tags independently. Never merge services by outer VLAN.",
+      "object": "BDI78",
+      "targets": []
+    },
+    {
+      "line": 24,
+      "status": "needs input",
+      "reason": "GigabitEthernet0/0/3 service 18 matches 310/42 → BD78 / BDI78 203.0.113.1/24 (ingress pop 2, egress restore 2). QinQ classification, isolation and two-way tag rewrite are unverified. Preserve both tags independently. Never merge services by outer VLAN.",
+      "object": "BDI78",
+      "targets": []
+    },
+    {
+      "line": 25,
+      "status": "intentionally omitted",
+      "reason": "End of Cisco configuration",
+      "targets": []
+    }
+  ],
+  "output": [],
+  "evidence": {
+    "source": "offline translation",
+    "nativeSyntax": "unverified",
+    "forwarding": "unverified",
+    "virtualLab": "unrun",
+    "physicalDevice": "unrun"
+  }
+}

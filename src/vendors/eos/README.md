@@ -1,0 +1,18 @@
+# Arista EOS lab profile
+
+This adapter reads an indented running configuration and emits native EOS syntax against a clean destination. Commands retain source line references. The application checks the output by parsing it again, comparing objects and running separate tests. None of those checks proves platform support.
+
+The [shared templates](../../profiles.ts) list 7020SR-24C2 and vEOS. The [inventory](../../services/inventory.ts) suggests Ethernet1 through Ethernet24 on the physical switch and excludes the two QSFP uplinks until their breakout and cabling are known. The [7020R data sheet](https://www.arista.com/assets/data/pdf/Datasheets/7020R-48_Datasheet.pdf) documents the hardware. Confirm installed optics, speed, available profiles, forwarding resources and licensing separately. A vEOS run cannot certify any of those details.
+
+The `4.x` selector is a family-level syntax template. The vEOS `4.21.1.1F` selector corresponds to the [L03 public lab header](../../../test-pack/public-lab/L03-veos-spine.cfg). Neither is evidence that the actual EOS image has been exercised. The linked Arista manual pages are rolling references. Recheck the exact deployed release.
+
+| Feature and cases | Representation and limits | Reference |
+|---|---|---|
+| S01, S02 and L01 | Routed Ethernet ports get explicit routed mode. Preserve host prefixes, loopback numbers, shutdown state, descriptions and next-hop static routes. Enable each required address family, including VRF forwarding. Resolve next hops independently inside each table. | [IPv4](https://www.arista.com/en/um-eos/eos-ipv4), [IPv6](https://www.arista.com/en/um-eos/eos-ipv6), [VRF lab](https://labguides-dev.testdrive.arista.com/2025.3/advanced_routing/mesh/ldp_ip_vpn/lg_mesh_ldp_cus1/) |
+| C01 and L02 | Ordered named IPv4 filters, CIDR endpoints, host and any, single TCP/UDP destination ports, exact and length-limited prefixes, route-map terms, metric and local preference. Reject unknown terms. Check ASIC support for direction and resources before use. | [ACLs and route maps](https://www.arista.com/en/um-eos/eos-acls-and-route-maps) |
+| C01 and L03 | IPv4 unicast BGP neighbors and resolved peer-group settings, import and export maps, update source, community types, network origination and equal maximum and ECMP limits. Bare community propagation and explicit standard plus extended are distinct. Verify multipath eligibility and advertised prefixes in an isolated topology. | [BGP](https://www.arista.com/en/um-eos/eos-border-gateway-protocol-bgp) |
+| L02 and OSPF adapter test | One OSPFv2 process in the default routing table. Preserve selected networks, areas, passive links and connected redistribution. Separate BGP aggregation, dampening and additional-paths in the complete L02 excerpt remain blockers. | [OSPFv2](https://www.arista.com/en/um-eos/eos-open-shortest-path-first-version-2) |
+| NX-OS interoperation | Access ports, native and explicitly allowed VLANs, SVIs, active and passive LACP, static bundles. Require explicit VLAN boundaries. Confirm allowed traffic and single-link loss in a lab. | [VLANs](https://www.arista.com/en/um-eos/eos-virtual-lans-vlans), [Port channels](https://www.arista.com/en/um-eos/eos-port-channels-and-lacp) |
+| C02 and N01 | No verified carrier Ethernet rewrite rule. The shared service checks block both examples before emission. The visible report must retain each classification, bridge domain, ingress operation and reverse egress obligation. | [Service checks](../../services/layer2.ts) |
+
+Run `node --test src/vendors/eos/eos.test.ts` from RouteShift. These are adapter tests with a real vEOS excerpt and synthetic configuration cases. See the independent QA evidence for full directional outcomes.

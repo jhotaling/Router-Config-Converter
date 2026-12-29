@@ -1,0 +1,644 @@
+{
+  "schemaVersion": 1,
+  "version": "0.1.0",
+  "status": "blocked",
+  "candidateAvailable": false,
+  "options": {
+    "source": "ios",
+    "target": "eos",
+    "sourceModel": "IOSv",
+    "targetModel": "7020SR-24C2",
+    "sourceVersion": "15.2",
+    "targetVersion": "4.x",
+    "confirmed": true,
+    "fragment": false
+  },
+  "detection": {
+    "os": "ios",
+    "reasons": [
+      "Classic IOS release",
+      "Dotted IPv4 netmask",
+      "Two-part Cisco interface name"
+    ],
+    "ambiguous": false
+  },
+  "counts": {
+    "severity": {
+      "error": 7,
+      "warning": 0,
+      "info": 2
+    },
+    "disposition": {
+      "preserved": 0,
+      "transformed": 0,
+      "needs input": 41,
+      "unsupported": 6,
+      "intentionally omitted": 21,
+      "unparsed": 0
+    }
+  },
+  "inventory": {
+    "before": {
+      "interfaces": 5,
+      "addressed": 4,
+      "vlans": 0,
+      "services": 0,
+      "vrfs": 0,
+      "staticRoutes": 0,
+      "bgpPeers": 2,
+      "ospfProcesses": 1,
+      "prefixRules": 0,
+      "policyTerms": 0,
+      "aclRules": 6
+    },
+    "after": {
+      "interfaces": 0,
+      "addressed": 0,
+      "vlans": 0,
+      "services": 0,
+      "vrfs": 0,
+      "staticRoutes": 0,
+      "bgpPeers": 0,
+      "ospfProcesses": 0,
+      "prefixRules": 0,
+      "policyTerms": 0,
+      "aclRules": 0
+    }
+  },
+  "mappings": [
+    {
+      "source": "Loopback0",
+      "target": "Loopback0",
+      "reason": "Preserve the logical interface role in target syntax."
+    },
+    {
+      "source": "Ethernet0/0",
+      "target": "Ethernet4",
+      "reason": "Explicit port selection. Confirm optics, cabling, speed and license in the lab."
+    },
+    {
+      "source": "GigabitEthernet0/0",
+      "target": "Ethernet1",
+      "reason": "Explicit port selection. Confirm optics, cabling, speed and license in the lab."
+    },
+    {
+      "source": "GigabitEthernet1/0",
+      "target": "Ethernet2",
+      "reason": "Explicit port selection. Confirm optics, cabling, speed and license in the lab."
+    },
+    {
+      "source": "GigabitEthernet2/0",
+      "target": "Ethernet3",
+      "reason": "Explicit port selection. Confirm optics, cabling, speed and license in the lab."
+    }
+  ],
+  "findings": [
+    {
+      "code": "IOS_DUPLEX",
+      "message": "Explicit link duplex requires matching media and peer settings.",
+      "severity": "error",
+      "lines": [
+        20
+      ]
+    },
+    {
+      "code": "IOS_BGP_DAMPENING",
+      "message": "BGP flap dampening parameters and defaults require manual validation.",
+      "severity": "error",
+      "lines": [
+        47
+      ]
+    },
+    {
+      "code": "IOS_BGP_ADDPATH",
+      "message": "Additional-paths send, receive and selection capabilities require explicit target support.",
+      "severity": "error",
+      "lines": [
+        48
+      ]
+    },
+    {
+      "code": "IOS_BGP_ADDPATH",
+      "message": "Additional-paths send, receive and selection capabilities require explicit target support.",
+      "severity": "error",
+      "lines": [
+        49
+      ]
+    },
+    {
+      "code": "IOS_BGP_AGGREGATION",
+      "message": "Aggregate route generation and more-specific suppression require a reviewed target policy.",
+      "severity": "error",
+      "lines": [
+        50
+      ]
+    },
+    {
+      "code": "IOS_BGP_ADDPATH",
+      "message": "Additional-paths send, receive and selection capabilities require explicit target support.",
+      "severity": "error",
+      "lines": [
+        52
+      ]
+    },
+    {
+      "code": "BGP_REACHABILITY",
+      "message": "Verify the route and return path to the non-connected neighbor in the lab.",
+      "lines": [
+        39,
+        40,
+        51,
+        41,
+        42,
+        53
+      ],
+      "severity": "info"
+    },
+    {
+      "code": "BGP_REACHABILITY",
+      "message": "Verify the route and return path to the non-connected neighbor in the lab.",
+      "lines": [
+        39,
+        40,
+        51,
+        43,
+        44,
+        54
+      ],
+      "severity": "info"
+    },
+    {
+      "severity": "error",
+      "code": "MEDIA_MISMATCH",
+      "message": "GigabitEthernet0/0 requires different media from Ethernet1. Verify the actual installed optics and cabling.",
+      "lines": [
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "object": "GigabitEthernet0/0"
+    }
+  ],
+  "statements": [
+    {
+      "line": 1,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 2,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 3,
+      "status": "intentionally omitted",
+      "reason": "Source release marker. Confirm the exact platform and version in the profile.",
+      "targets": []
+    },
+    {
+      "line": 4,
+      "status": "needs input",
+      "reason": "No complete translation because of unresolved dependencies.",
+      "object": "hostname",
+      "targets": []
+    },
+    {
+      "line": 5,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 6,
+      "status": "needs input",
+      "reason": "No complete translation because of unresolved dependencies.",
+      "object": "Loopback0",
+      "targets": []
+    },
+    {
+      "line": 7,
+      "status": "needs input",
+      "reason": "No complete translation because of unresolved dependencies.",
+      "object": "Loopback0",
+      "targets": []
+    },
+    {
+      "line": 8,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 9,
+      "status": "needs input",
+      "reason": "No complete translation because of unresolved dependencies.",
+      "object": "Ethernet0/0",
+      "targets": []
+    },
+    {
+      "line": 10,
+      "status": "needs input",
+      "reason": "No complete translation because of unresolved dependencies.",
+      "object": "Ethernet0/0",
+      "targets": []
+    },
+    {
+      "line": 11,
+      "status": "needs input",
+      "reason": "No complete translation because of unresolved dependencies.",
+      "object": "Ethernet0/0",
+      "targets": []
+    },
+    {
+      "line": 12,
+      "status": "intentionally omitted",
+      "reason": "Link negotiation defaults require a compatible physical handoff.",
+      "targets": []
+    },
+    {
+      "line": 13,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 14,
+      "status": "needs input",
+      "reason": "GigabitEthernet0/0 requires different media from Ethernet1. Verify the actual installed optics and cabling.",
+      "object": "GigabitEthernet0/0",
+      "targets": []
+    },
+    {
+      "line": 15,
+      "status": "needs input",
+      "reason": "GigabitEthernet0/0 requires different media from Ethernet1. Verify the actual installed optics and cabling.",
+      "object": "GigabitEthernet0/0",
+      "targets": []
+    },
+    {
+      "line": 16,
+      "status": "needs input",
+      "reason": "GigabitEthernet0/0 requires different media from Ethernet1. Verify the actual installed optics and cabling.",
+      "object": "GigabitEthernet0/0",
+      "targets": []
+    },
+    {
+      "line": 17,
+      "status": "needs input",
+      "reason": "GigabitEthernet0/0 requires different media from Ethernet1. Verify the actual installed optics and cabling.",
+      "object": "GigabitEthernet0/0",
+      "targets": []
+    },
+    {
+      "line": 18,
+      "status": "needs input",
+      "reason": "GigabitEthernet0/0 requires different media from Ethernet1. Verify the actual installed optics and cabling.",
+      "object": "GigabitEthernet0/0",
+      "targets": []
+    },
+    {
+      "line": 19,
+      "status": "needs input",
+      "reason": "GigabitEthernet0/0 requires different media from Ethernet1. Verify the actual installed optics and cabling.",
+      "object": "GigabitEthernet0/0",
+      "targets": []
+    },
+    {
+      "line": 20,
+      "status": "unsupported",
+      "reason": "Explicit link duplex requires matching media and peer settings.",
+      "targets": []
+    },
+    {
+      "line": 21,
+      "status": "intentionally omitted",
+      "reason": "Link negotiation defaults require a compatible physical handoff.",
+      "targets": []
+    },
+    {
+      "line": 22,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 23,
+      "status": "needs input",
+      "reason": "No complete translation because of unresolved dependencies.",
+      "object": "GigabitEthernet1/0",
+      "targets": []
+    },
+    {
+      "line": 24,
+      "status": "needs input",
+      "reason": "No complete translation because of unresolved dependencies.",
+      "object": "GigabitEthernet1/0",
+      "targets": []
+    },
+    {
+      "line": 25,
+      "status": "intentionally omitted",
+      "reason": "Link negotiation defaults require a compatible physical handoff.",
+      "targets": []
+    },
+    {
+      "line": 26,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 27,
+      "status": "needs input",
+      "reason": "No complete translation because of unresolved dependencies.",
+      "object": "GigabitEthernet2/0",
+      "targets": []
+    },
+    {
+      "line": 28,
+      "status": "needs input",
+      "reason": "No complete translation because of unresolved dependencies.",
+      "object": "GigabitEthernet2/0",
+      "targets": []
+    },
+    {
+      "line": 29,
+      "status": "intentionally omitted",
+      "reason": "Link negotiation defaults require a compatible physical handoff.",
+      "targets": []
+    },
+    {
+      "line": 30,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 31,
+      "status": "needs input",
+      "reason": "No complete translation because of unresolved dependencies.",
+      "object": "OSPF",
+      "targets": []
+    },
+    {
+      "line": 32,
+      "status": "needs input",
+      "reason": "No complete translation because of unresolved dependencies.",
+      "object": "OSPF",
+      "targets": []
+    },
+    {
+      "line": 33,
+      "status": "needs input",
+      "reason": "No complete translation because of unresolved dependencies.",
+      "object": "OSPF",
+      "targets": []
+    },
+    {
+      "line": 34,
+      "status": "needs input",
+      "reason": "No complete translation because of unresolved dependencies.",
+      "object": "OSPF",
+      "targets": []
+    },
+    {
+      "line": 35,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 36,
+      "status": "needs input",
+      "reason": "No complete translation because of unresolved dependencies.",
+      "object": "BGP",
+      "targets": []
+    },
+    {
+      "line": 37,
+      "status": "needs input",
+      "reason": "No complete translation because of unresolved dependencies.",
+      "object": "BGP",
+      "targets": []
+    },
+    {
+      "line": 38,
+      "status": "intentionally omitted",
+      "reason": "Source logging setting. Review target logging separately.",
+      "targets": []
+    },
+    {
+      "line": 39,
+      "status": "needs input",
+      "reason": "No complete translation because of unresolved dependencies.",
+      "object": "BGP",
+      "targets": []
+    },
+    {
+      "line": 40,
+      "status": "needs input",
+      "reason": "No complete translation because of unresolved dependencies.",
+      "object": "BGP",
+      "targets": []
+    },
+    {
+      "line": 41,
+      "status": "needs input",
+      "reason": "No complete translation because of unresolved dependencies.",
+      "object": "BGP",
+      "targets": []
+    },
+    {
+      "line": 42,
+      "status": "needs input",
+      "reason": "No complete translation because of unresolved dependencies.",
+      "object": "BGP",
+      "targets": []
+    },
+    {
+      "line": 43,
+      "status": "needs input",
+      "reason": "No complete translation because of unresolved dependencies.",
+      "object": "BGP",
+      "targets": []
+    },
+    {
+      "line": 44,
+      "status": "needs input",
+      "reason": "No complete translation because of unresolved dependencies.",
+      "object": "BGP",
+      "targets": []
+    },
+    {
+      "line": 45,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 46,
+      "status": "needs input",
+      "reason": "No complete translation because of unresolved dependencies.",
+      "object": "BGP IPv4",
+      "targets": []
+    },
+    {
+      "line": 47,
+      "status": "unsupported",
+      "reason": "BGP flap dampening parameters and defaults require manual validation.",
+      "targets": []
+    },
+    {
+      "line": 48,
+      "status": "unsupported",
+      "reason": "Additional-paths send, receive and selection capabilities require explicit target support.",
+      "targets": []
+    },
+    {
+      "line": 49,
+      "status": "unsupported",
+      "reason": "Additional-paths send, receive and selection capabilities require explicit target support.",
+      "targets": []
+    },
+    {
+      "line": 50,
+      "status": "unsupported",
+      "reason": "Aggregate route generation and more-specific suppression require a reviewed target policy.",
+      "targets": []
+    },
+    {
+      "line": 51,
+      "status": "needs input",
+      "reason": "No complete translation because of unresolved dependencies.",
+      "object": "BGP IPv4",
+      "targets": []
+    },
+    {
+      "line": 52,
+      "status": "unsupported",
+      "reason": "Additional-paths send, receive and selection capabilities require explicit target support.",
+      "targets": []
+    },
+    {
+      "line": 53,
+      "status": "needs input",
+      "reason": "No complete translation because of unresolved dependencies.",
+      "object": "BGP IPv4",
+      "targets": []
+    },
+    {
+      "line": 54,
+      "status": "needs input",
+      "reason": "No complete translation because of unresolved dependencies.",
+      "object": "BGP IPv4",
+      "targets": []
+    },
+    {
+      "line": 55,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 56,
+      "status": "needs input",
+      "reason": "No complete translation because of unresolved dependencies.",
+      "object": "BGP",
+      "targets": []
+    },
+    {
+      "line": 57,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 58,
+      "status": "needs input",
+      "reason": "No complete translation because of unresolved dependencies.",
+      "object": "ACL INSIDE_TO_AS1",
+      "targets": []
+    },
+    {
+      "line": 59,
+      "status": "needs input",
+      "reason": "No complete translation because of unresolved dependencies.",
+      "object": "ACL INSIDE_TO_AS1",
+      "targets": []
+    },
+    {
+      "line": 60,
+      "status": "needs input",
+      "reason": "No complete translation because of unresolved dependencies.",
+      "object": "ACL INSIDE_TO_AS1",
+      "targets": []
+    },
+    {
+      "line": 61,
+      "status": "needs input",
+      "reason": "No complete translation because of unresolved dependencies.",
+      "object": "ACL INSIDE_TO_AS1",
+      "targets": []
+    },
+    {
+      "line": 62,
+      "status": "needs input",
+      "reason": "No complete translation because of unresolved dependencies.",
+      "object": "ACL OUTSIDE_TO_INSIDE",
+      "targets": []
+    },
+    {
+      "line": 63,
+      "status": "needs input",
+      "reason": "No complete translation because of unresolved dependencies.",
+      "object": "ACL OUTSIDE_TO_INSIDE",
+      "targets": []
+    },
+    {
+      "line": 64,
+      "status": "needs input",
+      "reason": "No complete translation because of unresolved dependencies.",
+      "object": "ACL OUTSIDE_TO_INSIDE",
+      "targets": []
+    },
+    {
+      "line": 65,
+      "status": "needs input",
+      "reason": "No complete translation because of unresolved dependencies.",
+      "object": "ACL OUTSIDE_TO_INSIDE",
+      "targets": []
+    },
+    {
+      "line": 66,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 67,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 68,
+      "status": "intentionally omitted",
+      "reason": "End of Cisco configuration",
+      "targets": []
+    }
+  ],
+  "output": [],
+  "evidence": {
+    "source": "offline translation",
+    "nativeSyntax": "unverified",
+    "forwarding": "unverified",
+    "virtualLab": "unrun",
+    "physicalDevice": "unrun"
+  }
+}

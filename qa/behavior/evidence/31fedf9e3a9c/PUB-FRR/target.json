@@ -1,0 +1,14 @@
+{
+  "facts": {
+    "local": 1,
+    "peer": [
+      "10.1.1.5",
+      5
+    ],
+    "loop": "1.1.1.1/32",
+    "afterLoss": 0,
+    "importAllowed": false,
+    "exportAllowed": false
+  },
+  "unmodeledLines": []
+}

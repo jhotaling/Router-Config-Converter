@@ -1,0 +1,6 @@
+set system host-name mx-branch
+set interfaces ge-0/0/0 description "Transit to lab"
+set interfaces ge-0/0/0 unit 0 family inet address 192.0.2.5/30
+set interfaces ge-0/0/0 unit 0 family inet6 address 2001:db8:10::1/64
+set routing-options static route 198.51.100.0/24 next-hop 192.0.2.6
+set routing-options rib inet6.0 static route 2001:db8:20::/64 next-hop 2001:db8:10::2

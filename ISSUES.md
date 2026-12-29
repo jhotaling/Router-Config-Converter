@@ -1,0 +1,15 @@
+# RouteShift issue ledger
+
+Final retests refer to build `31fedf9e3a9c`. Earlier runs are retained separately in the working QA directories. The developer package contains the final build's evidence.
+
+| ID | Severity and owner | Observation | Disposition |
+|---|---|---|---|
+| T11-01 | Critical · Cisco | A C01 configuration truncated before the outbound filter could yield an unfiltered candidate. | Fixed. Require an address-family terminator. The independent truncated-af case and three parser variants block export. |
+| RT-02 | Critical · Routing | Source forwarding defaults could change on translation between platforms. | Fixed for modeled cases. Verify default-table routing prerequisites independently of VRF-only state. Regression tests cover both address families. |
+| MAP-03 | Major · Services | A link inherited its port-channel settings on one platform and needed explicit member configuration on another. | Effective member comparison and NX-OS emission verified by LAG-EN and LAG-NE. |
+| UX-04 | Major · Interface | A pending file read could replace a newer session. Narrow mapping tables needed more room. | Cancel obsolete reads on session changes, discard pasted text when dismissed and reflow mapping rows at phone widths. Layout and browser tests passed. |
+| QA-05 | Test infrastructure · Configuration tester | A long Chrome session timed out on a second download for H-XE. A separate Edge launch in the sandbox failed. | Individual Chrome rerun succeeded. Isolated final Chrome cases and an authorized headless Edge run matched CLI exports. No application failure reproduced. |
+| QA-06 | Test input · Network tester | Original BGP-FE included a Cisco-style forwarding command in FRR. | Original preserved as a blocked case. The explicitly separate Linux-host scenario passed the same route assertions. |
+| OPEN-01 | Release blocker · Carrier Ethernet | The profile cannot establish equivalent bidirectional rewrite and isolation for C02 and N01. | Keep export blocked. Requires independent profile-specific tag and failure captures. |
+| OPEN-02 | Release blocker · IOS to EOS | Full L02 needs additional-paths, aggregation, dampening and physical handoff behavior. | Keep export blocked. The narrower L02-CORE and L02-ACL passes do not resolve this issue. |
+| OPEN-03 | Release blocker · Lab validation | Vendor-native syntax, topology convergence, traffic and ASIC behavior were not exercised on licensed images or equipment. | All directions remain experimental. See [remaining checks](QA.md#remaining-validation). |

@@ -1,0 +1,12 @@
+{
+  "source": "frr",
+  "target": "eos",
+  "sourceModel": "Linux",
+  "sourceVersion": "10.x",
+  "targetModel": "7020SR-24C2",
+  "targetVersion": "4.x",
+  "confirmed": true,
+  "mapping": {
+    "swp1": "Ethernet1"
+  }
+}

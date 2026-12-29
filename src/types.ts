@@ -1,0 +1,47 @@
+export type OS = 'iosxe'|'ios'|'eos'|'junos'|'nxos'|'frr'
+export interface Finding {severity:'error'|'warning'|'info'; code:string; message:string; lines:number[]; object?:string}
+export interface Ref { lines:number[] }
+export interface Service extends Ref {id:number; outer?:number; inner?:number; pop?:number; symmetric?:boolean; bridge?:number}
+export interface Port extends Ref {
+  name:string; kind:'physical'|'loopback'|'svi'|'bundle'|'bdi'|'management'|'subinterface';
+  description?:string; shutdown:boolean; addresses:string[]; vrf?:string; mtu?:number;
+  speed?:string; media?:string; mode?:'routed'|'access'|'trunk'; access?:number; native?:number;
+  allowed?:number[]; bundle?:number; lacp?:'active'|'passive'|'on'; services:Service[];
+  aclIn?:string; aclOut?:string; ospfArea?:string; passive?:boolean; unit?:number;
+}
+export interface Route extends Ref {prefix:string; nextHop:string; vrf?:string; distance?:number}
+export interface AclRule extends Ref {name:string; seq:number; action:'permit'|'deny'; protocol:string; src:string; dst:string; port?:string}
+export interface PrefixRule extends Ref {name:string; seq:number; action:'permit'|'deny'; prefix:string; ge?:number; le?:number}
+export interface Policy extends Ref {name:string; seq:number; action:'permit'|'deny'; prefixList?:string; localPref?:number; metric?:number}
+export interface Peer extends Ref {ip:string; remoteAs:string; in?:string; out?:string; updateSource?:string; community?:'standard'|'extended'|'both'|'all'; shutdown?:boolean; group?:string}
+export interface Bgp extends Ref {asn:string; routerId?:string; peers:Peer[]; networks:string[]; maximumPaths?:number}
+export interface Ospf extends Ref {process:string; routerId?:string; networks:{prefix:string;area:string}[]; redistributeConnected?:boolean}
+export interface Model {
+  os:OS; hostname?:string; hostnameLines:number[]; ports:Port[]; routes:Route[];
+  vrfs:(Ref & {name:string})[]; vlans:(Ref & {id:number;name?:string})[];
+  acls:AclRule[]; prefixes:PrefixRule[]; policies:Policy[]; bgp?:Bgp; ospf?:Ospf;
+  ipRouting?:boolean; ipv6Routing?:boolean
+}
+export interface InputLine {n:number; text:string; indent:number; skip?:boolean}
+export interface Statement {line:number; text:string; status:'preserved'|'transformed'|'needs input'|'unsupported'|'intentionally omitted'|'unparsed'; reason:string; object?:string; targets:number[]}
+export interface ParseContext {
+  os:OS; lines:InputLine[]; model:Model;
+  mark:(line:number,object:string,reason?:string)=>void;
+  omit:(line:number,reason:string)=>void;
+  issue:(line:number,code:string,message:string,severity?:Finding['severity'])=>void;
+}
+export type Emit=(text:string,lines:number[],reason?:string)=>void
+export interface Adapter {parse:(ctx:ParseContext)=>void; render:(model:Model,emit:Emit,options:Options,findings:Finding[])=>void}
+export interface Inventory {name:string; speed?:string; media?:string; reserved?:boolean; breakout?:boolean; management?:boolean}
+export interface Options {
+  source:OS|'auto'; target:OS; mapping?:Record<string,string>; confirmed?:boolean; inventory?:Inventory[];
+  sourceModel?:string; targetModel?:string; sourceVersion?:string; targetVersion?:string; fragment?:boolean
+}
+export interface Mapping {source:string; target:string; reason:string}
+export interface Detection {os:OS|'unknown'; reasons:string[]; ambiguous:boolean}
+export interface OutputLine {text:string; lines:number[]; reason:string}
+export interface Result {
+  version:string; status:'blocked'|'needs review'|'candidate ready for lab'; options:Options; detection:Detection;
+  before:Model; after:Model; mappings:Mapping[]; statements:Statement[]; output:OutputLine[];
+  findings:Finding[]; candidate:string|null
+}

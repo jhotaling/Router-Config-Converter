@@ -1,0 +1,12 @@
+{
+  "source": "junos",
+  "target": "eos",
+  "sourceModel": "vMX",
+  "sourceVersion": "22.x",
+  "targetModel": "7020SR-24C2",
+  "targetVersion": "4.x",
+  "confirmed": true,
+  "mapping": {
+    "ge-0/0/0.0": "Ethernet1"
+  }
+}

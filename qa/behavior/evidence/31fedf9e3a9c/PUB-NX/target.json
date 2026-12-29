@@ -1,0 +1,11 @@
+{
+  "facts": {
+    "wan": "10.0.3.1/24",
+    "prefix": "10.0.4.2/32",
+    "next": "10.0.3.2",
+    "unrelated": false,
+    "afterLoss": false,
+    "loop": "10.0.4.1/32"
+  },
+  "unmodeledLines": []
+}

@@ -1,0 +1,168 @@
+import type { AclRule, Emit, Finding, Model, Options, Ref } from '../../types.ts'
+import { lengthToMask, lengthToWildcard } from '../../common.ts'
+export { parse } from './parse.ts'
+
+function ipv4(prefix:string) {
+  const [address,length]=prefix.split('/')
+  if (!/^\d+$/.test(length) || Number(length)>32 || address.includes(':')) return undefined
+  return {address, length:Number(length), mask:lengthToMask(Number(length))}
+}
+function endpoint(addr:string) {
+  if (addr==='any') return 'any'
+  const p=ipv4(addr)
+  if (!p) return
+  return p.length===32 ? 'host '+p.address : p.address+' '+lengthToWildcard(p.length)
+}
+
+export function render(m:Model,emit:Emit,options:Options,findings:Finding[]) {
+  const error=(ref:Ref,code:string,message:string)=>findings.push({severity:'error',code:'IOS_'+code,message,lines:ref.lines})
+  const separator=()=>emit('!',[],'Cisco configuration section boundary')
+  if (m.hostname) emit('hostname '+m.hostname,m.hostnameLines)
+  emit(m.ipRouting===false?'no ip routing':'ip routing',[],'Make the IPv4 forwarding state explicit')
+  const v6=m.ports.some(p=>p.addresses.some(a=>a.includes(':'))) || m.routes.some(r=>r.prefix.includes(':'))
+  if (m.ipv6Routing || (v6 && m.ipv6Routing!==false)) emit('ipv6 unicast-routing',[],'Enable IPv6 forwarding for routed IPv6 ports and routes')
+  else if (m.ipv6Routing===false) emit('no ipv6 unicast-routing',[],'Keep IPv6 forwarding disabled')
+  for (const v of m.vrfs) {
+    separator()
+    emit('vrf definition '+v.name,v.lines)
+    const ports=m.ports.filter(p=>p.vrf===v.name)
+    const addresses=[...ports.flatMap(p=>p.addresses),...m.routes.filter(r=>r.vrf===v.name).map(r=>r.prefix)]
+    for(const ipv6 of [false,true]) {
+      if(!addresses.some(a=>a.includes(':')===ipv6) && (addresses.length || ipv6)) continue
+      emit(' address-family '+(ipv6?'ipv6':'ipv4'),v.lines,'Create the forwarding table before binding an interface')
+      emit(' exit-address-family',v.lines)
+    }
+    emit('exit',v.lines)
+  }
+  for (const v of m.vlans) error(v,'VLAN','Switch VLANs require an explicit bridge-domain design for this router profile.')
+  const acls=new Map<string,AclRule[]>()
+  for (const r of m.acls) {
+    if (!acls.has(r.name)) acls.set(r.name,[])
+    acls.get(r.name)!.push(r)
+  }
+  for (const [name,entries] of acls) {
+    separator()
+    emit('ip access-list extended '+name,entries[0].lines,'Build the ordered filter before attaching it')
+    for(const r of entries.slice().sort((a,b)=>a.seq-b.seq)) {
+      const src=endpoint(r.src),dst=endpoint(r.dst)
+      if(!src || !dst || (r.port!==undefined && !/^\d+$/.test(r.port))) {
+        error(r,'ACL_ENDPOINT','The ACL cannot be expressed with an IPv4 wildcard or a single numeric destination port.')
+        continue
+      }
+      emit(' '+r.seq+' '+r.action+' '+r.protocol+' '+src+' '+dst+(r.port?' eq '+r.port:''),r.lines,'Preserve first-match order and convert CIDRs to Cisco wildcards')
+    }
+    emit('exit',entries.at(-1)!.lines)
+  }
+  for(const p of m.prefixes) {
+    if (p.prefix.includes(':')) {error(p,'PREFIX_FAMILY','IPv6 prefix policy requires a reviewed IPv6 BGP address family.');continue}
+    emit('ip prefix-list '+p.name+' seq '+p.seq+' '+p.action+' '+p.prefix+
+      (p.ge!==undefined?' ge '+p.ge:'')+(p.le!==undefined?' le '+p.le:''),p.lines)
+  }
+  for(const p of m.policies) {
+    separator()
+    emit('route-map '+p.name+' '+p.action+' '+p.seq,p.lines)
+    if (p.prefixList) emit(' match ip address prefix-list '+p.prefixList,p.lines)
+    if (p.localPref!==undefined) emit(' set local-preference '+p.localPref,p.lines)
+    if (p.metric!==undefined) emit(' set metric '+p.metric,p.lines)
+    emit('exit',p.lines)
+  }
+  for(const p of m.ports) {
+    if (p.mode==='access' || p.mode==='trunk' || p.kind==='bundle' || p.bundle!==undefined || p.kind==='svi' || p.kind==='bdi' || p.services.length) {
+      error(p,'LAYER2','Switching, bundling or bridging needs a validated IOS XE service design. No routed fallback was generated.')
+      continue
+    }
+    if(p.kind==='subinterface' && p.unit!==0) {
+      error(p,'SUBINTERFACE','A routed subinterface requires a validated encapsulation and parent binding.')
+      continue
+    }
+    if(p.kind==='management') {
+      error(p,'MANAGEMENT','Map management separately from the data plane, including its dedicated VRF.')
+      continue
+    }
+    separator()
+    emit('interface '+p.name,p.lines,'Use the confirmed destination interface')
+    if(p.description) emit(' description '+p.description,p.lines)
+    if(p.vrf) emit(' vrf forwarding '+p.vrf,p.lines,'Bind the VRF before setting addresses')
+    if(p.mtu!==undefined) emit(' mtu '+p.mtu,p.lines)
+    let primary=false
+    for(const a of p.addresses) {
+      if (a.includes(':')) {emit(' ipv6 address '+a,p.lines);continue}
+      const parts=ipv4(a)
+      if(!parts) {error(p,'ADDRESS','Unrepresentable IPv4 prefix length.');continue}
+      emit(' ip address '+parts.address+' '+parts.mask+(primary?' secondary':''),p.lines,'Convert prefix length to a contiguous mask')
+      primary=true
+    }
+    if (!primary && p.kind==='physical') emit(' no ip address',p.lines,'Keep the physical port unnumbered for IPv4')
+    if (p.aclIn) emit(' ip access-group '+p.aclIn+' in',p.lines)
+    if (p.aclOut) emit(' ip access-group '+p.aclOut+' out',p.lines)
+    if (p.ospfArea && m.ospf) emit(' ip ospf '+m.ospf.process+' area '+p.ospfArea,[...p.lines,...m.ospf.lines])
+    emit(p.shutdown?' shutdown':' no shutdown',p.lines,'Preserve administrative state on a clean target')
+    emit('exit',p.lines)
+  }
+  for (const r of m.routes) {
+    const vrf=r.vrf?'vrf '+r.vrf+' ':''
+    const suffix=' '+r.nextHop+(r.distance!==undefined?' '+r.distance:'')
+    if (r.prefix.includes(':')) emit('ipv6 route '+vrf+r.prefix+suffix,r.lines)
+    else {
+      const parts=ipv4(r.prefix)
+      if(!parts){error(r,'STATIC_MASK','Invalid IPv4 route mask.');continue}
+      emit('ip route '+vrf+parts.address+' '+parts.mask+suffix,r.lines)
+    }
+  }
+  if (m.ospf) {
+    const o=m.ospf
+    separator()
+    if (!/^\d+$/.test(o.process) || +o.process<1 || +o.process>65535)
+      error(o,'OSPF_ID','Choose a valid numeric IOS XE OSPF process ID.')
+    emit('router ospf '+o.process,o.lines)
+    if (o.routerId) emit(' router-id '+o.routerId,o.lines)
+    for(const net of o.networks) {
+      const p=ipv4(net.prefix)
+      if (!p){error(o,'OSPF_MASK','OSPFv2 network statements require IPv4 prefixes.');continue}
+      emit(' network '+p.address+' '+lengthToWildcard(p.length)+' area '+net.area,o.lines)
+    }
+    for(const p of m.ports.filter(p=>p.passive && p.ospfArea))
+      emit(' passive-interface '+p.name,[...p.lines,...o.lines])
+    if (o.redistributeConnected) emit(' redistribute connected subnets',o.lines)
+    emit('exit',o.lines)
+  }
+  if (m.bgp) {
+    const b=m.bgp
+    separator()
+    emit('router bgp '+b.asn,b.lines)
+    if (b.routerId) emit(' bgp router-id '+b.routerId,b.lines)
+    emit(' no bgp default ipv4-unicast',b.lines,'Activate only modeled IPv4 unicast peers')
+    for(const p of b.peers) {
+      if (p.ip.includes(':')) {error(p,'BGP_IPV6','IPv6 peers require a separate BGP address-family review.');continue}
+      emit(' neighbor '+p.ip+' remote-as '+p.remoteAs,p.lines)
+      if (p.updateSource) emit(' neighbor '+p.ip+' update-source '+p.updateSource,p.lines)
+      if (p.shutdown) emit(' neighbor '+p.ip+' shutdown',p.lines)
+    }
+    emit(' address-family ipv4',b.lines)
+    for (const network of b.networks) {
+      const parts=ipv4(network)
+      if (!parts) {error(b,'BGP_NETWORK','Only IPv4 unicast network statements are supported.');continue}
+      emit('  network '+parts.address+' mask '+parts.mask,b.lines)
+    }
+    for(const p of b.peers) {
+      if (p.ip.includes(':')) continue
+      const neighbor='  neighbor '+p.ip+' '
+      emit(neighbor+'activate',p.lines)
+      if (p.in) emit(neighbor+'route-map '+p.in+' in',p.lines)
+      if (p.out) emit(neighbor+'route-map '+p.out+' out',p.lines)
+      if (p.community==='all') error(p,'COMMUNITY','Confirm supported BGP community families. Do not drop large communities.')
+      else if(p.community) emit(neighbor+'send-community '+p.community,p.lines)
+    }
+    if (b.maximumPaths!==undefined) {
+      if (b.peers.some(p=>p.remoteAs===b.asn)) error(b,'IBGP_MULTIPATH','Mixed or iBGP multipath needs separate platform-specific path selection settings.')
+      else if (!Number.isInteger(b.maximumPaths) || b.maximumPaths<1 || b.maximumPaths>32) error(b,'EBGP_PATH_COUNT','Confirm the supported eBGP ECMP scale on this model.')
+      else {
+        emit('  maximum-paths '+b.maximumPaths,b.lines,'Preserve the eBGP path count. Confirm ECMP eligibility and hardware limits in the lab.')
+        findings.push({severity:'info',code:'IOS_ECMP_LAB',message:'Test equal-cost path eligibility, AS-path rules and installed next-hop count on the selected IOS XE platform.',lines:b.lines})
+      }
+    }
+    emit(' exit-address-family',b.lines)
+    emit('exit',b.lines)
+  }
+  emit('end',[],'End Cisco configuration mode')
+}

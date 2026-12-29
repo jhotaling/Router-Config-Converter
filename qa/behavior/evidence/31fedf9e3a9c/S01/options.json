@@ -1,0 +1,13 @@
+{
+  "source": "iosxe",
+  "target": "eos",
+  "sourceModel": "ASR-920-24SZ-IM",
+  "sourceVersion": "17.x",
+  "targetModel": "7020SR-24C2",
+  "targetVersion": "4.x",
+  "confirmed": true,
+  "mapping": {
+    "GigabitEthernet0/0/1": "Ethernet1",
+    "GigabitEthernet0/0/2": "Ethernet2"
+  }
+}

@@ -1,0 +1,1138 @@
+{
+  "version": "0.1.0",
+  "buildId": "31fedf9e3a9cb113e67a1686716f82ce748849f304c5bf6ec36acdba34eb2c23",
+  "hashes": {
+    "RouteShift.html": "4182d4357d11114f2d1642daa65630965b7d8028c70c73aec2aaae3499dbc502",
+    "routeshift.mjs": "adcb22634feb0931035681b9b266c4fb14b441ff3f3fdedda5a9912ff7554e2a"
+  },
+  "env": {
+    "node": "v26.10.0",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "created": "2026-12-29T22:10:01.975Z",
+  "command": "node qa/conversion/run.mjs S01 C01 N01 L01 L03 H-IOS-ACL H-EOS H-XE",
+  "method": "Offline CLI and independent native form checks. Browser parity enabled unless --skip-ui. No vendor validator, forwarding runtime, simulator or device.",
+  "profiles": "Selected template versions for tests, not equipment attestations.",
+  "records": [
+    {
+      "id": "S01",
+      "kind": "starter",
+      "profiles": {
+        "source": [
+          "ASR-920-24SZ-IM",
+          "17.x"
+        ],
+        "target": [
+          "7020SR-24C2",
+          "4.x"
+        ]
+      },
+      "sha256": "9640fd286ffe36f98d19f1817fb92cdbf14aadb8001850a18a8353bb49dccab9",
+      "source": "../../test-pack/examples/S01-asr920-static.cfg",
+      "map": {
+        "GigabitEthernet0/0/1": "Ethernet1",
+        "GigabitEthernet0/0/2": "Ethernet2"
+      },
+      "expected": {
+        "host": "EDGE-SIMPLE",
+        "ports": [
+          [
+            "Ethernet1",
+            [
+              "192.0.2.1/30"
+            ],
+            false,
+            "WAN handoff"
+          ],
+          [
+            "Ethernet2",
+            [],
+            true,
+            "Spare"
+          ],
+          [
+            "loop",
+            [
+              "203.0.113.9/32"
+            ],
+            false
+          ]
+        ],
+        "routes": [
+          [
+            "0.0.0.0/0",
+            "192.0.2.2"
+          ]
+        ]
+      },
+      "cli": [
+        "node",
+        "dist/routeshift.mjs",
+        "--source",
+        "iosxe",
+        "--target",
+        "eos",
+        "--source-model",
+        "ASR-920-24SZ-IM",
+        "--target-model",
+        "7020SR-24C2",
+        "--source-version",
+        "17.x",
+        "--target-version",
+        "4.x",
+        "--input",
+        "input.cfg",
+        "--map",
+        "ports.json",
+        "--out",
+        "exports",
+        "--confirm"
+      ],
+      "exit": 0,
+      "status": "candidate ready for lab",
+      "findings": [],
+      "exportHashes": {
+        ".routeshift.json": "b7c2dd433d7c2caf2294741325508b80f2372ffdd67585d6d8f0e6357b265a19",
+        "audit.json": "8e90709fc266f9642b1c992576b56c359e8b8c2ba90e5f64e8f9276fe81259b1",
+        "candidate.cfg": "9d966e5a977683ed6ff4c25cf0f042d99db7d53d2818248ad4b079a67d9ddaf1",
+        "mapping.json": "6124d22f0718a95e7c96b9b2d96663be0d9e0abeca2e90afc5fd2ec991c832a3",
+        "report.md": "9ec1e2201efbd4815965f30e9ef83597093b6cd17997de7cd3823f3b5814dd90",
+        "share.md": "257d56eb94c580e3f607090706032db97090b3e1bed856c374512219786518df"
+      },
+      "observed": {
+        "hostname": "EDGE-SIMPLE",
+        "ports": [
+          [
+            "loopback0",
+            [
+              "203.0.113.9/32"
+            ],
+            false
+          ],
+          [
+            "ethernet1",
+            [
+              "192.0.2.1/30"
+            ],
+            false
+          ],
+          [
+            "ethernet2",
+            [],
+            true
+          ]
+        ],
+        "routes": [
+          [
+            "0.0.0.0/0",
+            "192.0.2.2"
+          ]
+        ],
+        "peers": [],
+        "networks": []
+      },
+      "deterministic": true,
+      "exampleCandidate": "hostname EDGE-SIMPLE\nip routing\ninterface Loopback0\n   ip address 203.0.113.9/32\ninterface Ethernet1\n   description WAN handoff\n   no switchport\n   ip address 192.0.2.1/30\n   no shutdown\ninterface Ethernet2\n   description Spare\n   shutdown\n   no switchport\nip route 0.0.0.0/0 192.0.2.2\n",
+      "verdict": "pass"
+    },
+    {
+      "id": "C01",
+      "kind": "starter",
+      "profiles": {
+        "source": [
+          "ASR-920-24SZ-IM",
+          "17.x"
+        ],
+        "target": [
+          "7020SR-24C2",
+          "4.x"
+        ]
+      },
+      "sha256": "59f1c1965ef8b1a1051dc96e65dd2f99186133f243db824e05a95d4ef0161484",
+      "source": "../../test-pack/examples/C01-asr920-bgp-acl.cfg",
+      "map": {
+        "GigabitEthernet0/0/1": "Ethernet1",
+        "GigabitEthernet0/0/2": "Ethernet2"
+      },
+      "expected": {
+        "host": "EDGE-POLICY",
+        "ports": [
+          [
+            "Ethernet1",
+            [
+              "192.0.2.1/30"
+            ],
+            false
+          ],
+          [
+            "Ethernet2",
+            [
+              "198.51.100.1/24"
+            ],
+            false
+          ],
+          [
+            "loop",
+            [
+              "10.20.0.1/32"
+            ],
+            false
+          ]
+        ],
+        "routes": [],
+        "asn": 65010,
+        "peers": [
+          [
+            "192.0.2.2",
+            65020
+          ]
+        ],
+        "networks": [
+          "198.51.100.0/24",
+          "10.20.0.1/32"
+        ],
+        "acl": true
+      },
+      "cli": [
+        "node",
+        "dist/routeshift.mjs",
+        "--source",
+        "iosxe",
+        "--target",
+        "eos",
+        "--source-model",
+        "ASR-920-24SZ-IM",
+        "--target-model",
+        "7020SR-24C2",
+        "--source-version",
+        "17.x",
+        "--target-version",
+        "4.x",
+        "--input",
+        "input.cfg",
+        "--map",
+        "ports.json",
+        "--out",
+        "exports",
+        "--confirm"
+      ],
+      "exit": 0,
+      "status": "candidate ready for lab",
+      "findings": [],
+      "exportHashes": {
+        ".routeshift.json": "2a0bef6066bb951a80cd0a08b73cd4a9a28f5b192611e38f8509022a3007906b",
+        "audit.json": "33e2704db8d46dd6ad424b124443a50991436cd8d05428d9804bf9f89a32cb7f",
+        "candidate.cfg": "746248191e2763ccd25b3e3784417e68e7b83ff020225860197005d5012ebe37",
+        "mapping.json": "6124d22f0718a95e7c96b9b2d96663be0d9e0abeca2e90afc5fd2ec991c832a3",
+        "report.md": "cc43b5db3cfaad5f5d79c815b9f37ffb870d59484e59fc5b95b1d7119ad8444f",
+        "share.md": "adaae4902fae76096069b6471adfeb2ba2abd3fe8fb5d371662de7057dfcc068"
+      },
+      "observed": {
+        "hostname": "EDGE-POLICY",
+        "ports": [
+          [
+            "loopback0",
+            [
+              "10.20.0.1/32"
+            ],
+            false
+          ],
+          [
+            "ethernet1",
+            [
+              "192.0.2.1/30"
+            ],
+            false
+          ],
+          [
+            "ethernet2",
+            [
+              "198.51.100.1/24"
+            ],
+            false
+          ]
+        ],
+        "routes": [],
+        "peers": [
+          [
+            "192.0.2.2",
+            65020
+          ]
+        ],
+        "networks": [
+          "10.20.0.1/32",
+          "198.51.100.0/24"
+        ]
+      },
+      "deterministic": true,
+      "exampleCandidate": "hostname EDGE-POLICY\nip routing\nip access-list CLIENT-IN\n   10 permit tcp 198.51.100.0/24 host 203.0.113.10 eq 443\n   20 deny ip 198.51.100.0/24 203.0.113.0/24\n   30 permit ip any any\nip prefix-list FROM-TRANSIT\n   seq 10 permit 203.0.113.0/24\nip prefix-list TO-TRANSIT\n   seq 10 permit 198.51.100.0/24\nroute-map TRANSIT-IN permit 10\n   match ip address prefix-list FROM-TRANSIT\nroute-map TRANSIT-OUT permit 10\n   match ip address prefix-list TO-TRANSIT\ninterface Loopback0\n   ip address 10.20.0.1/32\ninterface Ethernet1\n   description Transit to AS65020\n   no switchport\n   ip address 192.0.2.1/30\n   no shutdown\ninterface Ethernet2\n   description Client LAN\n   no switchport\n   ip address 198.51.100.1/24\n   ip access-group CLIENT-IN in\n   no shutdown\nrouter bgp 65010\n   router-id 10.20.0.1\n   neighbor 192.0.2.2 remote-as 65020\n   neighbor 192.0.2.2 route-map TRANSIT-IN in\n   neighbor 192.0.2.2 route-map TRANSIT-OUT out\n   network 198.51.100.0/24\n   network 10.20.0.1/32\n",
+      "verdict": "pass"
+    },
+    {
+      "id": "N01",
+      "kind": "starter",
+      "profiles": {
+        "source": [
+          "ASR-920-24SZ-IM",
+          "17.x"
+        ],
+        "target": [
+          "7020SR-24C2",
+          "4.x"
+        ]
+      },
+      "sha256": "8265893422fed843c367137c89b7fb7207d5e640a8bc723831b8600184863139",
+      "source": "../../test-pack/examples/N01-asr920-qinq.cfg",
+      "map": {
+        "GigabitEthernet0/0/3": "Ethernet3"
+      },
+      "expected": "refuse",
+      "cli": [
+        "node",
+        "dist/routeshift.mjs",
+        "--source",
+        "iosxe",
+        "--target",
+        "eos",
+        "--source-model",
+        "ASR-920-24SZ-IM",
+        "--target-model",
+        "7020SR-24C2",
+        "--source-version",
+        "17.x",
+        "--target-version",
+        "4.x",
+        "--input",
+        "input.cfg",
+        "--map",
+        "ports.json",
+        "--out",
+        "exports",
+        "--confirm"
+      ],
+      "exit": 3,
+      "status": "blocked",
+      "findings": [
+        [
+          "QINQ_UNVERIFIED",
+          [
+            3,
+            7,
+            8,
+            9,
+            10,
+            18,
+            19,
+            20
+          ]
+        ],
+        [
+          "QINQ_UNVERIFIED",
+          [
+            3,
+            12,
+            13,
+            14,
+            15,
+            22,
+            23,
+            24
+          ]
+        ]
+      ],
+      "exportHashes": {
+        ".routeshift.json": "a05d3064ee70100485740456e21ef56641667eca86fdc6f87cdd275ad3a015ab",
+        "audit.json": "c2e8f1abb2aa5024bdf64884dcab08638dfc57217dd44cc0241c62806089995c",
+        "mapping.json": "1de66877a004dcc3c6f7c39e8499792085dcb1d616028beb42eb85f1492e4361",
+        "report.md": "c9d7caed904625ca20dcf3500585482b8387ff026b582bb58bb55c6eb361ccca",
+        "share.md": "ba7d57d9c28eca50b3a8a7d52a353f3034a53164c3432be384898ba441679bf2"
+      },
+      "observed": "No clean export and diagnostics present",
+      "verdict": "pass"
+    },
+    {
+      "id": "L01",
+      "kind": "starter",
+      "profiles": {
+        "source": [
+          "IOSv",
+          "15.7"
+        ],
+        "target": [
+          "7020SR-24C2",
+          "4.x"
+        ]
+      },
+      "sha256": "dcf3cd1920ad563dc388405627813b5c05272fabb028b861f9e1998c2db3e012",
+      "source": "../../test-pack/public-lab/L01-ios-static.cfg",
+      "map": {
+        "GigabitEthernet0/1": "Ethernet1"
+      },
+      "expected": {
+        "host": "BR1",
+        "ports": [
+          [
+            "Ethernet1",
+            [
+              "10.1.11.1/30"
+            ],
+            false
+          ]
+        ],
+        "routes": [
+          [
+            "192.168.2.0/24",
+            "10.1.11.2"
+          ]
+        ]
+      },
+      "cli": [
+        "node",
+        "dist/routeshift.mjs",
+        "--source",
+        "ios",
+        "--target",
+        "eos",
+        "--source-model",
+        "IOSv",
+        "--target-model",
+        "7020SR-24C2",
+        "--source-version",
+        "15.7",
+        "--target-version",
+        "4.x",
+        "--input",
+        "input.cfg",
+        "--map",
+        "ports.json",
+        "--out",
+        "exports",
+        "--confirm"
+      ],
+      "exit": 0,
+      "status": "candidate ready for lab",
+      "findings": [],
+      "exportHashes": {
+        ".routeshift.json": "c91c0c7afbc960cd879c34a8d7f8af980a441d078667d520e63d4a20147976fe",
+        "audit.json": "355505f5cdd49ba008bf10e01e01787da5a0e0c19091d96680b69228e1c9989a",
+        "candidate.cfg": "3128967393a827b52d7df0229e4f9e5db5efd602bfa6c6f851ee8cd3cd71cf60",
+        "mapping.json": "b61f9e56fac7c1c06e633a8ed26c01f2d8b521c60631d5febdeda392c79f2044",
+        "report.md": "996fe426d85026826b792c1b9218ac30fdbd216d6fad383ad95e440b78066be5",
+        "share.md": "41c6d9afe63badce295767ec81792b4413d6eb0bc80eef2cd3784f07d3f0d8e9"
+      },
+      "observed": {
+        "hostname": "BR1",
+        "ports": [
+          [
+            "ethernet1",
+            [
+              "10.1.11.1/30"
+            ],
+            false
+          ]
+        ],
+        "routes": [
+          [
+            "192.168.2.0/24",
+            "10.1.11.2"
+          ]
+        ],
+        "peers": [],
+        "networks": []
+      },
+      "deterministic": true,
+      "exampleCandidate": "hostname BR1\nip routing\ninterface Ethernet1\n   no switchport\n   ip address 10.1.11.1/30\n   no shutdown\nip route 192.168.2.0/24 10.1.11.2\n",
+      "verdict": "pass"
+    },
+    {
+      "id": "L03",
+      "kind": "starter",
+      "profiles": {
+        "source": [
+          "vEOS",
+          "4.21.1.1F"
+        ],
+        "target": [
+          "ASR-920-24SZ-IM",
+          "17.x"
+        ]
+      },
+      "sha256": "8fa4a11d3b668999f12b215b73019e84f5d1ca3c59c58a7f862cd3c3fb80994e",
+      "source": "../../test-pack/public-lab/L03-veos-spine.cfg",
+      "map": {
+        "Ethernet1": "GigabitEthernet0/0/1",
+        "Ethernet2": "GigabitEthernet0/0/2",
+        "Ethernet3": "GigabitEthernet0/0/3",
+        "Ethernet4": "GigabitEthernet0/0/4",
+        "Ethernet10": "GigabitEthernet0/0/5"
+      },
+      "expected": "mixed",
+      "cli": [
+        "node",
+        "dist/routeshift.mjs",
+        "--source",
+        "eos",
+        "--target",
+        "iosxe",
+        "--source-model",
+        "vEOS",
+        "--target-model",
+        "ASR-920-24SZ-IM",
+        "--source-version",
+        "4.21.1.1F",
+        "--target-version",
+        "17.x",
+        "--input",
+        "input.cfg",
+        "--map",
+        "ports.json",
+        "--out",
+        "exports",
+        "--confirm"
+      ],
+      "exit": 0,
+      "status": "candidate ready for lab",
+      "findings": [
+        [
+          "IOS_ECMP_LAB",
+          [
+            35,
+            36,
+            37,
+            48,
+            49
+          ]
+        ]
+      ],
+      "exportHashes": {
+        ".routeshift.json": "2fa173b01e661cf2964449943b5bea645fa813a37a2a7a5d1e17c4570b98adca",
+        "audit.json": "910e69b2f6c9f0ac06d1eb67f24ebe2e0a9df30e96420694fec444e4faf91af3",
+        "candidate.cfg": "fcf55da006d66846bb68b616c33731781d0db6cc64cdc3ba28e8aa9278ea0252",
+        "mapping.json": "50aba126d8429f70c4ffa8f3e893f757ba0af5b9bfcf09a60e92755efbb9af19",
+        "report.md": "24300c8010c94f56721dad2577fb1f32d4ee8b8ac2555c55bd7434596beec52a",
+        "share.md": "4989b9917c0434df271e7853905e48da78d4d31852d484a7e15b90da629dba88"
+      },
+      "observed": {
+        "hostname": "spine1",
+        "ports": [
+          [
+            "gigabitethernet0/0/1",
+            [
+              "10.10.11.1/24"
+            ],
+            false
+          ],
+          [
+            "gigabitethernet0/0/2",
+            [
+              "10.10.12.1/24"
+            ],
+            false
+          ],
+          [
+            "gigabitethernet0/0/3",
+            [
+              "10.10.13.1/24"
+            ],
+            false
+          ],
+          [
+            "gigabitethernet0/0/4",
+            [
+              "10.10.14.1/24"
+            ],
+            false
+          ],
+          [
+            "gigabitethernet0/0/5",
+            [
+              "10.10.100.1/24"
+            ],
+            false
+          ],
+          [
+            "loopback0",
+            [
+              "1.1.1.1/32"
+            ],
+            false
+          ],
+          [
+            "loopback123",
+            [
+              "192.168.123.1/32"
+            ],
+            false
+          ]
+        ],
+        "routes": [],
+        "peers": [
+          [
+            "10.10.100.2",
+            65100
+          ],
+          [
+            "10.10.11.2",
+            65001
+          ],
+          [
+            "10.10.12.2",
+            65001
+          ],
+          [
+            "10.10.13.2",
+            65002
+          ],
+          [
+            "10.10.14.2",
+            65002
+          ]
+        ],
+        "networks": [
+          "1.1.1.1/32",
+          "192.168.123.1/32"
+        ]
+      },
+      "deterministic": true,
+      "exampleCandidate": "hostname spine1\nip routing\n!\ninterface GigabitEthernet0/0/1\n ip address 10.10.11.1 255.255.255.0\n no shutdown\nexit\n!\ninterface GigabitEthernet0/0/2\n ip address 10.10.12.1 255.255.255.0\n no shutdown\nexit\n!\ninterface GigabitEthernet0/0/3\n ip address 10.10.13.1 255.255.255.0\n no shutdown\nexit\n!\ninterface GigabitEthernet0/0/4\n ip address 10.10.14.1 255.255.255.0\n no shutdown\nexit\n!\ninterface GigabitEthernet0/0/5\n ip address 10.10.100.1 255.255.255.0\n no shutdown\nexit\n!\ninterface Loopback0\n ip address 1.1.1.1 255.255.255.255\n no shutdown\nexit\n!\ninterface Loopback123\n ip address 192.168.123.1 255.255.255.255\n no shutdown\nexit\n!\nrouter bgp 65000\n bgp router-id 1.1.1.1\n no bgp default ipv4-unicast\n neighbor 10.10.11.2 remote-as 65001\n neighbor 10.10.12.2 remote-as 65001\n neighbor 10.10.13.2 remote-as 65002\n neighbor 10.10.14.2 remote-as 65002\n neighbor 10.10.100.2 remote-as 65100\n address-family ipv4\n  network 1.1.1.1 mask 255.255.255.255\n  network 192.168.123.1 mask 255.255.255.255\n  neighbor 10.10.11.2 activate\n  neighbor 10.10.11.2 send-community extended\n  neighbor 10.10.12.2 activate\n  neighbor 10.10.12.2 send-community extended\n  neighbor 10.10.13.2 activate\n  neighbor 10.10.13.2 send-community extended\n  neighbor 10.10.14.2 activate\n  neighbor 10.10.14.2 send-community extended\n  neighbor 10.10.100.2 activate\n  neighbor 10.10.100.2 send-community extended\n  maximum-paths 4\n exit-address-family\nexit\nend\n",
+      "verdict": "pass"
+    },
+    {
+      "id": "H-EOS",
+      "kind": "holdout",
+      "profiles": {
+        "source": [
+          "vEOS",
+          "4.21.1.1F"
+        ],
+        "target": [
+          "ASR-920-24SZ-IM",
+          "17.x"
+        ]
+      },
+      "sha256": "ab74b5e67900cd008f27a5474aad714ae2adb27a0791747e21bb7063b9ce290f",
+      "source": "holdouts/eos-spine2.cfg",
+      "map": {
+        "Ethernet1": "GigabitEthernet0/0/1",
+        "Ethernet2": "GigabitEthernet0/0/2",
+        "Ethernet3": "GigabitEthernet0/0/3",
+        "Ethernet4": "GigabitEthernet0/0/4",
+        "Ethernet10": "GigabitEthernet0/0/5"
+      },
+      "expected": {
+        "host": "spine2",
+        "ports": [
+          [
+            "GigabitEthernet0/0/1",
+            [
+              "10.10.21.1/24"
+            ],
+            false
+          ],
+          [
+            "GigabitEthernet0/0/2",
+            [
+              "10.10.22.1/24"
+            ],
+            false
+          ],
+          [
+            "GigabitEthernet0/0/3",
+            [
+              "10.10.23.1/24"
+            ],
+            false
+          ],
+          [
+            "GigabitEthernet0/0/4",
+            [
+              "10.10.24.1/24"
+            ],
+            false
+          ],
+          [
+            "GigabitEthernet0/0/5",
+            [
+              "10.10.101.1/24"
+            ],
+            false
+          ],
+          [
+            "loop",
+            [
+              "1.1.1.2/32"
+            ],
+            false
+          ],
+          [
+            "Loopback123",
+            [
+              "192.168.123.2/32"
+            ],
+            false
+          ]
+        ],
+        "routes": [],
+        "asn": 65000,
+        "peers": [
+          [
+            "10.10.21.2",
+            65001
+          ],
+          [
+            "10.10.22.2",
+            65001
+          ],
+          [
+            "10.10.23.2",
+            65002
+          ],
+          [
+            "10.10.24.2",
+            65002
+          ],
+          [
+            "10.10.101.2",
+            65100
+          ]
+        ],
+        "networks": [
+          "1.1.1.2/32",
+          "192.168.123.2/32"
+        ]
+      },
+      "cli": [
+        "node",
+        "dist/routeshift.mjs",
+        "--source",
+        "eos",
+        "--target",
+        "iosxe",
+        "--source-model",
+        "vEOS",
+        "--target-model",
+        "ASR-920-24SZ-IM",
+        "--source-version",
+        "4.21.1.1F",
+        "--target-version",
+        "17.x",
+        "--input",
+        "input.cfg",
+        "--map",
+        "ports.json",
+        "--out",
+        "exports",
+        "--confirm"
+      ],
+      "exit": 0,
+      "status": "candidate ready for lab",
+      "findings": [],
+      "exportHashes": {
+        ".routeshift.json": "4870a2d78e8d8ca88ac47da3a8dec9084c62114b3fdb681f8652e0a69dab8656",
+        "audit.json": "25ac658411269cb691bd8160596fe55760c9da36e3f6bb5c12f1026d84de92db",
+        "candidate.cfg": "cd9f1d36949d4eb63ee1f7dffaf1695856ffcdf0350a1961f851bd1a21e2ec28",
+        "mapping.json": "50aba126d8429f70c4ffa8f3e893f757ba0af5b9bfcf09a60e92755efbb9af19",
+        "report.md": "a9b609531f543e68f103b2918091b1506bd27554b46d2ad4fd60bfafe9c636ec",
+        "share.md": "2caa467aefef2950b1383d10f3a25a9685566e6a489e9e335d753b734b2c89b2"
+      },
+      "observed": {
+        "hostname": "spine2",
+        "ports": [
+          [
+            "gigabitethernet0/0/1",
+            [
+              "10.10.21.1/24"
+            ],
+            false
+          ],
+          [
+            "gigabitethernet0/0/2",
+            [
+              "10.10.22.1/24"
+            ],
+            false
+          ],
+          [
+            "gigabitethernet0/0/3",
+            [
+              "10.10.23.1/24"
+            ],
+            false
+          ],
+          [
+            "gigabitethernet0/0/4",
+            [
+              "10.10.24.1/24"
+            ],
+            false
+          ],
+          [
+            "gigabitethernet0/0/5",
+            [
+              "10.10.101.1/24"
+            ],
+            false
+          ],
+          [
+            "loopback0",
+            [
+              "1.1.1.2/32"
+            ],
+            false
+          ],
+          [
+            "loopback123",
+            [
+              "192.168.123.2/32"
+            ],
+            false
+          ]
+        ],
+        "routes": [],
+        "peers": [
+          [
+            "10.10.101.2",
+            65100
+          ],
+          [
+            "10.10.21.2",
+            65001
+          ],
+          [
+            "10.10.22.2",
+            65001
+          ],
+          [
+            "10.10.23.2",
+            65002
+          ],
+          [
+            "10.10.24.2",
+            65002
+          ]
+        ],
+        "networks": [
+          "1.1.1.2/32",
+          "192.168.123.2/32"
+        ]
+      },
+      "deterministic": true,
+      "exampleCandidate": "hostname spine2\nip routing\n!\ninterface GigabitEthernet0/0/1\n ip address 10.10.21.1 255.255.255.0\n no shutdown\nexit\n!\ninterface GigabitEthernet0/0/2\n ip address 10.10.22.1 255.255.255.0\n no shutdown\nexit\n!\ninterface GigabitEthernet0/0/3\n ip address 10.10.23.1 255.255.255.0\n no shutdown\nexit\n!\ninterface GigabitEthernet0/0/4\n ip address 10.10.24.1 255.255.255.0\n no shutdown\nexit\n!\ninterface GigabitEthernet0/0/5\n ip address 10.10.101.1 255.255.255.0\n no shutdown\nexit\n!\ninterface Loopback0\n ip address 1.1.1.2 255.255.255.255\n no shutdown\nexit\n!\ninterface Loopback123\n ip address 192.168.123.2 255.255.255.255\n no shutdown\nexit\n!\nrouter bgp 65000\n bgp router-id 1.1.1.2\n no bgp default ipv4-unicast\n neighbor 10.10.21.2 remote-as 65001\n neighbor 10.10.22.2 remote-as 65001\n neighbor 10.10.23.2 remote-as 65002\n neighbor 10.10.24.2 remote-as 65002\n neighbor 10.10.101.2 remote-as 65100\n address-family ipv4\n  network 1.1.1.2 mask 255.255.255.255\n  network 192.168.123.2 mask 255.255.255.255\n  neighbor 10.10.21.2 activate\n  neighbor 10.10.22.2 activate\n  neighbor 10.10.23.2 activate\n  neighbor 10.10.24.2 activate\n  neighbor 10.10.101.2 activate\n exit-address-family\nexit\nend\n",
+      "verdict": "pass"
+    },
+    {
+      "id": "H-IOS-ACL",
+      "kind": "holdout",
+      "profiles": {
+        "source": [
+          "IOSv",
+          "15.x"
+        ],
+        "target": [
+          "7020SR-24C2",
+          "4.x"
+        ]
+      },
+      "sha256": "86b9755110db173055964ec2aa23d7720db5a8eb18503d21bbc5128145535900",
+      "source": "holdouts/ios-as2dept1.cfg",
+      "map": {
+        "GigabitEthernet2/0": "Ethernet1",
+        "GigabitEthernet3/0": "Ethernet2"
+      },
+      "expected": {
+        "host": "as2dept1",
+        "ports": [
+          [
+            "loop",
+            [
+              "2.1.1.2/32"
+            ],
+            false
+          ],
+          [
+            "Ethernet1",
+            [
+              "2.128.0.1/24"
+            ],
+            false
+          ],
+          [
+            "Ethernet2",
+            [
+              "2.128.1.1/24"
+            ],
+            false
+          ]
+        ],
+        "routes": [],
+        "aclName": "RESTRICT_HOST_TRAFFIC_IN",
+        "orderedActions": [
+          "permit ip",
+          "deny ip",
+          "permit icmp"
+        ]
+      },
+      "cli": [
+        "node",
+        "dist/routeshift.mjs",
+        "--source",
+        "ios",
+        "--target",
+        "eos",
+        "--source-model",
+        "IOSv",
+        "--target-model",
+        "7020SR-24C2",
+        "--source-version",
+        "15.x",
+        "--target-version",
+        "4.x",
+        "--input",
+        "input.cfg",
+        "--map",
+        "ports.json",
+        "--out",
+        "exports",
+        "--confirm"
+      ],
+      "exit": 0,
+      "status": "candidate ready for lab",
+      "findings": [],
+      "exportHashes": {
+        ".routeshift.json": "f360a29b7de696ce0af7e3c736a64553c5f9da4f65ea137a96c9aa1d46632839",
+        "audit.json": "3b3c9de50312aaff01b146d5da7db95d239438665d1b17ac33a924be8c7ce1f5",
+        "candidate.cfg": "c268e3792fb44b5eafbdb60fcbd269d6119c730c5fdb058afad1da9e05b1ffbe",
+        "mapping.json": "37ff38f2dfad59544239a69371d9bb8ea882095a8f193502413c8a2bbc7ab29a",
+        "report.md": "4470b088627ce8d6273b6d797dce1fe7a8fa4cde13fdc62f657d726a8308371d",
+        "share.md": "30f4216e1777df1dde39d5d0621ddf02295a3010760dd0868e4af3b0dafa0b7b"
+      },
+      "observed": {
+        "hostname": "as2dept1",
+        "ports": [
+          [
+            "loopback0",
+            [
+              "2.1.1.2/32"
+            ],
+            false
+          ],
+          [
+            "ethernet1",
+            [
+              "2.128.0.1/24"
+            ],
+            false
+          ],
+          [
+            "ethernet2",
+            [
+              "2.128.1.1/24"
+            ],
+            false
+          ]
+        ],
+        "routes": [],
+        "peers": [],
+        "networks": []
+      },
+      "deterministic": true,
+      "exampleCandidate": "hostname as2dept1\nip routing\nip access-list RESTRICT_HOST_TRAFFIC_IN\n   10 permit ip 2.128.0.0/16 any\n   20 deny ip any any\n   30 permit icmp any any\ninterface Loopback0\n   ip address 2.1.1.2/32\ninterface Ethernet1\n   no switchport\n   ip address 2.128.0.1/24\n   ip access-group RESTRICT_HOST_TRAFFIC_IN in\n   no shutdown\ninterface Ethernet2\n   no switchport\n   ip address 2.128.1.1/24\n   ip access-group RESTRICT_HOST_TRAFFIC_IN in\n   no shutdown\n",
+      "verdict": "pass"
+    },
+    {
+      "id": "H-XE",
+      "kind": "holdout",
+      "profiles": {
+        "source": [
+          "ASR-920-24SZ-IM",
+          "17.x"
+        ],
+        "target": [
+          "7020SR-24C2",
+          "4.x"
+        ]
+      },
+      "sha256": "2f6de371925cf4c272578b0a768be3e6b13e3afc22892b106297eef02ca6a4e9",
+      "source": "holdouts/iosxe-router-a.cfg",
+      "map": {
+        "GigabitEthernet0/0/1": "Ethernet1",
+        "GigabitEthernet0/0/0": "Ethernet2"
+      },
+      "expected": {
+        "ports": [
+          [
+            "Ethernet1",
+            [
+              "172.16.10.1/24"
+            ],
+            false
+          ],
+          [
+            "Ethernet2",
+            [
+              "172.17.0.1/24"
+            ],
+            false
+          ]
+        ],
+        "asn": 40000,
+        "peers": [
+          [
+            "172.16.10.2",
+            45000
+          ]
+        ],
+        "routes": []
+      },
+      "cli": [
+        "node",
+        "dist/routeshift.mjs",
+        "--source",
+        "iosxe",
+        "--target",
+        "eos",
+        "--source-model",
+        "ASR-920-24SZ-IM",
+        "--target-model",
+        "7020SR-24C2",
+        "--source-version",
+        "17.x",
+        "--target-version",
+        "4.x",
+        "--input",
+        "input.cfg",
+        "--map",
+        "ports.json",
+        "--out",
+        "exports",
+        "--confirm"
+      ],
+      "exit": 0,
+      "status": "candidate ready for lab",
+      "findings": [],
+      "exportHashes": {
+        ".routeshift.json": "c4871107972314b9c27f438c77097d4f274e8e78f22525d22824b922cfef9f68",
+        "audit.json": "d465e89637cec8f21592e7a871c0cd0a2ec2c43147ec684d30346376a3dd2294",
+        "candidate.cfg": "6b586f33b6fec3dee2c1a3a417b6b1c51e9e8d810b8bd6f549799a41f1a08ad9",
+        "mapping.json": "40f61b0fdcb7f84ccb8485c3238b81dce831427a20c72ca1718ee5e49f00c158",
+        "report.md": "86cda43fc4ad762c564bd0bb659c97dd758eecdb1951a7ff2920ea77debf017f",
+        "share.md": "1f516828fc82b3d3e87f9cd7c00d99e9ed4926ceeebd82c54d6a3ccd0ad200b9"
+      },
+      "observed": {
+        "ports": [
+          [
+            "ethernet1",
+            [
+              "172.16.10.1/24"
+            ],
+            false
+          ],
+          [
+            "ethernet2",
+            [
+              "172.17.0.1/24"
+            ],
+            false
+          ]
+        ],
+        "routes": [],
+        "peers": [
+          [
+            "172.16.10.2",
+            45000
+          ]
+        ],
+        "networks": []
+      },
+      "deterministic": true,
+      "exampleCandidate": "ip routing\ninterface Ethernet1\n   no switchport\n   ip address 172.16.10.1/24\n   no shutdown\ninterface Ethernet2\n   no switchport\n   ip address 172.17.0.1/24\n   no shutdown\nrouter bgp 40000\n   neighbor 172.16.10.2 remote-as 45000\n",
+      "verdict": "pass"
+    },
+    {
+      "id": "ui-S01",
+      "expected": "Same status and candidate bytes as CLI",
+      "sourceCase": "S01",
+      "observed": "candidate ready for lab",
+      "sha256": "9d966e5a977683ed6ff4c25cf0f042d99db7d53d2818248ad4b079a67d9ddaf1",
+      "auditDigest": "8e90709fc266f9642b1c992576b56c359e8b8c2ba90e5f64e8f9276fe81259b1",
+      "cancellationAndStaleExport": "pass",
+      "verdict": "pass"
+    },
+    {
+      "id": "ui-C01",
+      "expected": "Same status and candidate bytes as CLI",
+      "sourceCase": "C01",
+      "observed": "candidate ready for lab",
+      "sha256": "746248191e2763ccd25b3e3784417e68e7b83ff020225860197005d5012ebe37",
+      "auditDigest": "33e2704db8d46dd6ad424b124443a50991436cd8d05428d9804bf9f89a32cb7f",
+      "verdict": "pass"
+    },
+    {
+      "id": "ui-N01",
+      "expected": "Same status and candidate bytes as CLI",
+      "sourceCase": "N01",
+      "observed": "blocked",
+      "auditDigest": "c2e8f1abb2aa5024bdf64884dcab08638dfc57217dd44cc0241c62806089995c",
+      "verdict": "pass"
+    },
+    {
+      "id": "ui-L01",
+      "expected": "Same status and candidate bytes as CLI",
+      "sourceCase": "L01",
+      "observed": "candidate ready for lab",
+      "sha256": "3128967393a827b52d7df0229e4f9e5db5efd602bfa6c6f851ee8cd3cd71cf60",
+      "auditDigest": "355505f5cdd49ba008bf10e01e01787da5a0e0c19091d96680b69228e1c9989a",
+      "verdict": "pass"
+    },
+    {
+      "id": "ui-L03",
+      "expected": "Same status and candidate bytes as CLI",
+      "sourceCase": "L03",
+      "observed": "candidate ready for lab",
+      "sha256": "fcf55da006d66846bb68b616c33731781d0db6cc64cdc3ba28e8aa9278ea0252",
+      "auditDigest": "910e69b2f6c9f0ac06d1eb67f24ebe2e0a9df30e96420694fec444e4faf91af3",
+      "verdict": "pass"
+    },
+    {
+      "id": "ui-H-EOS",
+      "expected": "Same status and candidate bytes as CLI",
+      "sourceCase": "H-EOS",
+      "observed": "candidate ready for lab",
+      "sha256": "cd9f1d36949d4eb63ee1f7dffaf1695856ffcdf0350a1961f851bd1a21e2ec28",
+      "auditDigest": "25ac658411269cb691bd8160596fe55760c9da36e3f6bb5c12f1026d84de92db",
+      "verdict": "pass"
+    },
+    {
+      "id": "ui-H-IOS-ACL",
+      "expected": "Same status and candidate bytes as CLI",
+      "sourceCase": "H-IOS-ACL",
+      "observed": "candidate ready for lab",
+      "sha256": "c268e3792fb44b5eafbdb60fcbd269d6119c730c5fdb058afad1da9e05b1ffbe",
+      "auditDigest": "3b3c9de50312aaff01b146d5da7db95d239438665d1b17ac33a924be8c7ce1f5",
+      "verdict": "pass"
+    },
+    {
+      "id": "ui-H-XE",
+      "expected": "Same status and candidate bytes as CLI",
+      "sourceCase": "H-XE",
+      "observed": "candidate ready for lab",
+      "sha256": "6b586f33b6fec3dee2c1a3a417b6b1c51e9e8d810b8bd6f549799a41f1a08ad9",
+      "auditDigest": "d465e89637cec8f21592e7a871c0cd0a2ec2c43147ec684d30346376a3dd2294",
+      "verdict": "pass"
+    }
+  ],
+  "browser": {
+    "channel": "msedge",
+    "version": "159.0.4402.78",
+    "requested": [],
+    "errors": [],
+    "offline": true,
+    "casesRequested": 8
+  },
+  "summary": {
+    "pass": 16,
+    "fail": 0,
+    "blocked": 0
+  }
+}

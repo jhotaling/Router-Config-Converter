@@ -1,0 +1,23 @@
+node_modules/
+scratch/
+*.local
+.env
+.env.*
+/qa/conversion/.work-*/
+
+# Keep the published app and packages. Ignore other local build outputs.
+/dist/*
+!/dist/RouteShift.html
+!/dist/routeshift.mjs
+!/dist/manifest.json
+/release/*
+!/release/RouteShift-0.1.0-31fedf9e3a9c-app.zip
+!/release/RouteShift-0.1.0-31fedf9e3a9c-developer.zip
+!/release/RouteShift-0.1.0-31fedf9e3a9c-checksums.json
+
+# Only the reviewed, public-fixture QA runs belong to this release.
+/qa/behavior/evidence/*
+!/qa/behavior/evidence/31fedf9e3a9c/
+/qa/conversion/evidence/*
+!/qa/conversion/evidence/31fedf9e3a9c-20261229T220941364Z.json
+!/qa/conversion/evidence/31fedf9e3a9c-20261229T221001974Z.json

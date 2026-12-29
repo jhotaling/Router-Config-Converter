@@ -1,0 +1,13 @@
+{
+  "source": "eos",
+  "target": "nxos",
+  "sourceModel": "7020SR-24C2",
+  "sourceVersion": "4.x",
+  "targetModel": "N9K-C93180YC-EX",
+  "targetVersion": "10.x",
+  "confirmed": true,
+  "mapping": {
+    "Ethernet1": "Ethernet1/1",
+    "Ethernet2": "Ethernet1/2"
+  }
+}

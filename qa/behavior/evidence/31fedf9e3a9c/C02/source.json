@@ -1,0 +1,22 @@
+{
+  "facts": {
+    "wire": [
+      "310"
+    ],
+    "gateways": [
+      "198.51.100.1"
+    ],
+    "domains": [
+      "77"
+    ],
+    "nonmatching": [
+      "",
+      "17",
+      "77",
+      "311"
+    ],
+    "down": false,
+    "required": "block if unverified"
+  },
+  "unmodeledLines": []
+}

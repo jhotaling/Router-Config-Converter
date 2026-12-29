@@ -1,0 +1,372 @@
+import { getPort, maskToLength, wildcardToLength } from '../../common.ts'
+import type { AclRule, Bgp, Model, Ospf, ParseContext, Peer, Policy, Port, Ref, Service } from '../../types.ts'
+
+type Action = 'permit' | 'deny'
+type Mode = 'interface' | 'acl' | 'policy' | 'bgp' | 'ospf' | 'vrf' | 'global'
+const address4 = /^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$/
+const validV4 = (s: string) => address4.test(s) && s.split('.').every(n => +n <= 255 && String(+n) === n)
+const bits = (s:string) => s.split('.').reduce((n,b) => (n << 8) | +b, 0)
+const networkKey = (ip:number,length:number) => length===0 ? 0 : ip >>> (32-length)
+const names: Record<string, string> = {
+  gi:'GigabitEthernet', gigabitethernet:'GigabitEthernet', te:'TenGigabitEthernet',
+  tengigabitethernet:'TenGigabitEthernet', fa:'FastEthernet', fastethernet:'FastEthernet',
+  ethernet:'Ethernet', et:'Ethernet', loopback:'Loopback', lo:'Loopback', bdi:'BDI',
+  'port-channel':'Port-Channel', po:'Port-Channel', vlan:'Vlan', management:'Management',
+  twentyfivegige:'TwentyFiveGigE', fortygigabitethernet:'FortyGigabitEthernet',
+  hundredgige:'HundredGigE'
+}
+function portName(name: string) {
+  const m = name.match(/^([a-z-]+)\s*(\d+(?:\/\d+)*(?:\.\d+)?)$/i)
+  const base = m && Object.hasOwn(names,m[1].toLowerCase()) && names[m[1].toLowerCase()]
+  return base && m ? base + m[2] : undefined
+}
+function kind(name:string): Port['kind'] {
+  if (name.startsWith('Loopback')) return 'loopback'
+  if (name.startsWith('BDI')) return 'bdi'
+  if (name.startsWith('Vlan')) return 'svi'
+  if (name.startsWith('Management') || name==='GigabitEthernet0') return 'management'
+  if (name.includes('.')) return 'subinterface'
+  return name.startsWith('Port-Channel') ? 'bundle' : 'physical'
+}
+const services = new Map(Object.entries({
+  ssh:'22', www:'80', https:'443', telnet:'23', domain:'53', smtp:'25', ntp:'123',
+  bgp:'179', ftp:'21', snmp:'161', syslog:'514', pop3:'110', bootps:'67', bootpc:'68'
+}))
+
+// Reject rather than widen non-contiguous wildcard masks or unsupported qualifiers.
+function aclRule(body:string, name:string, header:number, n:number, next:number):AclRule | undefined {
+  const tokens = body.toLowerCase().split(/\s+/)
+  let cursor=0
+  const seq = /^\d+$/.test(tokens[0]) ? Number(tokens[cursor++]) : next
+  const action=tokens[cursor++], protocol=tokens[cursor++]
+  if (!['permit','deny'].includes(action) || !['ip','tcp','udp','icmp','gre','ospf'].includes(protocol)) return
+  const endpoint = () => {
+    let t = tokens[cursor++]
+    if (t==='any') return t
+    if (t==='host') {
+      t=tokens[cursor++]
+      return validV4(t) ? t+'/32' : undefined
+    }
+    if (!validV4(t)) return
+    const w=tokens[cursor++]
+    if (!validV4(w)) return
+    const len=wildcardToLength(w)
+    if (len<0) return
+    const wildcard=w.split('.')
+    const network=t.split('.').map((b,i)=> Number(b) & ~Number(wildcard[i])).join('.')
+    return network+'/'+len
+  }
+  const src=endpoint(), dst=endpoint()
+  if (!src || !dst) return
+  let port:string|undefined
+  if (tokens[cursor]==='eq' && ['tcp','udp'].includes(protocol)) {
+    const val=tokens[++cursor]
+    port=services.get(val) ?? val
+    if (!/^\d+$/.test(port) || Number(port)>65535) return
+    cursor++
+  }
+  if (cursor!==tokens.length) return
+  return {name,seq,action:action as Action,protocol,src,dst,port,lines:header===n ? [n] : [header,n]}
+}
+
+function attachOspf(ctx:ParseContext, ospf:Ospf, passiveAll:boolean, passive:Map<string,{enabled:boolean;n:number}>) {
+  // Group by prefix length to avoid a ports x statements scan on large exports.
+  const selectors=new Map<number,Map<number,string>>()
+  for (const net of ospf.networks) {
+    const [base,len]=net.prefix.split('/')
+    const bucket=selectors.get(+len) ?? new Map<number,string>()
+    bucket.set(networkKey(bits(base),+len),net.area)
+    selectors.set(+len,bucket)
+  }
+  const participating=new Set<string>()
+  for (const p of ctx.model.ports) {
+    const ip=p.addresses.find(a=>!a.includes(':'))?.split('/')[0]
+    if (ip && !p.vrf && !p.ospfArea) {
+      const address=bits(ip)
+      const matches=new Set<string>()
+      for (const [len,bucket] of selectors) {
+        const match=bucket.get(networkKey(address,len))
+        if(match!==undefined) matches.add(match)
+      }
+      if (matches.size>1)
+        ctx.issue(ospf.lines[0],'IOS_OSPF_MATCH','Overlapping OSPF network statements select different areas. Resolve the interface area explicitly.')
+      if(matches.size) p.ospfArea=matches.values().next().value
+    }
+    if (p.ospfArea) {
+      participating.add(p.name)
+      p.passive=passive.get(p.name)?.enabled ?? passiveAll
+      if (p.vrf) ctx.issue(p.lines[0],'IOS_OSPF_VRF','This OSPF interface requires a separate routing context.')
+    }
+  }
+  for(const [name,row] of passive) {
+    if (!participating.has(name))
+      ctx.issue(row.n,'IOS_OSPF_PORT','The OSPF passive setting has no matching active OSPF interface.')
+  }
+}
+
+type PeerDraft = Partial<Peer> & Ref & { active?:boolean }
+function resolvePeers(ctx:ParseContext,bgp:Bgp,drafts:Map<string,PeerDraft>,groups:Set<string>,defaultActive:boolean) {
+  for (const [ip,d] of drafts) {
+    if(groups.has(ip)) continue
+    const g=d.group && groups.has(d.group) ? drafts.get(d.group) : undefined
+    const merged={ ...g,...d }
+    if (!validV4(ip) || !merged.remoteAs || (d.group && !g)) {
+      ctx.issue(d.lines[0],'IOS_BGP_PEER','BGP requires an IPv4 peer, resolved peer group and remote AS.')
+      continue
+    }
+    if (!(merged.active ?? defaultActive))
+      ctx.issue(d.lines[0],'IOS_BGP_INACTIVE','An inactive IPv4 address family cannot be converted to an enabled peer.')
+    const {active,...fields}=merged
+    bgp.peers.push({...fields,ip,remoteAs:merged.remoteAs,lines:[...(g?.lines??[]),...d.lines]})
+  }
+}
+
+export function parse(ctx: ParseContext): void {
+  const model=ctx.model
+  let mode:Mode='global'
+  let port:Port|undefined, service:Service|undefined, policy:Policy|undefined, vrf:Model['vrfs'][number]|undefined
+  let acl='', aclHeader=0, serviceIndent=0, baseIndent=0, defaultActive=true, passiveAll=false
+  const drafts=new Map<string,PeerDraft>(), groups=new Set<string>()
+  const passive=new Map<string,{enabled:boolean;n:number}>()
+  const nextSeq=new Map<string,number>()
+  const seenSeq=new Set<string>()
+  const binding=new Map<string,string>()
+  let family=0, ended=false
+  function requireClosedFamily() {
+    if (family) ctx.issue(family,'IOS_TRUNCATED_AF','Unclosed address-family. Supply the complete configuration including policy bindings and exit-address-family.')
+    family=0
+  }
+  model.ipRouting=true
+  function addRule(r:AclRule) {
+    const key=r.name+'/'+r.seq
+    if (seenSeq.has(key)) ctx.issue(r.lines.at(-1)!,'IOS_ACL_SEQUENCE','ACL sequence collision. Resolve rule order before migration.')
+    seenSeq.add(key)
+    nextSeq.set(r.name,Math.max(nextSeq.get(r.name)??10,r.seq+10))
+    model.acls.push(r)
+  }
+  for (const {n,text:t,indent,skip} of ctx.lines) {
+    if (skip || !t || /^[!#]/.test(t)) continue
+    let m:RegExpMatchArray|null
+    const mark=(key:string,why?:string)=>ctx.mark(n,key,why)
+    const tracked=(obj:Ref,key:string)=>{ if(obj.lines.at(-1)!==n) obj.lines.push(n); mark(key) }
+    const block=(code:string,reason:string)=>ctx.issue(n,'IOS_'+code,reason)
+    if (ended) {block('TRAILING','Additional commands after end may belong to a different configuration. Select one export.');continue}
+    if (/^end$/i.test(t)) {requireClosedFamily();ctx.omit(n,'End of Cisco configuration'); mode='global'; ended=true; continue}
+    if (/^exit$/i.test(t)) {
+      if (service) service=undefined
+      else if (family) family=0
+      else mode='global'
+      ctx.omit(n,'Configuration mode boundary')
+      continue
+    }
+    // Some command references and terminal copies omit indentation. Keep
+    // clearly scoped commands inside their enclosing mode in those copies.
+    const globalCommand=/^(?:hostname|version|interface|vrf definition|ip (?:route|vrf|access-list|prefix-list)|ipv6 route|(?:no )?(?:ipv6 unicast-routing|ip routing)|access-list|route-map|router|mpls|l2vpn|pseudowire|class-map|policy-map|ptp|network-clock)\b/i
+    if (indent<=baseIndent && globalCommand.test(t)) { requireClosedFamily();mode='global'; service=undefined }
+    if (mode==='global') {
+      baseIndent=indent
+      if (/^version\s+\d[\w.()-]*$/i.test(t)) ctx.omit(n,'Source release marker. Confirm the exact platform and version in the profile.')
+      else if ((m=t.match(/^hostname\s+([\w.-]+)$/i))) {
+        model.hostname=m[1]; model.hostnameLines.push(n); mark('hostname')
+      } else if (/^(no\s+)?ip routing$/i.test(t)) {
+        model.ipRouting=!/^no/i.test(t); mark('IPv4 forwarding')
+      } else if (/^(no\s+)?ipv6 unicast-routing$/i.test(t)) {
+        model.ipv6Routing=!/^no/i.test(t); mark('IPv6 forwarding')
+      } else if ((m=t.match(/^interface\s+(.+)$/i))) {
+        const name=portName(m[1])
+        if (!name) {block('PORT_NAME','Unsupported Cisco interface type or range. Expand and map individual interfaces.');continue}
+        mode='interface'
+        port=getPort(model,name,n,kind(name))
+        port.mode='routed'
+        mark(name)
+      } else if ((m=t.match(/^(?:vrf definition|ip vrf)\s+([\w.:-]+)$/i))) {
+        mode='vrf'
+        vrf=model.vrfs.find(v=>v.name===m![1]) ?? {name:m[1],lines:[]}
+        if (!model.vrfs.includes(vrf)) model.vrfs.push(vrf)
+        tracked(vrf,'VRF '+vrf.name)
+      } else if ((m=t.match(/^ip route\s+(?:vrf\s+([\w.:-]+)\s+)?([0-9.]+)\s+([0-9.]+)\s+([0-9.]+)(?:\s+(\d+))?$/i))) {
+        const len=maskToLength(m[3])
+        if (len<0 || !validV4(m[2]) || !validV4(m[4])) {block('STATIC_ROUTE','Invalid IPv4 route, noncontiguous mask or invalid next hop.');continue}
+        const prefix=m[2]+'/'+len
+        model.routes.push({prefix,nextHop:m[4],vrf:m[1],distance:m[5]?Number(m[5]):undefined,lines:[n]})
+        mark('route '+prefix)
+      } else if ((m=t.match(/^ipv6 route\s+(?:vrf\s+([\w.:-]+)\s+)?([0-9a-f:]+\/\d+)\s+([0-9a-f:]+)(?:\s+(\d+))?$/i))) {
+        model.routes.push({prefix:m[2],nextHop:m[3],vrf:m[1],distance:m[4]?Number(m[4]):undefined,lines:[n]})
+        mark('route '+m[2])
+      } else if ((m=t.match(/^ip access-list extended\s+([\w.:-]+)$/i))) {
+        mode='acl'; acl=m[1]; aclHeader=n; mark('ACL '+acl)
+      } else if ((m=t.match(/^access-list\s+(\d+)\s+(.+)$/i))) {
+        const rule=aclRule(m[2],m[1],n,n,nextSeq.get(m[1])??10)
+        if (rule) {addRule(rule);mark('ACL '+rule.name)}
+        else block('ACL','Unsupported numbered ACL expression. Preserve its original filtering behavior in a reviewed policy.')
+      } else if ((m=t.match(/^ip prefix-list\s+([\w.:-]+)\s+(?:seq\s+(\d+)\s+)?(permit|deny)\s+([0-9.]+\/\d+)(?:\s+ge\s+(\d+))?(?:\s+le\s+(\d+))?$/i))) {
+        const name=m[1], key='prefix '+name
+        const seq=m[2]?Number(m[2]):nextSeq.get(key)??5
+        nextSeq.set(key,Math.max(nextSeq.get(key)??5,seq+5))
+        model.prefixes.push({name,seq,action:m[3].toLowerCase() as Action,prefix:m[4],ge:m[5]?+m[5]:undefined,le:m[6]?+m[6]:undefined,lines:[n]})
+        mark(key)
+      } else if ((m=t.match(/^route-map\s+([\w.:-]+)\s+(permit|deny)(?:\s+(\d+))?$/i))) {
+        mode='policy'
+        policy={name:m[1],seq:Number(m[3]??10),action:m[2].toLowerCase() as Action,lines:[n]}
+        model.policies.push(policy)
+        mark('policy '+policy.name)
+      } else if ((m=t.match(/^router ospf\s+(\d+)$/i))) {
+        if (model.ospf && model.ospf.process!==m[1]) {block('OSPF_PROCESSES','Multiple OSPF processes require separate topology review.');continue}
+        model.ospf??={process:m[1],lines:[],networks:[]}
+        mode='ospf'; tracked(model.ospf,'OSPF')
+      } else if ((m=t.match(/^router bgp\s+(\d+)$/i))) {
+        if (model.bgp && model.bgp.asn!==m[1]) {block('BGP_PROCESSES','Conflicting local BGP AS numbers.');continue}
+        model.bgp??={asn:m[1],peers:[],networks:[],lines:[]}
+        mode='bgp'; tracked(model.bgp,'BGP')
+      } else if (/^(?:mpls|l2vpn|pseudowire|xconnect|class-map|policy-map|ip nat|ip multicast-routing|ptp|network-clock)\b/i.test(t))
+        block('PLATFORM','Platform-specific transport, translation, timing or policy requires manual design.')
+      continue
+    }
+    if (mode==='vrf' && vrf) {
+      if (/^address-family ipv[46](?: unicast)?$/i.test(t)) {
+        requireClosedFamily(); family=n; tracked(vrf,'VRF '+vrf.name)
+      } else if (/^exit-address-family$/i.test(t) && family) {
+        family=0; tracked(vrf,'VRF '+vrf.name)
+      }
+      else if (/^(?:rd|route-target)\s+/i.test(t)) block('VPN','VPN route distinguishers and import/export targets require a separate isolation design.')
+      continue
+    }
+    if (mode==='acl') {
+      if (/^(?:\d+\s+)?remark\b/i.test(t)) {ctx.omit(n,'Non-executable ACL remark');continue}
+      const rule=aclRule(t,acl,aclHeader,n,nextSeq.get(acl)??10)
+      if (rule) {addRule(rule);mark('ACL '+acl)}
+      else block('ACL_RULE','Unsupported access-list syntax or wildcard. Do not detach or widen the filter.')
+      continue
+    }
+    if (mode==='policy' && policy) {
+      if ((m=t.match(/^match ip address prefix-list\s+([\w.:-]+)$/i))) {
+        if(policy.prefixList && policy.prefixList!==m[1]) {block('MULTI_MATCH','Multiple prefix-list conditions need explicit policy review.');continue}
+        policy.prefixList=m[1]
+      } else if ((m=t.match(/^set local-preference\s+(\d+)$/i))) policy.localPref=Number(m[1])
+      else if ((m=t.match(/^set metric\s+(\d+)$/i))) policy.metric=Number(m[1])
+      else {block('POLICY','Unsupported route-map condition or action. Suppressing this action could change route selection.');continue}
+      tracked(policy,'policy '+policy.name)
+      continue
+    }
+    if (mode==='interface' && port) {
+      const p:Port=port
+      if(indent<=serviceIndent && !/^(encapsulation|rewrite|bridge-domain)\b/i.test(t)) service=undefined
+      if ((m=t.match(/^service instance\s+(\d+)\s+ethernet$/i))) {
+        serviceIndent=indent
+        service={id:+m[1],lines:[n]}
+        p.services.push(service)
+        if (ctx.os==='ios') block('EVC_PROFILE','Select a verified IOS XE carrier Ethernet profile for service instances.')
+      } else if(service) {
+        const s:Service=service
+        if ((m=t.match(/^encapsulation dot1q\s+(\d+)(?:\s+second-dot1q\s+(\d+))?$/i))) {
+          s.outer=+m[1];s.inner=m[2]?+m[2]:undefined
+        } else if ((m=t.match(/^rewrite ingress tag pop\s+([12])(?:\s+(symmetric))?$/i))) {
+          s.pop=+m[1];s.symmetric=!!m[2]
+        } else if ((m=t.match(/^bridge-domain\s+(\d+)$/i))) s.bridge=+m[1]
+        else {block('EVC','Unsupported service classifier, rewrite or bridge attachment. Keep the service isolated.');continue}
+        s.lines.push(n)
+      } else if ((m=t.match(/^description\s+(.+)$/i))) p.description=m[1]
+      else if (/^no description$/i.test(t)) delete p.description
+      else if (/^(no )?shut(?:down)?$/i.test(t)) p.shutdown=!/^no/i.test(t)
+      else if (/^no ip address$/i.test(t)) p.addresses=p.addresses.filter(a=>a.includes(':'))
+      else if (/^no ipv6 address$/i.test(t)) p.addresses=p.addresses.filter(a=>!a.includes(':'))
+      else if ((m=t.match(/^ip address\s+([0-9.]+)\s+([0-9.]+)(?:\s+(secondary))?$/i))) {
+        const len=maskToLength(m[2])
+        if (len<0 || !validV4(m[1])) {block('MASK','Invalid IPv4 address or noncontiguous subnet mask.');continue}
+        const value=m[1]+'/'+len
+        const primary=p.addresses.findIndex(a=>!a.includes(':'))
+        if (m[3] && primary===-1) {block('SECONDARY','A secondary address needs an IPv4 primary.');continue}
+        if (!m[3] && primary!==-1) {
+          p.addresses[primary]=value
+          ctx.issue(n,'IOS_OVERRIDE','Repeated IPv4 primary address. The final setting is effective.','warning')
+        } else p.addresses.push(value)
+      } else if ((m=t.match(/^ipv6 address\s+([0-9a-f:]+\/\d+)$/i))) p.addresses.push(m[1])
+      else if ((m=t.match(/^(?:ip )?vrf forwarding\s+([\w.:-]+)$/i))) {
+        if (p.addresses.length && p.vrf!==m[1]) {block('VRF_ORDER','Changing the forwarding VRF after addressing may remove interface IPs. Confirm the running state.');continue}
+        p.vrf=m[1]
+      } else if ((m=t.match(/^ip access-group\s+([\w.:-]+)\s+(in|out)$/i))) {
+        if (m[2].toLowerCase()==='in') p.aclIn=m[1]
+        else p.aclOut=m[1]
+      } else if ((m=t.match(/^ip ospf\s+(\d+)\s+area\s+([0-9.]+)$/i))) {
+        p.ospfArea=m[2];binding.set(p.name,m[1])
+      } else if ((m=t.match(/^mtu\s+(\d+)$/i))) p.mtu=+m[1]
+      else if ((m=t.match(/^speed\s+(auto|\d+)$/i))) p.speed=m[1]
+      else if ((m=t.match(/^media-type\s+(gbic|sfp|rj45|auto-select)$/i))) p.media=m[1]
+      else if (/^(duplex auto|negotiation auto)$/i.test(t)) {ctx.omit(n,'Link negotiation defaults require a compatible physical handoff.');continue}
+      else if (/^duplex\b/i.test(t)) {block('DUPLEX','Explicit link duplex requires matching media and peer settings.');continue}
+      else if (/^no switchport$/i.test(t)) p.mode='routed'
+      else if (/^(?:switchport|channel-group|service-policy|xconnect|mpls|ip nat|standby|vrrp|bfd)\b/i.test(t)) {block('ATTACHMENT','Unsupported port service or protocol attachment. Do not enable the interface without a reviewed replacement.');continue}
+      else continue
+      tracked(p,service?p.name+' service '+service.id:p.name)
+      continue
+    }
+    if (mode==='ospf' && model.ospf) {
+      const o=model.ospf
+      if ((m=t.match(/^router-id\s+([0-9.]+)$/i))) o.routerId=m[1]
+      else if ((m=t.match(/^network\s+([0-9.]+)\s+([0-9.]+)\s+area\s+([0-9.]+)$/i))) {
+        const len=wildcardToLength(m[2])
+        if (len<0 || !validV4(m[1])) {block('OSPF_WILDCARD','Invalid or non-contiguous OSPF wildcard.');continue}
+        o.networks.push({prefix:m[1]+'/'+len,area:m[3]})
+      } else if ((m=t.match(/^(no )?passive-interface\s+(.+)$/i))) {
+        const name=portName(m[2])
+        if (/^default$/i.test(m[2])) {passiveAll=!m[1];passive.clear()}
+        else if (name) passive.set(name,{enabled:!m[1],n})
+        else {block('OSPF_INTERFACE','Invalid passive-interface reference.');continue}
+      } else if (/^redistribute connected subnets$/i.test(t)) o.redistributeConnected=true
+      else continue
+      tracked(o,'OSPF')
+      continue
+    }
+    if (mode==='bgp' && model.bgp) {
+      const b=model.bgp
+      if ((m=t.match(/^bgp router-id\s+([0-9.]+)$/i))) b.routerId=m[1]
+      else if (/^bgp log-neighbor-changes$/i.test(t)) {ctx.omit(n,'Source logging setting. Review target logging separately.');continue}
+      else if (/^no (?:auto-summary|synchronization)$/i.test(t)) {
+        ctx.omit(n,'Legacy BGP compatibility setting. Keep explicit prefixes without automatic aggregation or IGP synchronization.')
+        continue
+      }
+      else if (/^address-family ipv4(?: unicast)?$/i.test(t)) {requireClosedFamily();family=n}
+      else if (/^exit-address-family$/i.test(t) && family) family=0
+      else if (/^address-family\b/i.test(t)) {block('BGP_AF','Only global IPv4 unicast BGP is represented.');mode='global';continue}
+      else if (/^(?:no )?bgp default ipv4-unicast$/i.test(t)) defaultActive=!/^no/i.test(t)
+      else if ((m=t.match(/^network\s+([0-9.]+)\s+mask\s+([0-9.]+)$/i))) {
+        const len=maskToLength(m[2])
+        if (len<0 || !validV4(m[1])) {block('BGP_MASK','Invalid BGP network mask.');continue}
+        b.networks.push(m[1]+'/'+len)
+      } else if ((m=t.match(/^maximum-paths\s+(\d+)$/i))) b.maximumPaths=+m[1]
+      else if (/^bgp dampening\b/i.test(t)) {block('BGP_DAMPENING','BGP flap dampening parameters and defaults require manual validation.');continue}
+      else if (/^(?:bgp additional-paths|neighbor \S+ advertise additional-paths)\b/i.test(t)) {block('BGP_ADDPATH','Additional-paths send, receive and selection capabilities require explicit target support.');continue}
+      else if (/^aggregate-address\b/i.test(t)) {block('BGP_AGGREGATION','Aggregate route generation and more-specific suppression require a reviewed target policy.');continue}
+      else if ((m=t.match(/^(no )?neighbor\s+([\w.:-]+)\s+(.+)$/i))) {
+        const [,neg,ip,cmd]=m
+        const d:PeerDraft=drafts.get(ip)??{lines:[]}
+        if (neg && !/^(activate|shutdown)$/i.test(cmd)) {block('BGP_NEGATION','Unsupported neighbor negation. Supply effective BGP settings.');continue}
+        if (/^peer-group$/i.test(cmd)) groups.add(ip)
+        else if ((m=cmd.match(/^peer-group\s+([\w.:-]+)$/i))) d.group=m[1]
+        else if ((m=cmd.match(/^remote-as\s+(\d+)$/i))) d.remoteAs=m[1]
+        else if ((m=cmd.match(/^route-map\s+([\w.:-]+)\s+(in|out)$/i))) d[m[2].toLowerCase()==='in'?'in':'out']=m[1]
+        else if ((m=cmd.match(/^update-source\s+(.+)$/i))) {
+          d.updateSource=portName(m[1])
+          if (!d.updateSource) {block('BGP_SOURCE','BGP update source is not a supported interface name.');continue}
+        } else if ((m=cmd.match(/^send-community(?:\s+(extended|both|standard))?$/i))) d.community=(m[1]?.toLowerCase()??'standard') as Peer['community']
+        else if (/^activate$/i.test(cmd)) d.active=!neg
+        else if (/^shutdown$/i.test(cmd)) d.shutdown=!neg
+        else {block('BGP_NEIGHBOR','Unsupported BGP neighbor behavior. Check activation, security, BFD and policy before translating.');continue}
+        drafts.set(ip,d)
+        d.lines.push(n)
+      } else continue
+      tracked(b,'BGP'+(family?' IPv4':''))
+    }
+  }
+  requireClosedFamily()
+  if (model.bgp) resolvePeers(ctx,model.bgp,drafts,groups,defaultActive)
+  for (const p of model.ports) {
+    const process=binding.get(p.name)
+    if (process && model.ospf?.process!==process)
+      ctx.issue(p.lines[0],'IOS_OSPF_BINDING','An interface references an absent or conflicting OSPF process.')
+  }
+  if(model.ospf) attachOspf(ctx,model.ospf,passiveAll,passive)
+  model.acls.sort((a,b)=>a.name===b.name?a.seq-b.seq:a.name<b.name?-1:1)
+  model.prefixes.sort((a,b)=>a.name===b.name?a.seq-b.seq:a.name<b.name?-1:1)
+  model.policies.sort((a,b)=>a.name===b.name?a.seq-b.seq:a.name<b.name?-1:1)
+}

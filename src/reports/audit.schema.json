@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RouteShift offline conversion audit v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion","version","status","candidateAvailable","options","detection","counts","inventory","mappings","findings","statements","output","evidence"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "version": {"type":"string"},
+    "status": {"enum":["blocked","needs review","candidate ready for lab"]},
+    "candidateAvailable": {"type":"boolean"},
+    "options": {
+      "type":"object",
+      "additionalProperties": false,
+      "required":["source","target","confirmed","fragment"],
+      "properties":{
+        "source":{"anyOf":[{"$ref":"#/$defs/os"},{"const":"auto"}]},
+        "target":{"$ref":"#/$defs/os"},
+        "sourceModel":{"type":"string"},
+        "targetModel":{"type":"string"},
+        "sourceVersion":{"type":"string"},
+        "targetVersion":{"type":"string"},
+        "confirmed":{"type":"boolean"},
+        "fragment":{"type":"boolean"}
+      }
+    },
+    "detection":{
+      "type":"object",
+      "additionalProperties": false,
+      "required":["os","ambiguous","reasons"],
+      "properties":{
+        "os":{"anyOf":[{"$ref":"#/$defs/os"},{"const":"unknown"}]},
+        "ambiguous":{"type":"boolean"},
+        "reasons":{"type":"array","items":{"type":"string"}}
+      }
+    },
+    "counts":{
+      "type":"object",
+      "additionalProperties":false,
+      "required":["severity","disposition"],
+      "properties":{
+        "severity":{"$ref":"#/$defs/totals","required":["error","warning","info"]},
+        "disposition":{"$ref":"#/$defs/totals","required":["preserved","transformed","needs input","unsupported","intentionally omitted","unparsed"]}
+      }
+    },
+    "inventory":{
+      "type":"object",
+      "additionalProperties":false,
+      "required":["before","after"],
+      "properties":{"before":{"$ref":"#/$defs/inventory"},"after":{"$ref":"#/$defs/inventory"}}
+    },
+    "mappings":{
+      "type":"array",
+      "items":{
+        "type":"object",
+        "additionalProperties":false,
+        "required":["source","target","reason"],
+        "properties":{"source":{"type":"string"},"target":{"type":"string"},"reason":{"type":"string"}}
+      }
+    },
+    "findings":{
+      "type":"array",
+      "items":{
+        "type":"object",
+        "additionalProperties":false,
+        "required":["severity","code","message","lines"],
+        "properties":{
+          "severity":{"enum":["error","warning","info"]},
+          "code":{"type":"string"},
+          "message":{"type":"string"},
+          "lines":{"$ref":"#/$defs/lines"},
+          "object":{"type":"string"}
+        }
+      }
+    },
+    "statements":{
+      "type":"array",
+      "items":{
+        "type":"object",
+        "additionalProperties":false,
+        "required":["line","status","reason","targets"],
+        "properties":{
+          "line":{"$ref":"#/$defs/line"},
+          "status":{"enum":["preserved","transformed","needs input","unsupported","intentionally omitted","unparsed"]},
+          "reason":{"type":"string"},
+          "object":{"type":"string"},
+          "targets":{"$ref":"#/$defs/lines"}
+        }
+      }
+    },
+    "output":{
+      "type":"array",
+      "items":{
+        "type":"object",
+        "additionalProperties":false,
+        "required":["line","lines","reason"],
+        "properties":{
+          "line":{"$ref":"#/$defs/line"},
+          "lines":{"$ref":"#/$defs/lines"},
+          "reason":{"type":"string"}
+        }
+      }
+    },
+    "evidence":{
+      "type":"object",
+      "additionalProperties":false,
+      "required":["source","nativeSyntax","forwarding","virtualLab","physicalDevice"],
+      "properties":{
+        "source":{"const":"offline translation"},
+        "nativeSyntax":{"const":"unverified"},
+        "forwarding":{"const":"unverified"},
+        "virtualLab":{"const":"unrun"},
+        "physicalDevice":{"const":"unrun"}
+      }
+    }
+  },
+  "if":{"properties":{"candidateAvailable":{"const":true}}},
+  "then":{"properties":{"status":{"const":"candidate ready for lab"},"options":{"properties":{"confirmed":{"const":true},"fragment":{"const":false}}}}},
+  "$defs":{
+    "os":{"enum":["iosxe","ios","eos","nxos","junos","frr"]},
+    "line":{"type":"integer","minimum":1},
+    "lines":{"type":"array","items":{"$ref":"#/$defs/line"}},
+    "totals":{"type":"object","additionalProperties":{"type":"integer","minimum":0}},
+    "inventory":{"$ref":"#/$defs/totals","required":["interfaces","addressed","vlans","services","vrfs","staticRoutes","bgpPeers","ospfProcesses","prefixRules","policyTerms","aclRules"]}
+  }
+}

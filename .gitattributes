@@ -1,0 +1,4 @@
+# Keep configuration fixtures and packaged file digests stable on Windows.
+* text=auto eol=lf
+*.zip binary
+*.png binary

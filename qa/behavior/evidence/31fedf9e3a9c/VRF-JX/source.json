@@ -1,0 +1,18 @@
+{
+  "facts": {
+    "next": [
+      "192.0.2.2",
+      "192.0.2.3"
+    ],
+    "blueOnly": [
+      true,
+      false
+    ],
+    "afterBlueDown": [
+      false,
+      true
+    ],
+    "global": false
+  },
+  "unmodeledLines": []
+}

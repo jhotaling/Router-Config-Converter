@@ -1,0 +1,16 @@
+{
+  "facts": {
+    "local": 40000,
+    "peer": [
+      "172.16.10.2",
+      45000
+    ],
+    "localLinks": [
+      "172.16.10.1/24",
+      "172.17.0.1/24"
+    ],
+    "afterLoss": 0,
+    "advertised": []
+  },
+  "unmodeledLines": []
+}

@@ -1,0 +1,621 @@
+{
+  "schemaVersion": 1,
+  "version": "0.1.0",
+  "status": "candidate ready for lab",
+  "candidateAvailable": true,
+  "options": {
+    "source": "eos",
+    "target": "frr",
+    "sourceModel": "7020SR-24C2",
+    "targetModel": "Linux",
+    "sourceVersion": "4.x",
+    "targetVersion": "10.x",
+    "confirmed": true,
+    "fragment": false
+  },
+  "detection": {
+    "os": "eos",
+    "reasons": [
+      "Explicit IP routing",
+      "Single-number Ethernet or management port",
+      "IPv4 address in prefix form"
+    ],
+    "ambiguous": false
+  },
+  "counts": {
+    "severity": {
+      "error": 0,
+      "warning": 0,
+      "info": 1
+    },
+    "disposition": {
+      "preserved": 17,
+      "transformed": 6,
+      "needs input": 0,
+      "unsupported": 0,
+      "intentionally omitted": 5,
+      "unparsed": 0
+    }
+  },
+  "inventory": {
+    "before": {
+      "interfaces": 2,
+      "addressed": 2,
+      "vlans": 0,
+      "services": 0,
+      "vrfs": 0,
+      "staticRoutes": 0,
+      "bgpPeers": 1,
+      "ospfProcesses": 0,
+      "prefixRules": 3,
+      "policyTerms": 2,
+      "aclRules": 0
+    },
+    "after": {
+      "interfaces": 2,
+      "addressed": 2,
+      "vlans": 0,
+      "services": 0,
+      "vrfs": 0,
+      "staticRoutes": 0,
+      "bgpPeers": 1,
+      "ospfProcesses": 0,
+      "prefixRules": 3,
+      "policyTerms": 2,
+      "aclRules": 0
+    }
+  },
+  "mappings": [
+    {
+      "source": "Ethernet1",
+      "target": "eth1",
+      "reason": "Explicit port selection. Confirm optics, cabling, speed and license in the lab."
+    },
+    {
+      "source": "Ethernet2",
+      "target": "eth2",
+      "reason": "Explicit port selection. Confirm optics, cabling, speed and license in the lab."
+    }
+  ],
+  "findings": [
+    {
+      "severity": "info",
+      "code": "FRR_HOST_PREREQUISITES",
+      "message": "Linux must provide the intended links, VRF devices, table IDs, link membership, loopback devices, MTUs and administrative states. Verify IPv4 and IPv6 kernel forwarding, host firewall rules and reverse paths separately. Confirm FRR 10.x integrated configuration and daemons zebra, bgpd.",
+      "lines": []
+    }
+  ],
+  "statements": [
+    {
+      "line": 1,
+      "status": "preserved",
+      "reason": "Translate the effective setting for Hostname.",
+      "object": "Hostname",
+      "targets": [
+        2
+      ]
+    },
+    {
+      "line": 2,
+      "status": "transformed",
+      "reason": "Translate the effective setting for IPv4 forwarding. No separate target command. Check the effective value and platform default.",
+      "object": "IPv4 forwarding",
+      "targets": []
+    },
+    {
+      "line": 3,
+      "status": "transformed",
+      "reason": "Map Ethernet1 to eth1 and carry over its settings.",
+      "object": "Ethernet1",
+      "targets": [
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "line": 4,
+      "status": "transformed",
+      "reason": "Translate the effective setting for Ethernet1.",
+      "object": "Ethernet1",
+      "targets": [
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "line": 5,
+      "status": "preserved",
+      "reason": "Keep the host address and network prefix in the target notation.",
+      "object": "Ethernet1",
+      "targets": [
+        4
+      ]
+    },
+    {
+      "line": 6,
+      "status": "preserved",
+      "reason": "Translate the effective setting for Ethernet1.",
+      "object": "Ethernet1",
+      "targets": [
+        5
+      ]
+    },
+    {
+      "line": 7,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 8,
+      "status": "transformed",
+      "reason": "Map Ethernet2 to eth2 and carry over its settings.",
+      "object": "Ethernet2",
+      "targets": [
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    {
+      "line": 9,
+      "status": "transformed",
+      "reason": "Translate the effective setting for Ethernet2.",
+      "object": "Ethernet2",
+      "targets": [
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    {
+      "line": 10,
+      "status": "preserved",
+      "reason": "Keep the host address and network prefix in the target notation.",
+      "object": "Ethernet2",
+      "targets": [
+        8
+      ]
+    },
+    {
+      "line": 11,
+      "status": "preserved",
+      "reason": "Translate the effective setting for Ethernet2.",
+      "object": "Ethernet2",
+      "targets": [
+        9
+      ]
+    },
+    {
+      "line": 12,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 13,
+      "status": "preserved",
+      "reason": "Translate the effective setting for IN.",
+      "object": "IN",
+      "targets": [
+        11
+      ]
+    },
+    {
+      "line": 14,
+      "status": "preserved",
+      "reason": "Translate the effective setting for IN.",
+      "object": "IN",
+      "targets": [
+        12
+      ]
+    },
+    {
+      "line": 15,
+      "status": "preserved",
+      "reason": "Translate the effective setting for OUT.",
+      "object": "OUT",
+      "targets": [
+        13
+      ]
+    },
+    {
+      "line": 16,
+      "status": "preserved",
+      "reason": "Translate the effective setting for IMPORT.",
+      "object": "IMPORT",
+      "targets": [
+        14,
+        15,
+        16
+      ]
+    },
+    {
+      "line": 17,
+      "status": "preserved",
+      "reason": "Translate the effective setting for IMPORT.",
+      "object": "IMPORT",
+      "targets": [
+        14,
+        15,
+        16
+      ]
+    },
+    {
+      "line": 18,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 19,
+      "status": "preserved",
+      "reason": "Translate the effective setting for EXPORT.",
+      "object": "EXPORT",
+      "targets": [
+        17,
+        18,
+        19
+      ]
+    },
+    {
+      "line": 20,
+      "status": "preserved",
+      "reason": "Translate the effective setting for EXPORT.",
+      "object": "EXPORT",
+      "targets": [
+        17,
+        18,
+        19
+      ]
+    },
+    {
+      "line": 21,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 22,
+      "status": "preserved",
+      "reason": "Translate the effective setting for BGP.",
+      "object": "BGP",
+      "targets": [
+        20,
+        21,
+        22,
+        23,
+        24,
+        26,
+        27,
+        32,
+        33
+      ]
+    },
+    {
+      "line": 23,
+      "status": "transformed",
+      "reason": "Translate the effective setting for BGP.",
+      "object": "BGP",
+      "targets": [
+        21
+      ]
+    },
+    {
+      "line": 24,
+      "status": "preserved",
+      "reason": "Translate the effective setting for BGP 192.0.2.2.",
+      "object": "BGP 192.0.2.2",
+      "targets": [
+        25,
+        28,
+        31
+      ]
+    },
+    {
+      "line": 25,
+      "status": "preserved",
+      "reason": "Translate the effective setting for BGP.",
+      "object": "BGP",
+      "targets": [
+        27
+      ]
+    },
+    {
+      "line": 26,
+      "status": "preserved",
+      "reason": "Translate the effective setting for BGP 192.0.2.2.",
+      "object": "BGP 192.0.2.2",
+      "targets": [
+        28,
+        29,
+        31
+      ]
+    },
+    {
+      "line": 27,
+      "status": "preserved",
+      "reason": "Translate the effective setting for BGP 192.0.2.2.",
+      "object": "BGP 192.0.2.2",
+      "targets": [
+        28,
+        30,
+        31
+      ]
+    },
+    {
+      "line": 28,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    }
+  ],
+  "output": [
+    {
+      "line": 1,
+      "lines": [],
+      "reason": "Use an explicit FRR default profile."
+    },
+    {
+      "line": 2,
+      "lines": [
+        1
+      ],
+      "reason": "Native FRRouting syntax"
+    },
+    {
+      "line": 3,
+      "lines": [
+        3,
+        4
+      ],
+      "reason": "Routed Linux interface. Verify link creation on the host."
+    },
+    {
+      "line": 4,
+      "lines": [
+        3,
+        4,
+        5
+      ],
+      "reason": "Routed Linux interface. Verify link creation on the host."
+    },
+    {
+      "line": 5,
+      "lines": [
+        3,
+        4,
+        6
+      ],
+      "reason": "Routed Linux interface. Verify link creation on the host."
+    },
+    {
+      "line": 6,
+      "lines": [
+        3,
+        4
+      ],
+      "reason": "Routed Linux interface. Verify link creation on the host."
+    },
+    {
+      "line": 7,
+      "lines": [
+        8,
+        9
+      ],
+      "reason": "Routed Linux interface. Verify link creation on the host."
+    },
+    {
+      "line": 8,
+      "lines": [
+        8,
+        9,
+        10
+      ],
+      "reason": "Routed Linux interface. Verify link creation on the host."
+    },
+    {
+      "line": 9,
+      "lines": [
+        8,
+        9,
+        11
+      ],
+      "reason": "Routed Linux interface. Verify link creation on the host."
+    },
+    {
+      "line": 10,
+      "lines": [
+        8,
+        9
+      ],
+      "reason": "Routed Linux interface. Verify link creation on the host."
+    },
+    {
+      "line": 11,
+      "lines": [
+        13
+      ],
+      "reason": "Native FRRouting syntax"
+    },
+    {
+      "line": 12,
+      "lines": [
+        14
+      ],
+      "reason": "Native FRRouting syntax"
+    },
+    {
+      "line": 13,
+      "lines": [
+        15
+      ],
+      "reason": "Native FRRouting syntax"
+    },
+    {
+      "line": 14,
+      "lines": [
+        16,
+        17
+      ],
+      "reason": "Native FRRouting syntax"
+    },
+    {
+      "line": 15,
+      "lines": [
+        16,
+        17
+      ],
+      "reason": "Native FRRouting syntax"
+    },
+    {
+      "line": 16,
+      "lines": [
+        16,
+        17
+      ],
+      "reason": "Native FRRouting syntax"
+    },
+    {
+      "line": 17,
+      "lines": [
+        19,
+        20
+      ],
+      "reason": "Native FRRouting syntax"
+    },
+    {
+      "line": 18,
+      "lines": [
+        19,
+        20
+      ],
+      "reason": "Native FRRouting syntax"
+    },
+    {
+      "line": 19,
+      "lines": [
+        19,
+        20
+      ],
+      "reason": "Native FRRouting syntax"
+    },
+    {
+      "line": 20,
+      "lines": [
+        22
+      ],
+      "reason": "IPv4 unicast BGP process"
+    },
+    {
+      "line": 21,
+      "lines": [
+        22,
+        23
+      ],
+      "reason": "IPv4 unicast BGP process"
+    },
+    {
+      "line": 22,
+      "lines": [
+        22
+      ],
+      "reason": "IPv4 unicast BGP process"
+    },
+    {
+      "line": 23,
+      "lines": [
+        22
+      ],
+      "reason": "IPv4 unicast BGP process"
+    },
+    {
+      "line": 24,
+      "lines": [
+        22
+      ],
+      "reason": "IPv4 unicast BGP process"
+    },
+    {
+      "line": 25,
+      "lines": [
+        24
+      ],
+      "reason": "Native FRRouting syntax"
+    },
+    {
+      "line": 26,
+      "lines": [
+        22
+      ],
+      "reason": "IPv4 unicast BGP process"
+    },
+    {
+      "line": 27,
+      "lines": [
+        22,
+        25
+      ],
+      "reason": "IPv4 unicast BGP process"
+    },
+    {
+      "line": 28,
+      "lines": [
+        24,
+        26,
+        27
+      ],
+      "reason": "Native FRRouting syntax"
+    },
+    {
+      "line": 29,
+      "lines": [
+        26
+      ],
+      "reason": "Native FRRouting syntax"
+    },
+    {
+      "line": 30,
+      "lines": [
+        27
+      ],
+      "reason": "Native FRRouting syntax"
+    },
+    {
+      "line": 31,
+      "lines": [
+        24,
+        26,
+        27
+      ],
+      "reason": "Native FRRouting syntax"
+    },
+    {
+      "line": 32,
+      "lines": [
+        22
+      ],
+      "reason": "IPv4 unicast BGP process"
+    },
+    {
+      "line": 33,
+      "lines": [
+        22
+      ],
+      "reason": "IPv4 unicast BGP process"
+    }
+  ],
+  "evidence": {
+    "source": "offline translation",
+    "nativeSyntax": "unverified",
+    "forwarding": "unverified",
+    "virtualLab": "unrun",
+    "physicalDevice": "unrun"
+  }
+}
