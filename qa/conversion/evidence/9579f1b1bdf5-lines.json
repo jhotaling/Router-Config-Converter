@@ -1,0 +1,204 @@
+{
+  "buildId": "9579f1b1bdf5da5b38f2d56defc125805c1168eb26b4ffc9424a142e66c6b24e",
+  "browser": "chrome",
+  "version": "159.0.8154.113",
+  "cases": [
+    {
+      "id": "crlf",
+      "status": "blocked",
+      "sourceHash": "45477c31e162dffaf6991cb96ea39758e1df0c365ab068917051b46546ac06c5",
+      "diagnostics": [
+        [
+          "CREDENTIAL",
+          [
+            214
+          ]
+        ],
+        [
+          "UNPARSED",
+          [
+            7,
+            266,
+            286
+          ]
+        ]
+      ],
+      "auditParity": true,
+      "translationJumps": 4,
+      "findingJumps": 4
+    },
+    {
+      "id": "repair",
+      "status": "candidate ready for lab",
+      "sourceHash": "18c09a8a8dd0d792e21f21001638647a784d77b96030c099f409d2807a101075",
+      "diagnostics": [],
+      "auditParity": true,
+      "translationJumps": 0,
+      "findingJumps": 0
+    },
+    {
+      "id": "N01",
+      "status": "blocked",
+      "sourceHash": "8265893422fed843c367137c89b7fb7207d5e640a8bc723831b8600184863139",
+      "diagnostics": [
+        [
+          "QINQ_UNVERIFIED",
+          [
+            3,
+            7,
+            8,
+            9,
+            10,
+            18,
+            19,
+            20
+          ]
+        ],
+        [
+          "QINQ_UNVERIFIED",
+          [
+            3,
+            12,
+            13,
+            14,
+            15,
+            22,
+            23,
+            24
+          ]
+        ]
+      ],
+      "primarySources": [
+        8,
+        13
+      ],
+      "auditParity": true,
+      "translationJumps": 15,
+      "findingJumps": 15
+    },
+    {
+      "id": "L02",
+      "status": "blocked",
+      "sourceHash": "4a9e67d1ca463e2c5267779118d0a7162e7a64f162345688ad2ad8e8e50ae5b8",
+      "diagnostics": [
+        [
+          "OMITTED_SETTING",
+          [
+            12
+          ]
+        ],
+        [
+          "IOS_DUPLEX",
+          [
+            20
+          ]
+        ],
+        [
+          "OMITTED_SETTING",
+          [
+            21
+          ]
+        ],
+        [
+          "OMITTED_SETTING",
+          [
+            25
+          ]
+        ],
+        [
+          "OMITTED_SETTING",
+          [
+            29
+          ]
+        ],
+        [
+          "OMITTED_SETTING",
+          [
+            38
+          ]
+        ],
+        [
+          "IOS_BGP_DAMPENING",
+          [
+            47
+          ]
+        ],
+        [
+          "IOS_BGP_ADDPATH",
+          [
+            48
+          ]
+        ],
+        [
+          "IOS_BGP_ADDPATH",
+          [
+            49
+          ]
+        ],
+        [
+          "IOS_BGP_AGGREGATION",
+          [
+            50
+          ]
+        ],
+        [
+          "IOS_BGP_ADDPATH",
+          [
+            52
+          ]
+        ],
+        [
+          "MEDIA_MISMATCH",
+          [
+            14,
+            18
+          ]
+        ],
+        [
+          "EOS_MEDIA",
+          [
+            18
+          ]
+        ],
+        [
+          "EOS_SPEED",
+          [
+            19
+          ]
+        ]
+      ],
+      "primarySources": [
+        18
+      ],
+      "auditParity": true,
+      "translationJumps": 14,
+      "findingJumps": 14
+    },
+    {
+      "id": "omission",
+      "status": "candidate ready for lab",
+      "sourceHash": "b39af0abd8e2d1a5e7c652d1b193cede28debab492d39a7e26c3089fc63d7ffa",
+      "diagnostics": [
+        [
+          "OMITTED_SETTING",
+          [
+            32
+          ]
+        ]
+      ],
+      "auditParity": true,
+      "translationJumps": 1,
+      "findingJumps": 1
+    },
+    {
+      "id": "corrected",
+      "status": "candidate ready for lab",
+      "sourceHash": "59f1c1965ef8b1a1051dc96e65dd2f99186133f243db824e05a95d4ef0161484",
+      "diagnostics": [],
+      "auditParity": true,
+      "translationJumps": 0,
+      "findingJumps": 0
+    }
+  ],
+  "failures": []
+}

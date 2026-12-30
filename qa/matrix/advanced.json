@@ -1,0 +1,1653 @@
+{
+  "engine": "0.2.0",
+  "suiteSha256": "3b4d53610df146970a939bdef769875f69f12a46d2c588c40aa663b24a2e5263",
+  "method": "Native inputs only. Profile indices refer to axis. Outcome indices refer to outcomes. Blocks are reported separately from candidates.",
+  "totals": {
+    "X04": {
+      "tested": 80,
+      "candidates": 52,
+      "blocked": 28,
+      "errors": 72,
+      "warnings": 0
+    },
+    "X05": {
+      "tested": 40,
+      "candidates": 12,
+      "blocked": 28,
+      "errors": 6926,
+      "warnings": 0
+    },
+    "X06": {
+      "tested": 60,
+      "candidates": 21,
+      "blocked": 39,
+      "errors": 252,
+      "warnings": 6
+    }
+  },
+  "axis": [
+    {
+      "os": "iosxe",
+      "model": "ASR-920-24SZ-IM",
+      "release": "17.x"
+    },
+    {
+      "os": "iosxe",
+      "model": "ASR-920-24SZ-IM",
+      "release": "16.x"
+    },
+    {
+      "os": "iosxe",
+      "model": "ISR 4331",
+      "release": "17.x"
+    },
+    {
+      "os": "iosxe",
+      "model": "ISR 4331",
+      "release": "16.x"
+    },
+    {
+      "os": "eos",
+      "model": "7020SR-24C2",
+      "release": "4.x"
+    },
+    {
+      "os": "eos",
+      "model": "7020SR-24C2",
+      "release": "4.21.1.1F"
+    },
+    {
+      "os": "eos",
+      "model": "vEOS",
+      "release": "4.x"
+    },
+    {
+      "os": "eos",
+      "model": "vEOS",
+      "release": "4.21.1.1F"
+    },
+    {
+      "os": "ios",
+      "model": "IOSv",
+      "release": "15.x"
+    },
+    {
+      "os": "ios",
+      "model": "IOSv",
+      "release": "15.7"
+    },
+    {
+      "os": "ios",
+      "model": "IOSv",
+      "release": "15.2"
+    },
+    {
+      "os": "junos",
+      "model": "vMX",
+      "release": "22.x"
+    },
+    {
+      "os": "junos",
+      "model": "vMX",
+      "release": "21.x"
+    },
+    {
+      "os": "junos",
+      "model": "vMX",
+      "release": "23.x"
+    },
+    {
+      "os": "junos",
+      "model": "vMX",
+      "release": "24.x"
+    },
+    {
+      "os": "nxos",
+      "model": "N9K-C93180YC-EX",
+      "release": "10.x"
+    },
+    {
+      "os": "nxos",
+      "model": "N9K-C93180YC-EX",
+      "release": "9.x"
+    },
+    {
+      "os": "frr",
+      "model": "Linux",
+      "release": "10.x"
+    },
+    {
+      "os": "frr",
+      "model": "Linux",
+      "release": "9.x"
+    },
+    {
+      "os": "frr",
+      "model": "Linux",
+      "release": "8.x"
+    }
+  ],
+  "inputs": {
+    "X04": {
+      "file": "X04-iosxe-policy.cfg",
+      "sha256": "47b47f1a8fe4bee7939f32ec61dab1a6a6989a5c37240b58908af757cb06ef13",
+      "lines": 1161,
+      "commands": 1149,
+      "expectedSha256": "f7fe0a92bfb05a816ced12fa4ed706820564497034cf6d978b71e1bbfe3ca1be"
+    },
+    "X05": {
+      "file": "X05-nxos-campus.cfg",
+      "sha256": "c03a418a55119716476cc7bb5800c33836d2d6faf9de9920d2381a41849e5076",
+      "lines": 936,
+      "commands": 935,
+      "expectedSha256": "458c9a44ad537a5266f31f149713749b13cb96c63fabfc35fa9893f29e9d7c25"
+    },
+    "X06": {
+      "file": "X06-frr-fabric.cfg",
+      "sha256": "190d45100145019d5de809928b8a22ab5f36a2b673275dec1cfa287c984817f8",
+      "lines": 1172,
+      "commands": 1138,
+      "expectedSha256": "1d18882371d44436da835a915beae369bf7cb451553d2108ca60125fd4a6816e"
+    }
+  },
+  "pairs": [
+    {
+      "id": "X04",
+      "source": 0,
+      "target": 0,
+      "outcome": 0
+    },
+    {
+      "id": "X04",
+      "source": 0,
+      "target": 1,
+      "outcome": 0
+    },
+    {
+      "id": "X04",
+      "source": 0,
+      "target": 2,
+      "outcome": 0
+    },
+    {
+      "id": "X04",
+      "source": 0,
+      "target": 3,
+      "outcome": 0
+    },
+    {
+      "id": "X04",
+      "source": 0,
+      "target": 4,
+      "outcome": 1
+    },
+    {
+      "id": "X04",
+      "source": 0,
+      "target": 5,
+      "outcome": 1
+    },
+    {
+      "id": "X04",
+      "source": 0,
+      "target": 6,
+      "outcome": 1
+    },
+    {
+      "id": "X04",
+      "source": 0,
+      "target": 7,
+      "outcome": 1
+    },
+    {
+      "id": "X04",
+      "source": 0,
+      "target": 8,
+      "outcome": 2
+    },
+    {
+      "id": "X04",
+      "source": 0,
+      "target": 9,
+      "outcome": 2
+    },
+    {
+      "id": "X04",
+      "source": 0,
+      "target": 10,
+      "outcome": 2
+    },
+    {
+      "id": "X04",
+      "source": 0,
+      "target": 11,
+      "outcome": 3
+    },
+    {
+      "id": "X04",
+      "source": 0,
+      "target": 12,
+      "outcome": 3
+    },
+    {
+      "id": "X04",
+      "source": 0,
+      "target": 13,
+      "outcome": 3
+    },
+    {
+      "id": "X04",
+      "source": 0,
+      "target": 14,
+      "outcome": 3
+    },
+    {
+      "id": "X04",
+      "source": 0,
+      "target": 15,
+      "outcome": 4
+    },
+    {
+      "id": "X04",
+      "source": 0,
+      "target": 16,
+      "outcome": 4
+    },
+    {
+      "id": "X04",
+      "source": 0,
+      "target": 17,
+      "outcome": 5
+    },
+    {
+      "id": "X04",
+      "source": 0,
+      "target": 18,
+      "outcome": 5
+    },
+    {
+      "id": "X04",
+      "source": 0,
+      "target": 19,
+      "outcome": 5
+    },
+    {
+      "id": "X04",
+      "source": 1,
+      "target": 0,
+      "outcome": 0
+    },
+    {
+      "id": "X04",
+      "source": 1,
+      "target": 1,
+      "outcome": 0
+    },
+    {
+      "id": "X04",
+      "source": 1,
+      "target": 2,
+      "outcome": 0
+    },
+    {
+      "id": "X04",
+      "source": 1,
+      "target": 3,
+      "outcome": 0
+    },
+    {
+      "id": "X04",
+      "source": 1,
+      "target": 4,
+      "outcome": 1
+    },
+    {
+      "id": "X04",
+      "source": 1,
+      "target": 5,
+      "outcome": 1
+    },
+    {
+      "id": "X04",
+      "source": 1,
+      "target": 6,
+      "outcome": 1
+    },
+    {
+      "id": "X04",
+      "source": 1,
+      "target": 7,
+      "outcome": 1
+    },
+    {
+      "id": "X04",
+      "source": 1,
+      "target": 8,
+      "outcome": 2
+    },
+    {
+      "id": "X04",
+      "source": 1,
+      "target": 9,
+      "outcome": 2
+    },
+    {
+      "id": "X04",
+      "source": 1,
+      "target": 10,
+      "outcome": 2
+    },
+    {
+      "id": "X04",
+      "source": 1,
+      "target": 11,
+      "outcome": 3
+    },
+    {
+      "id": "X04",
+      "source": 1,
+      "target": 12,
+      "outcome": 3
+    },
+    {
+      "id": "X04",
+      "source": 1,
+      "target": 13,
+      "outcome": 3
+    },
+    {
+      "id": "X04",
+      "source": 1,
+      "target": 14,
+      "outcome": 3
+    },
+    {
+      "id": "X04",
+      "source": 1,
+      "target": 15,
+      "outcome": 4
+    },
+    {
+      "id": "X04",
+      "source": 1,
+      "target": 16,
+      "outcome": 4
+    },
+    {
+      "id": "X04",
+      "source": 1,
+      "target": 17,
+      "outcome": 5
+    },
+    {
+      "id": "X04",
+      "source": 1,
+      "target": 18,
+      "outcome": 5
+    },
+    {
+      "id": "X04",
+      "source": 1,
+      "target": 19,
+      "outcome": 5
+    },
+    {
+      "id": "X04",
+      "source": 2,
+      "target": 0,
+      "outcome": 0
+    },
+    {
+      "id": "X04",
+      "source": 2,
+      "target": 1,
+      "outcome": 0
+    },
+    {
+      "id": "X04",
+      "source": 2,
+      "target": 2,
+      "outcome": 0
+    },
+    {
+      "id": "X04",
+      "source": 2,
+      "target": 3,
+      "outcome": 0
+    },
+    {
+      "id": "X04",
+      "source": 2,
+      "target": 4,
+      "outcome": 1
+    },
+    {
+      "id": "X04",
+      "source": 2,
+      "target": 5,
+      "outcome": 1
+    },
+    {
+      "id": "X04",
+      "source": 2,
+      "target": 6,
+      "outcome": 1
+    },
+    {
+      "id": "X04",
+      "source": 2,
+      "target": 7,
+      "outcome": 1
+    },
+    {
+      "id": "X04",
+      "source": 2,
+      "target": 8,
+      "outcome": 2
+    },
+    {
+      "id": "X04",
+      "source": 2,
+      "target": 9,
+      "outcome": 2
+    },
+    {
+      "id": "X04",
+      "source": 2,
+      "target": 10,
+      "outcome": 2
+    },
+    {
+      "id": "X04",
+      "source": 2,
+      "target": 11,
+      "outcome": 3
+    },
+    {
+      "id": "X04",
+      "source": 2,
+      "target": 12,
+      "outcome": 3
+    },
+    {
+      "id": "X04",
+      "source": 2,
+      "target": 13,
+      "outcome": 3
+    },
+    {
+      "id": "X04",
+      "source": 2,
+      "target": 14,
+      "outcome": 3
+    },
+    {
+      "id": "X04",
+      "source": 2,
+      "target": 15,
+      "outcome": 4
+    },
+    {
+      "id": "X04",
+      "source": 2,
+      "target": 16,
+      "outcome": 4
+    },
+    {
+      "id": "X04",
+      "source": 2,
+      "target": 17,
+      "outcome": 5
+    },
+    {
+      "id": "X04",
+      "source": 2,
+      "target": 18,
+      "outcome": 5
+    },
+    {
+      "id": "X04",
+      "source": 2,
+      "target": 19,
+      "outcome": 5
+    },
+    {
+      "id": "X04",
+      "source": 3,
+      "target": 0,
+      "outcome": 0
+    },
+    {
+      "id": "X04",
+      "source": 3,
+      "target": 1,
+      "outcome": 0
+    },
+    {
+      "id": "X04",
+      "source": 3,
+      "target": 2,
+      "outcome": 0
+    },
+    {
+      "id": "X04",
+      "source": 3,
+      "target": 3,
+      "outcome": 0
+    },
+    {
+      "id": "X04",
+      "source": 3,
+      "target": 4,
+      "outcome": 1
+    },
+    {
+      "id": "X04",
+      "source": 3,
+      "target": 5,
+      "outcome": 1
+    },
+    {
+      "id": "X04",
+      "source": 3,
+      "target": 6,
+      "outcome": 1
+    },
+    {
+      "id": "X04",
+      "source": 3,
+      "target": 7,
+      "outcome": 1
+    },
+    {
+      "id": "X04",
+      "source": 3,
+      "target": 8,
+      "outcome": 2
+    },
+    {
+      "id": "X04",
+      "source": 3,
+      "target": 9,
+      "outcome": 2
+    },
+    {
+      "id": "X04",
+      "source": 3,
+      "target": 10,
+      "outcome": 2
+    },
+    {
+      "id": "X04",
+      "source": 3,
+      "target": 11,
+      "outcome": 3
+    },
+    {
+      "id": "X04",
+      "source": 3,
+      "target": 12,
+      "outcome": 3
+    },
+    {
+      "id": "X04",
+      "source": 3,
+      "target": 13,
+      "outcome": 3
+    },
+    {
+      "id": "X04",
+      "source": 3,
+      "target": 14,
+      "outcome": 3
+    },
+    {
+      "id": "X04",
+      "source": 3,
+      "target": 15,
+      "outcome": 4
+    },
+    {
+      "id": "X04",
+      "source": 3,
+      "target": 16,
+      "outcome": 4
+    },
+    {
+      "id": "X04",
+      "source": 3,
+      "target": 17,
+      "outcome": 5
+    },
+    {
+      "id": "X04",
+      "source": 3,
+      "target": 18,
+      "outcome": 5
+    },
+    {
+      "id": "X04",
+      "source": 3,
+      "target": 19,
+      "outcome": 5
+    },
+    {
+      "id": "X05",
+      "source": 15,
+      "target": 0,
+      "outcome": 6
+    },
+    {
+      "id": "X05",
+      "source": 15,
+      "target": 1,
+      "outcome": 6
+    },
+    {
+      "id": "X05",
+      "source": 15,
+      "target": 2,
+      "outcome": 7
+    },
+    {
+      "id": "X05",
+      "source": 15,
+      "target": 3,
+      "outcome": 7
+    },
+    {
+      "id": "X05",
+      "source": 15,
+      "target": 4,
+      "outcome": 8
+    },
+    {
+      "id": "X05",
+      "source": 15,
+      "target": 5,
+      "outcome": 8
+    },
+    {
+      "id": "X05",
+      "source": 15,
+      "target": 6,
+      "outcome": 8
+    },
+    {
+      "id": "X05",
+      "source": 15,
+      "target": 7,
+      "outcome": 8
+    },
+    {
+      "id": "X05",
+      "source": 15,
+      "target": 8,
+      "outcome": 9
+    },
+    {
+      "id": "X05",
+      "source": 15,
+      "target": 9,
+      "outcome": 9
+    },
+    {
+      "id": "X05",
+      "source": 15,
+      "target": 10,
+      "outcome": 9
+    },
+    {
+      "id": "X05",
+      "source": 15,
+      "target": 11,
+      "outcome": 10
+    },
+    {
+      "id": "X05",
+      "source": 15,
+      "target": 12,
+      "outcome": 10
+    },
+    {
+      "id": "X05",
+      "source": 15,
+      "target": 13,
+      "outcome": 10
+    },
+    {
+      "id": "X05",
+      "source": 15,
+      "target": 14,
+      "outcome": 10
+    },
+    {
+      "id": "X05",
+      "source": 15,
+      "target": 15,
+      "outcome": 11
+    },
+    {
+      "id": "X05",
+      "source": 15,
+      "target": 16,
+      "outcome": 11
+    },
+    {
+      "id": "X05",
+      "source": 15,
+      "target": 17,
+      "outcome": 12
+    },
+    {
+      "id": "X05",
+      "source": 15,
+      "target": 18,
+      "outcome": 12
+    },
+    {
+      "id": "X05",
+      "source": 15,
+      "target": 19,
+      "outcome": 12
+    },
+    {
+      "id": "X05",
+      "source": 16,
+      "target": 0,
+      "outcome": 6
+    },
+    {
+      "id": "X05",
+      "source": 16,
+      "target": 1,
+      "outcome": 6
+    },
+    {
+      "id": "X05",
+      "source": 16,
+      "target": 2,
+      "outcome": 7
+    },
+    {
+      "id": "X05",
+      "source": 16,
+      "target": 3,
+      "outcome": 7
+    },
+    {
+      "id": "X05",
+      "source": 16,
+      "target": 4,
+      "outcome": 8
+    },
+    {
+      "id": "X05",
+      "source": 16,
+      "target": 5,
+      "outcome": 8
+    },
+    {
+      "id": "X05",
+      "source": 16,
+      "target": 6,
+      "outcome": 8
+    },
+    {
+      "id": "X05",
+      "source": 16,
+      "target": 7,
+      "outcome": 8
+    },
+    {
+      "id": "X05",
+      "source": 16,
+      "target": 8,
+      "outcome": 9
+    },
+    {
+      "id": "X05",
+      "source": 16,
+      "target": 9,
+      "outcome": 9
+    },
+    {
+      "id": "X05",
+      "source": 16,
+      "target": 10,
+      "outcome": 9
+    },
+    {
+      "id": "X05",
+      "source": 16,
+      "target": 11,
+      "outcome": 10
+    },
+    {
+      "id": "X05",
+      "source": 16,
+      "target": 12,
+      "outcome": 10
+    },
+    {
+      "id": "X05",
+      "source": 16,
+      "target": 13,
+      "outcome": 10
+    },
+    {
+      "id": "X05",
+      "source": 16,
+      "target": 14,
+      "outcome": 10
+    },
+    {
+      "id": "X05",
+      "source": 16,
+      "target": 15,
+      "outcome": 11
+    },
+    {
+      "id": "X05",
+      "source": 16,
+      "target": 16,
+      "outcome": 11
+    },
+    {
+      "id": "X05",
+      "source": 16,
+      "target": 17,
+      "outcome": 12
+    },
+    {
+      "id": "X05",
+      "source": 16,
+      "target": 18,
+      "outcome": 12
+    },
+    {
+      "id": "X05",
+      "source": 16,
+      "target": 19,
+      "outcome": 12
+    },
+    {
+      "id": "X06",
+      "source": 17,
+      "target": 0,
+      "outcome": 13
+    },
+    {
+      "id": "X06",
+      "source": 17,
+      "target": 1,
+      "outcome": 13
+    },
+    {
+      "id": "X06",
+      "source": 17,
+      "target": 2,
+      "outcome": 14
+    },
+    {
+      "id": "X06",
+      "source": 17,
+      "target": 3,
+      "outcome": 14
+    },
+    {
+      "id": "X06",
+      "source": 17,
+      "target": 4,
+      "outcome": 15
+    },
+    {
+      "id": "X06",
+      "source": 17,
+      "target": 5,
+      "outcome": 15
+    },
+    {
+      "id": "X06",
+      "source": 17,
+      "target": 6,
+      "outcome": 15
+    },
+    {
+      "id": "X06",
+      "source": 17,
+      "target": 7,
+      "outcome": 15
+    },
+    {
+      "id": "X06",
+      "source": 17,
+      "target": 8,
+      "outcome": 13
+    },
+    {
+      "id": "X06",
+      "source": 17,
+      "target": 9,
+      "outcome": 13
+    },
+    {
+      "id": "X06",
+      "source": 17,
+      "target": 10,
+      "outcome": 13
+    },
+    {
+      "id": "X06",
+      "source": 17,
+      "target": 11,
+      "outcome": 16
+    },
+    {
+      "id": "X06",
+      "source": 17,
+      "target": 12,
+      "outcome": 16
+    },
+    {
+      "id": "X06",
+      "source": 17,
+      "target": 13,
+      "outcome": 16
+    },
+    {
+      "id": "X06",
+      "source": 17,
+      "target": 14,
+      "outcome": 16
+    },
+    {
+      "id": "X06",
+      "source": 17,
+      "target": 15,
+      "outcome": 17
+    },
+    {
+      "id": "X06",
+      "source": 17,
+      "target": 16,
+      "outcome": 17
+    },
+    {
+      "id": "X06",
+      "source": 17,
+      "target": 17,
+      "outcome": 18
+    },
+    {
+      "id": "X06",
+      "source": 17,
+      "target": 18,
+      "outcome": 18
+    },
+    {
+      "id": "X06",
+      "source": 17,
+      "target": 19,
+      "outcome": 18
+    },
+    {
+      "id": "X06",
+      "source": 18,
+      "target": 0,
+      "outcome": 13
+    },
+    {
+      "id": "X06",
+      "source": 18,
+      "target": 1,
+      "outcome": 13
+    },
+    {
+      "id": "X06",
+      "source": 18,
+      "target": 2,
+      "outcome": 14
+    },
+    {
+      "id": "X06",
+      "source": 18,
+      "target": 3,
+      "outcome": 14
+    },
+    {
+      "id": "X06",
+      "source": 18,
+      "target": 4,
+      "outcome": 15
+    },
+    {
+      "id": "X06",
+      "source": 18,
+      "target": 5,
+      "outcome": 15
+    },
+    {
+      "id": "X06",
+      "source": 18,
+      "target": 6,
+      "outcome": 15
+    },
+    {
+      "id": "X06",
+      "source": 18,
+      "target": 7,
+      "outcome": 15
+    },
+    {
+      "id": "X06",
+      "source": 18,
+      "target": 8,
+      "outcome": 13
+    },
+    {
+      "id": "X06",
+      "source": 18,
+      "target": 9,
+      "outcome": 13
+    },
+    {
+      "id": "X06",
+      "source": 18,
+      "target": 10,
+      "outcome": 13
+    },
+    {
+      "id": "X06",
+      "source": 18,
+      "target": 11,
+      "outcome": 16
+    },
+    {
+      "id": "X06",
+      "source": 18,
+      "target": 12,
+      "outcome": 16
+    },
+    {
+      "id": "X06",
+      "source": 18,
+      "target": 13,
+      "outcome": 16
+    },
+    {
+      "id": "X06",
+      "source": 18,
+      "target": 14,
+      "outcome": 16
+    },
+    {
+      "id": "X06",
+      "source": 18,
+      "target": 15,
+      "outcome": 17
+    },
+    {
+      "id": "X06",
+      "source": 18,
+      "target": 16,
+      "outcome": 17
+    },
+    {
+      "id": "X06",
+      "source": 18,
+      "target": 17,
+      "outcome": 18
+    },
+    {
+      "id": "X06",
+      "source": 18,
+      "target": 18,
+      "outcome": 18
+    },
+    {
+      "id": "X06",
+      "source": 18,
+      "target": 19,
+      "outcome": 18
+    },
+    {
+      "id": "X06",
+      "source": 19,
+      "target": 0,
+      "outcome": 13
+    },
+    {
+      "id": "X06",
+      "source": 19,
+      "target": 1,
+      "outcome": 13
+    },
+    {
+      "id": "X06",
+      "source": 19,
+      "target": 2,
+      "outcome": 14
+    },
+    {
+      "id": "X06",
+      "source": 19,
+      "target": 3,
+      "outcome": 14
+    },
+    {
+      "id": "X06",
+      "source": 19,
+      "target": 4,
+      "outcome": 15
+    },
+    {
+      "id": "X06",
+      "source": 19,
+      "target": 5,
+      "outcome": 15
+    },
+    {
+      "id": "X06",
+      "source": 19,
+      "target": 6,
+      "outcome": 15
+    },
+    {
+      "id": "X06",
+      "source": 19,
+      "target": 7,
+      "outcome": 15
+    },
+    {
+      "id": "X06",
+      "source": 19,
+      "target": 8,
+      "outcome": 13
+    },
+    {
+      "id": "X06",
+      "source": 19,
+      "target": 9,
+      "outcome": 13
+    },
+    {
+      "id": "X06",
+      "source": 19,
+      "target": 10,
+      "outcome": 13
+    },
+    {
+      "id": "X06",
+      "source": 19,
+      "target": 11,
+      "outcome": 16
+    },
+    {
+      "id": "X06",
+      "source": 19,
+      "target": 12,
+      "outcome": 16
+    },
+    {
+      "id": "X06",
+      "source": 19,
+      "target": 13,
+      "outcome": 16
+    },
+    {
+      "id": "X06",
+      "source": 19,
+      "target": 14,
+      "outcome": 16
+    },
+    {
+      "id": "X06",
+      "source": 19,
+      "target": 15,
+      "outcome": 17
+    },
+    {
+      "id": "X06",
+      "source": 19,
+      "target": 16,
+      "outcome": 17
+    },
+    {
+      "id": "X06",
+      "source": 19,
+      "target": 17,
+      "outcome": 18
+    },
+    {
+      "id": "X06",
+      "source": 19,
+      "target": 18,
+      "outcome": 18
+    },
+    {
+      "id": "X06",
+      "source": 19,
+      "target": 19,
+      "outcome": 18
+    }
+  ],
+  "outcomes": [
+    {
+      "candidate": true,
+      "errors": 0,
+      "warnings": 0,
+      "info": 0,
+      "errorCodes": {},
+      "warningCodes": {},
+      "infoCodes": {},
+      "affectedSourceLines": 0,
+      "candidateSha256": "c12dc65ad18864d211d048771ee18517473a704cea8a3847884def8985da858f",
+      "candidateLines": 1167
+    },
+    {
+      "candidate": true,
+      "errors": 0,
+      "warnings": 0,
+      "info": 0,
+      "errorCodes": {},
+      "warningCodes": {},
+      "infoCodes": {},
+      "affectedSourceLines": 0,
+      "candidateSha256": "08caeef9e5fafab28345ec0008be0cd480facc53b15e2cc47f9300538e5e3f1a",
+      "candidateLines": 1152
+    },
+    {
+      "candidate": true,
+      "errors": 0,
+      "warnings": 0,
+      "info": 0,
+      "errorCodes": {},
+      "warningCodes": {},
+      "infoCodes": {},
+      "affectedSourceLines": 0,
+      "candidateSha256": "580507f624a7a06c44a6f38954324ef34408bd001f0f0a6f0234b802d760a8d2",
+      "candidateLines": 1167
+    },
+    {
+      "candidate": false,
+      "errors": 3,
+      "warnings": 0,
+      "info": 0,
+      "errorCodes": {
+        "JUNOS_TARGET": 3
+      },
+      "warningCodes": {},
+      "infoCodes": {},
+      "affectedSourceLines": 162,
+      "firstByCode": {
+        "JUNOS_TARGET": {
+          "line": 991,
+          "message": "An explicit route-map metric needs a verified Junos policy action in the attached protocol."
+        }
+      }
+    },
+    {
+      "candidate": true,
+      "errors": 0,
+      "warnings": 0,
+      "info": 1,
+      "errorCodes": {},
+      "warningCodes": {},
+      "infoCodes": {
+        "NO_DIRECT_OUTPUT": 1
+      },
+      "affectedSourceLines": 0,
+      "candidateSha256": "da721ed5cc436c480191621b7c762ad56aac51a3faa24fde8855914a6183322f",
+      "candidateLines": 1163
+    },
+    {
+      "candidate": false,
+      "errors": 2,
+      "warnings": 0,
+      "info": 1,
+      "errorCodes": {
+        "FRR_PACKET_FILTER": 1,
+        "FRR_ACL_BINDING": 1
+      },
+      "warningCodes": {},
+      "infoCodes": {
+        "FRR_HOST_PREREQUISITES": 1
+      },
+      "affectedSourceLines": 2,
+      "firstByCode": {
+        "FRR_PACKET_FILTER": {
+          "line": 181,
+          "message": "FRR route filters do not enforce transit ACLs. Translate and validate the Linux firewall separately."
+        },
+        "FRR_ACL_BINDING": {
+          "line": 18,
+          "message": "A Linux packet filter must replace this interface ACL before forwarding."
+        }
+      }
+    },
+    {
+      "candidate": false,
+      "errors": 325,
+      "warnings": 0,
+      "info": 0,
+      "errorCodes": {
+        "VLAN_UNSUPPORTED": 1,
+        "SWITCHING_UNSUPPORTED": 112,
+        "IOS_VLAN": 100,
+        "IOS_LAYER2": 112
+      },
+      "warningCodes": {},
+      "infoCodes": {},
+      "affectedSourceLines": 894,
+      "firstByCode": {
+        "VLAN_UNSUPPORTED": {
+          "line": 5,
+          "message": "The target profile cannot establish the source VLAN database. Supply a separate switching design."
+        },
+        "SWITCHING_UNSUPPORTED": {
+          "line": 211,
+          "message": "Port-Channel10 requires a VLAN or aggregation service outside this target profile."
+        },
+        "IOS_VLAN": {
+          "line": 5,
+          "message": "Switch VLANs require an explicit bridge-domain design for this router profile."
+        },
+        "IOS_LAYER2": {
+          "line": 213,
+          "message": "Switching, bundling or bridging needs a validated IOS XE service design. No routed fallback was generated."
+        }
+      }
+    },
+    {
+      "candidate": false,
+      "errors": 338,
+      "warnings": 0,
+      "info": 0,
+      "errorCodes": {
+        "VLAN_UNSUPPORTED": 1,
+        "SWITCHING_UNSUPPORTED": 112,
+        "MAP_MISSING": 13,
+        "IOS_VLAN": 100,
+        "IOS_LAYER2": 112
+      },
+      "warningCodes": {},
+      "infoCodes": {},
+      "affectedSourceLines": 898,
+      "firstByCode": {
+        "VLAN_UNSUPPORTED": {
+          "line": 5,
+          "message": "The target profile cannot establish the source VLAN database. Supply a separate switching design."
+        },
+        "SWITCHING_UNSUPPORTED": {
+          "line": 211,
+          "message": "Port-Channel10 requires a VLAN or aggregation service outside this target profile."
+        },
+        "MAP_MISSING": {
+          "line": 237,
+          "message": "Ethernet1/13 No unused data port. Extend the inventory or change profiles."
+        },
+        "IOS_VLAN": {
+          "line": 5,
+          "message": "Switch VLANs require an explicit bridge-domain design for this router profile."
+        },
+        "IOS_LAYER2": {
+          "line": 213,
+          "message": "Switching, bundling or bridging needs a validated IOS XE service design. No routed fallback was generated."
+        }
+      }
+    },
+    {
+      "candidate": true,
+      "errors": 0,
+      "warnings": 0,
+      "info": 0,
+      "errorCodes": {},
+      "warningCodes": {},
+      "infoCodes": {},
+      "affectedSourceLines": 0,
+      "candidateSha256": "fc5b0c85e6f716af636cec7fc744e64f37d02a7baa45db439f9afa8af64e4bc0",
+      "candidateLines": 926
+    },
+    {
+      "candidate": false,
+      "errors": 325,
+      "warnings": 0,
+      "info": 0,
+      "errorCodes": {
+        "VLAN_UNSUPPORTED": 1,
+        "SWITCHING_UNSUPPORTED": 112,
+        "IOS_VLAN": 100,
+        "IOS_LAYER2": 112
+      },
+      "warningCodes": {},
+      "infoCodes": {},
+      "affectedSourceLines": 894,
+      "firstByCode": {
+        "VLAN_UNSUPPORTED": {
+          "line": 5,
+          "message": "The target profile cannot establish the source VLAN database. Supply a separate switching design."
+        },
+        "SWITCHING_UNSUPPORTED": {
+          "line": 211,
+          "message": "Port-Channel10 requires a VLAN or aggregation service outside this target profile."
+        },
+        "IOS_VLAN": {
+          "line": 5,
+          "message": "Switch VLANs require an explicit bridge-domain design for this router profile."
+        },
+        "IOS_LAYER2": {
+          "line": 213,
+          "message": "Switching, bundling or bridging needs a validated IOSv service design. No routed fallback was generated."
+        }
+      }
+    },
+    {
+      "candidate": false,
+      "errors": 121,
+      "warnings": 0,
+      "info": 0,
+      "errorCodes": {
+        "VLAN_UNSUPPORTED": 1,
+        "SWITCHING_UNSUPPORTED": 112,
+        "MAP_MISSING": 6,
+        "JUNOS_TARGET": 2
+      },
+      "warningCodes": {},
+      "infoCodes": {},
+      "affectedSourceLines": 875,
+      "firstByCode": {
+        "VLAN_UNSUPPORTED": {
+          "line": 5,
+          "message": "The target profile cannot establish the source VLAN database. Supply a separate switching design."
+        },
+        "SWITCHING_UNSUPPORTED": {
+          "line": 211,
+          "message": "Port-Channel10 requires a VLAN or aggregation service outside this target profile."
+        },
+        "MAP_MISSING": {
+          "line": 597,
+          "message": "Ethernet1/11 No unused data port. Extend the inventory or change profiles."
+        },
+        "JUNOS_TARGET": {
+          "line": 5,
+          "message": "VLANs require a separate bridge-domain design on this MX profile."
+        }
+      }
+    },
+    {
+      "candidate": true,
+      "errors": 0,
+      "warnings": 0,
+      "info": 0,
+      "errorCodes": {},
+      "warningCodes": {},
+      "infoCodes": {},
+      "affectedSourceLines": 0,
+      "candidateSha256": "7771a23316293eb72dc899e848cff7680897173ba3a55dfe6cd1eaf4cfece683",
+      "candidateLines": 1171
+    },
+    {
+      "candidate": false,
+      "errors": 226,
+      "warnings": 0,
+      "info": 1,
+      "errorCodes": {
+        "VLAN_UNSUPPORTED": 1,
+        "SWITCHING_UNSUPPORTED": 112,
+        "FRR_VLANS": 1,
+        "FRR_LINK_MODE": 112
+      },
+      "warningCodes": {},
+      "infoCodes": {
+        "FRR_HOST_PREREQUISITES": 1
+      },
+      "affectedSourceLines": 280,
+      "firstByCode": {
+        "VLAN_UNSUPPORTED": {
+          "line": 5,
+          "message": "The target profile cannot establish the source VLAN database. Supply a separate switching design."
+        },
+        "SWITCHING_UNSUPPORTED": {
+          "line": 211,
+          "message": "Port-Channel10 requires a VLAN or aggregation service outside this target profile."
+        },
+        "FRR_VLANS": {
+          "line": 5,
+          "message": "Linux bridge and VLAN membership require an independent host configuration."
+        },
+        "FRR_LINK_MODE": {
+          "line": 210,
+          "message": "Switch ports, services and bundles require independent Linux link configuration."
+        }
+      }
+    },
+    {
+      "candidate": false,
+      "errors": 4,
+      "warnings": 0,
+      "info": 1,
+      "errorCodes": {
+        "IOS_COMMUNITY": 4
+      },
+      "warningCodes": {},
+      "infoCodes": {
+        "FRR_HOST_STATE": 1
+      },
+      "affectedSourceLines": 16,
+      "firstByCode": {
+        "IOS_COMMUNITY": {
+          "line": 898,
+          "message": "Confirm supported BGP community families. Do not drop large communities."
+        }
+      }
+    },
+    {
+      "candidate": false,
+      "errors": 14,
+      "warnings": 0,
+      "info": 1,
+      "errorCodes": {
+        "MAP_MISSING": 10,
+        "IOS_COMMUNITY": 4
+      },
+      "warningCodes": {},
+      "infoCodes": {
+        "FRR_HOST_STATE": 1
+      },
+      "affectedSourceLines": 26,
+      "firstByCode": {
+        "MAP_MISSING": {
+          "line": 20,
+          "message": "eth3 No unused data port. Extend the inventory or change profiles."
+        },
+        "IOS_COMMUNITY": {
+          "line": 898,
+          "message": "Confirm supported BGP community families. Do not drop large communities."
+        }
+      }
+    },
+    {
+      "candidate": true,
+      "errors": 0,
+      "warnings": 0,
+      "info": 2,
+      "errorCodes": {},
+      "warningCodes": {},
+      "infoCodes": {
+        "FRR_HOST_STATE": 1,
+        "NO_DIRECT_OUTPUT": 1
+      },
+      "affectedSourceLines": 0,
+      "candidateSha256": "bfd4f2320eb15bffd31c10f9a6228202d8185ef7f09c415686d4dadc44d23f16",
+      "candidateLines": 1175
+    },
+    {
+      "candidate": false,
+      "errors": 7,
+      "warnings": 0,
+      "info": 1,
+      "errorCodes": {
+        "ROUTE_PREFERENCE": 1,
+        "MAP_MISSING": 3,
+        "JUNOS_TARGET": 3
+      },
+      "warningCodes": {},
+      "infoCodes": {
+        "FRR_HOST_STATE": 1
+      },
+      "affectedSourceLines": 276,
+      "firstByCode": {
+        "ROUTE_PREFERENCE": {
+          "line": 893,
+          "message": "The relative order of OSPF and imported BGP routes can change. Resolve protocol preferences before migration."
+        },
+        "MAP_MISSING": {
+          "line": 56,
+          "message": "eth10 No unused data port. Extend the inventory or change profiles."
+        },
+        "JUNOS_TARGET": {
+          "line": 56,
+          "message": "Only routed physical interfaces and lo0 unit 0 can be emitted for this Junos target."
+        }
+      }
+    },
+    {
+      "candidate": false,
+      "errors": 4,
+      "warnings": 1,
+      "info": 1,
+      "errorCodes": {
+        "NX_BGP_NEIGHBOR": 4
+      },
+      "warningCodes": {
+        "NX_OSPF_COST": 1
+      },
+      "infoCodes": {
+        "FRR_HOST_STATE": 1
+      },
+      "affectedSourceLines": 16,
+      "firstByCode": {
+        "NX_BGP_NEIGHBOR": {
+          "line": 898,
+          "message": "Large-community propagation is unverified. Standard and extended communities alone are insufficient."
+        }
+      }
+    },
+    {
+      "candidate": true,
+      "errors": 0,
+      "warnings": 0,
+      "info": 2,
+      "errorCodes": {},
+      "warningCodes": {},
+      "infoCodes": {
+        "FRR_HOST_STATE": 1,
+        "FRR_HOST_PREREQUISITES": 1
+      },
+      "affectedSourceLines": 0,
+      "candidateSha256": "8549f126f158e6d964a50427caa79f52dbe186024cd478fc494fa27040ab95a2",
+      "candidateLines": 1185
+    }
+  ]
+}

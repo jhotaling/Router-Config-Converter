@@ -1,0 +1,736 @@
+{
+  "date": "2026-12-30T15:12:12.596Z",
+  "node": "v26.10.0",
+  "platform": "win32",
+  "manifest": {
+    "version": "0.2.0",
+    "buildId": "9579f1b1bdf5da5b38f2d56defc125805c1168eb26b4ffc9424a142e66c6b24e",
+    "hashes": {
+      "RouteShift.html": "0f30fd6dc375e0f888295a949d1643e4299149869cea7f82c466117ad68e5548",
+      "routeshift.mjs": "b1192fa7856baa6cc099b2f4a106aba6fbfa07e18bb5139bd9fef6b8a4ab3f81"
+    }
+  },
+  "command": "node qa/resilience/run.mjs",
+  "scope": "Static isolated model. No native vendor CLI or live device traffic.",
+  "cases": [
+    {
+      "id": "X01",
+      "input": "X01-iosxe-edge.cfg",
+      "sourceHash": "1f15c64e509c5d815776d99f5dce18ee661bf66b62377c8701c4b1afcfb718d6",
+      "options": {
+        "source": "iosxe",
+        "target": "eos",
+        "sourceModel": "ASR-920-24SZ-IM",
+        "sourceVersion": "17.x",
+        "targetModel": "7020SR-24C2",
+        "targetVersion": "4.x",
+        "confirmed": true,
+        "mapping": {
+          "GigabitEthernet0/0/1": "Ethernet1",
+          "GigabitEthernet0/0/2": "Ethernet2"
+        }
+      },
+      "checks": [
+        {
+          "name": "Complete candidate",
+          "pass": true
+        },
+        {
+          "name": "Audit and traceability",
+          "pass": true
+        },
+        {
+          "name": "All ports, tables, addresses and static paths",
+          "pass": true
+        },
+        {
+          "name": "Normal forwarding and longest match",
+          "pass": true
+        },
+        {
+          "name": "Failed links, standby paths and isolation",
+          "pass": true
+        },
+        {
+          "name": "Workload-specific services",
+          "pass": true
+        },
+        {
+          "name": "Negative controls on disposable target copies",
+          "pass": true
+        },
+        {
+          "name": "Port collision, stale candidate cleanup and recovery",
+          "pass": true
+        },
+        {
+          "name": "Unknown command and fake secret refused without disclosure",
+          "pass": true
+        },
+        {
+          "name": "Unreachable next hops across a large input",
+          "pass": true
+        }
+      ],
+      "inputLines": 849,
+      "samples": 11,
+      "routes": 827,
+      "outages": 4,
+      "lookups": 13956,
+      "sourceModel": {
+        "inventory": "e4b1a7b060c3ee0b51d09695259291fff0f248ced56d0102def4540d7da15142",
+        "behavior": "b698ddd0ad2ef00e401a003b5065c7354e11fa99db923da753dab9b3a8afe645",
+        "service": null
+      },
+      "diagnostics": {
+        "error": 0,
+        "warning": 0,
+        "info": 0
+      },
+      "codes": [],
+      "candidateHash": "ee436bde8a48baf13f704761b99315f4b2f9044423960d4cb037def21a3b42c8",
+      "targetLines": 844,
+      "targetModel": {
+        "inventory": "e4b1a7b060c3ee0b51d09695259291fff0f248ced56d0102def4540d7da15142",
+        "behavior": "b698ddd0ad2ef00e401a003b5065c7354e11fa99db923da753dab9b3a8afe645",
+        "service": null
+      },
+      "faultsDetected": [
+        "Shadow a /32 exception",
+        "Drop the last static path at target line 844"
+      ],
+      "maskedLine": 849,
+      "corruption": {
+        "damaged": 540,
+        "located": 540,
+        "first": 309,
+        "last": 848,
+        "digest": "8fdea3cf659563ba3a786113420947cf3cafa40cbe3d1823ed543ba7effcd9a0"
+      },
+      "score": 10
+    },
+    {
+      "id": "X02",
+      "input": "X02-junos-regional.set",
+      "sourceHash": "67f32d83cb65784f2893393b59820cbbbc585d6a124109fec4853f19bf5410f0",
+      "options": {
+        "source": "junos",
+        "target": "iosxe",
+        "sourceModel": "vMX",
+        "sourceVersion": "22.x",
+        "targetModel": "ISR 4331",
+        "targetVersion": "17.x",
+        "confirmed": true,
+        "mapping": {
+          "ge-0/0/0": "GigabitEthernet0/0/1",
+          "ge-0/0/1": "GigabitEthernet0/0/2"
+        }
+      },
+      "checks": [
+        {
+          "name": "Complete candidate",
+          "pass": true
+        },
+        {
+          "name": "Audit and traceability",
+          "pass": true
+        },
+        {
+          "name": "All ports, tables, addresses and static paths",
+          "pass": true
+        },
+        {
+          "name": "Normal forwarding and longest match",
+          "pass": true
+        },
+        {
+          "name": "Failed links, standby paths and isolation",
+          "pass": true
+        },
+        {
+          "name": "Workload-specific services",
+          "pass": true
+        },
+        {
+          "name": "Negative controls on disposable target copies",
+          "pass": true
+        },
+        {
+          "name": "Port collision, stale candidate cleanup and recovery",
+          "pass": true
+        },
+        {
+          "name": "Unknown command and fake secret refused without disclosure",
+          "pass": true
+        },
+        {
+          "name": "Unreachable next hops across a large input",
+          "pass": true
+        }
+      ],
+      "inputLines": 830,
+      "samples": 9,
+      "routes": 816,
+      "outages": 4,
+      "lookups": 21024,
+      "sourceModel": {
+        "inventory": "63bcb683a6eef744cd9826e0f8edced4bff8b20f53a1a218dc4139352f60fab5",
+        "behavior": "264cc64d3b4ffe40ea4cb06b3ccac770116606bd020b9f437bd297e571d5bda7",
+        "service": null
+      },
+      "diagnostics": {
+        "error": 0,
+        "warning": 0,
+        "info": 0
+      },
+      "codes": [],
+      "candidateHash": "ec1a9d38953845d95ccccdec4ab66926ab2f0288b651ece490d4e10ed79e9fa7",
+      "targetLines": 857,
+      "targetModel": {
+        "inventory": "63bcb683a6eef744cd9826e0f8edced4bff8b20f53a1a218dc4139352f60fab5",
+        "behavior": "264cc64d3b4ffe40ea4cb06b3ccac770116606bd020b9f437bd297e571d5bda7",
+        "service": null
+      },
+      "faultsDetected": [
+        "Swap Clinic transit hop",
+        "Drop the last static path at target line 856"
+      ],
+      "maskedLine": 831,
+      "corruption": {
+        "damaged": 540,
+        "located": 540,
+        "first": 289,
+        "last": 830,
+        "digest": "1ba84ec9047603ae31cf4526e251a90e07cc98b6fdf9e94c2ceb64b8567606c7"
+      },
+      "score": 10
+    },
+    {
+      "id": "X03",
+      "input": "X03-eos-core.cfg",
+      "sourceHash": "a5a325c83294f840660ca394952cb6fd395daf8d6e82fb72ce34cb90cfc69efd",
+      "options": {
+        "source": "eos",
+        "target": "junos",
+        "sourceModel": "7020SR-24C2",
+        "sourceVersion": "4.x",
+        "targetModel": "vMX",
+        "targetVersion": "22.x",
+        "confirmed": true,
+        "mapping": {
+          "Ethernet1": "ge-0/0/0",
+          "Ethernet2": "ge-0/0/1"
+        }
+      },
+      "checks": [
+        {
+          "name": "Complete candidate",
+          "pass": true
+        },
+        {
+          "name": "Audit and traceability",
+          "pass": true
+        },
+        {
+          "name": "All ports, tables, addresses and static paths",
+          "pass": true
+        },
+        {
+          "name": "Normal forwarding and longest match",
+          "pass": true
+        },
+        {
+          "name": "Failed links, standby paths and isolation",
+          "pass": true
+        },
+        {
+          "name": "Workload-specific services",
+          "pass": true
+        },
+        {
+          "name": "Negative controls on disposable target copies",
+          "pass": true
+        },
+        {
+          "name": "Port collision, stale candidate cleanup and recovery",
+          "pass": true
+        },
+        {
+          "name": "Unknown command and fake secret refused without disclosure",
+          "pass": true
+        },
+        {
+          "name": "Unreachable next hops across a large input",
+          "pass": true
+        }
+      ],
+      "inputLines": 864,
+      "samples": 9,
+      "routes": 840,
+      "outages": 4,
+      "lookups": 5152,
+      "sourceModel": {
+        "inventory": "48873ae5e947fda0d07e9438040da812037663238cfbe2f51ca6d32277cda723",
+        "behavior": "95ce1739cec41d3b49fa9b024ffbd56b6fb9ce3da397093b6d1fdb0bf9bb1343",
+        "service": null
+      },
+      "diagnostics": {
+        "error": 0,
+        "warning": 1,
+        "info": 1
+      },
+      "codes": [
+        "JUNOS_ECMP_LAB",
+        "NO_DIRECT_OUTPUT"
+      ],
+      "candidateHash": "c0ec83b5a342749d4209b2a0d64ed225740a02894fbe210530e2dbd551b70f72",
+      "targetLines": 853,
+      "targetModel": {
+        "inventory": "48873ae5e947fda0d07e9438040da812037663238cfbe2f51ca6d32277cda723",
+        "behavior": "95ce1739cec41d3b49fa9b024ffbd56b6fb9ce3da397093b6d1fdb0bf9bb1343",
+        "service": null
+      },
+      "faultsDetected": [
+        "Convert a standby into an equal-cost path",
+        "Drop the last static path at target line 853"
+      ],
+      "maskedLine": 864,
+      "corruption": {
+        "damaged": 540,
+        "located": 540,
+        "first": 324,
+        "last": 863,
+        "digest": "d8014bf13d767efecfd78ad2d8bd488cce98cbe4e96c5521ef694683f0090a53"
+      },
+      "score": 10
+    },
+    {
+      "id": "X04",
+      "input": "X04-iosxe-policy.cfg",
+      "sourceHash": "47b47f1a8fe4bee7939f32ec61dab1a6a6989a5c37240b58908af757cb06ef13",
+      "options": {
+        "source": "iosxe",
+        "target": "eos",
+        "sourceModel": "ASR-920-24SZ-IM",
+        "sourceVersion": "17.x",
+        "targetModel": "7020SR-24C2",
+        "targetVersion": "4.x",
+        "confirmed": true,
+        "mapping": {
+          "GigabitEthernet0/0/1": "Ethernet1",
+          "GigabitEthernet0/0/2": "Ethernet2"
+        }
+      },
+      "checks": [
+        {
+          "name": "Complete candidate",
+          "pass": true
+        },
+        {
+          "name": "Audit and traceability",
+          "pass": true
+        },
+        {
+          "name": "All ports, tables, addresses and static paths",
+          "pass": true
+        },
+        {
+          "name": "Normal forwarding and longest match",
+          "pass": true
+        },
+        {
+          "name": "Failed links, standby paths and isolation",
+          "pass": true
+        },
+        {
+          "name": "Workload-specific services",
+          "pass": true
+        },
+        {
+          "name": "Negative controls on disposable target copies",
+          "pass": true
+        },
+        {
+          "name": "Port collision, stale candidate cleanup and recovery",
+          "pass": true
+        },
+        {
+          "name": "Unknown command and fake secret refused without disclosure",
+          "pass": true
+        },
+        {
+          "name": "Unreachable next hops across a large input",
+          "pass": true
+        }
+      ],
+      "inputLines": 1161,
+      "samples": 4,
+      "routes": 160,
+      "outages": 4,
+      "lookups": 1980,
+      "sourceModel": {
+        "inventory": "07578de01380f3da828bdcb9a379812be819b01f15fc0fd3f981bcb7b08d3448",
+        "behavior": "9e1b72c21a0b5223454d2e751f7aa672e53471edf0290469b1102e1aceb3578a",
+        "service": {
+          "peerFacts": [
+            [
+              "192.0.2.2",
+              65020,
+              "local-preference 220",
+              "metric 30"
+            ]
+          ],
+          "imports": 160,
+          "exports": 160,
+          "denied": 640,
+          "acl": {
+            "permit": 480,
+            "deny": 480
+          }
+        }
+      },
+      "diagnostics": {
+        "error": 0,
+        "warning": 0,
+        "info": 0
+      },
+      "codes": [],
+      "candidateHash": "08caeef9e5fafab28345ec0008be0cd480facc53b15e2cc47f9300538e5e3f1a",
+      "targetLines": 1152,
+      "targetModel": {
+        "inventory": "07578de01380f3da828bdcb9a379812be819b01f15fc0fd3f981bcb7b08d3448",
+        "behavior": "9e1b72c21a0b5223454d2e751f7aa672e53471edf0290469b1102e1aceb3578a",
+        "service": {
+          "peerFacts": [
+            [
+              "192.0.2.2",
+              65020,
+              "local-preference 220",
+              "metric 30"
+            ]
+          ],
+          "imports": 160,
+          "exports": 160,
+          "denied": 640,
+          "acl": {
+            "permit": 480,
+            "deny": 480
+          }
+        }
+      },
+      "faultsDetected": [
+        "Change the first TCP permit to deny",
+        "Drop the last static path at target line 986"
+      ],
+      "maskedLine": 1161,
+      "corruption": {
+        "damaged": 160,
+        "located": 160,
+        "first": 20,
+        "last": 179,
+        "digest": "4ac649e1b910c5ade05f015efcd0a6018b207265f158471a8302442f74d87c0c"
+      },
+      "score": 10
+    },
+    {
+      "id": "X05",
+      "input": "X05-nxos-campus.cfg",
+      "sourceHash": "c03a418a55119716476cc7bb5800c33836d2d6faf9de9920d2381a41849e5076",
+      "options": {
+        "source": "nxos",
+        "target": "eos",
+        "sourceModel": "N9K-C93180YC-EX",
+        "sourceVersion": "10.x",
+        "targetModel": "7020SR-24C2",
+        "targetVersion": "4.x",
+        "confirmed": true,
+        "mapping": {
+          "Ethernet1/1": "Ethernet1",
+          "Ethernet1/2": "Ethernet2",
+          "Ethernet1/3": "Ethernet3",
+          "Ethernet1/4": "Ethernet4",
+          "Ethernet1/5": "Ethernet5",
+          "Ethernet1/6": "Ethernet6",
+          "Ethernet1/7": "Ethernet7",
+          "Ethernet1/8": "Ethernet8",
+          "Ethernet1/9": "Ethernet9",
+          "Ethernet1/10": "Ethernet10",
+          "Ethernet1/11": "Ethernet11",
+          "Ethernet1/12": "Ethernet12",
+          "Ethernet1/13": "Ethernet13",
+          "Ethernet1/14": "Ethernet14",
+          "Ethernet1/15": "Ethernet15",
+          "Ethernet1/16": "Ethernet16"
+        }
+      },
+      "checks": [
+        {
+          "name": "Complete candidate",
+          "pass": true
+        },
+        {
+          "name": "Audit and traceability",
+          "pass": true
+        },
+        {
+          "name": "All ports, tables, addresses and static paths",
+          "pass": true
+        },
+        {
+          "name": "Normal forwarding and longest match",
+          "pass": true
+        },
+        {
+          "name": "Failed links, standby paths and isolation",
+          "pass": true
+        },
+        {
+          "name": "Workload-specific services",
+          "pass": true
+        },
+        {
+          "name": "Negative controls on disposable target copies",
+          "pass": true
+        },
+        {
+          "name": "Port collision, stale candidate cleanup and recovery",
+          "pass": true
+        },
+        {
+          "name": "Unknown command and fake secret refused without disclosure",
+          "pass": true
+        },
+        {
+          "name": "Unreachable next hops across a large input",
+          "pass": true
+        }
+      ],
+      "inputLines": 936,
+      "samples": 17,
+      "routes": 8,
+      "outages": 6,
+      "lookups": 18960,
+      "sourceModel": {
+        "inventory": "dea43a7f6dc1e3364bdd68529ed1b8b80884ce7781e496e76634e4000ffc5bac",
+        "behavior": "ac2f12d336a053828a5cbd2c84e9d469ab7b4ec764217da0006367b69a1e45d1",
+        "service": {
+          "trunks": 12,
+          "permitted": 100,
+          "denied": 300,
+          "activeAfterLegLoss": 192,
+          "downAfterBoth": 96
+        }
+      },
+      "diagnostics": {
+        "error": 0,
+        "warning": 0,
+        "info": 0
+      },
+      "codes": [],
+      "candidateHash": "998da282dd9eceea7a531ac4bc710a0643ac1b959d8629684d1dcc85606dd041",
+      "targetLines": 926,
+      "targetModel": {
+        "inventory": "dea43a7f6dc1e3364bdd68529ed1b8b80884ce7781e496e76634e4000ffc5bac",
+        "behavior": "ac2f12d336a053828a5cbd2c84e9d469ab7b4ec764217da0006367b69a1e45d1",
+        "service": {
+          "trunks": 12,
+          "permitted": 100,
+          "denied": 300,
+          "activeAfterLegLoss": 192,
+          "downAfterBoth": 96
+        }
+      },
+      "faultsDetected": [
+        "Admit the wrong native VLAN",
+        "Drop the last static path at target line 926"
+      ],
+      "maskedLine": 937,
+      "corruption": {
+        "damaged": 8,
+        "located": 8,
+        "first": 206,
+        "last": 756,
+        "digest": "daacc97db8a76e8f4bbb28f845729be53221d024f0096387cfd5cc4a26ed2f15"
+      },
+      "score": 10
+    },
+    {
+      "id": "X06",
+      "input": "X06-frr-fabric.cfg",
+      "sourceHash": "190d45100145019d5de809928b8a22ab5f36a2b673275dec1cfa287c984817f8",
+      "options": {
+        "source": "frr",
+        "target": "eos",
+        "sourceModel": "Linux",
+        "sourceVersion": "10.x",
+        "targetModel": "7020SR-24C2",
+        "targetVersion": "4.x",
+        "confirmed": true,
+        "mapping": {
+          "eth0": "Ethernet1",
+          "eth1": "Ethernet2",
+          "eth2": "Ethernet3",
+          "eth3": "Ethernet4",
+          "eth4": "Ethernet5",
+          "eth5": "Ethernet6",
+          "eth6": "Ethernet7",
+          "eth7": "Ethernet8",
+          "eth8": "Ethernet9",
+          "eth9": "Ethernet10",
+          "eth10": "Ethernet11",
+          "eth11": "Ethernet12",
+          "eth12": "Ethernet13"
+        }
+      },
+      "checks": [
+        {
+          "name": "Complete candidate",
+          "pass": true
+        },
+        {
+          "name": "Audit and traceability",
+          "pass": true
+        },
+        {
+          "name": "All ports, tables, addresses and static paths",
+          "pass": true
+        },
+        {
+          "name": "Normal forwarding and longest match",
+          "pass": true
+        },
+        {
+          "name": "Failed links, standby paths and isolation",
+          "pass": true
+        },
+        {
+          "name": "Workload-specific services",
+          "pass": true
+        },
+        {
+          "name": "Negative controls on disposable target copies",
+          "pass": true
+        },
+        {
+          "name": "Port collision, stale candidate cleanup and recovery",
+          "pass": true
+        },
+        {
+          "name": "Unknown command and fake secret refused without disclosure",
+          "pass": true
+        },
+        {
+          "name": "Unreachable next hops across a large input",
+          "pass": true
+        }
+      ],
+      "inputLines": 1172,
+      "samples": 4,
+      "routes": 256,
+      "outages": 15,
+      "lookups": 12390,
+      "sourceModel": {
+        "inventory": "59d5d336d298d7465c183de0e245fd1859daa2ec9b4751f3ebf5609ac21aa351",
+        "behavior": "f102d517ef4af0cb15176ccd886a2801416355fb0ba4d931b09253ea992e3c21",
+        "service": {
+          "peerFacts": [
+            [
+              "192.0.2.2",
+              65101,
+              "local-preference 200",
+              "metric 30"
+            ],
+            [
+              "192.0.2.6",
+              65102,
+              "local-preference 190",
+              "metric 35"
+            ],
+            [
+              "192.0.2.10",
+              65103,
+              "local-preference 180",
+              "metric 40"
+            ],
+            [
+              "192.0.2.14",
+              65104,
+              "local-preference 170",
+              "metric 45"
+            ]
+          ],
+          "imports": 256,
+          "exports": 256,
+          "denied": 1024,
+          "ospf": {
+            "active": 2,
+            "passive": 6
+          }
+        }
+      },
+      "diagnostics": {
+        "error": 0,
+        "warning": 0,
+        "info": 2
+      },
+      "codes": [
+        "FRR_HOST_STATE",
+        "NO_DIRECT_OUTPUT"
+      ],
+      "candidateHash": "bfd4f2320eb15bffd31c10f9a6228202d8185ef7f09c415686d4dadc44d23f16",
+      "targetLines": 1175,
+      "targetModel": {
+        "inventory": "59d5d336d298d7465c183de0e245fd1859daa2ec9b4751f3ebf5609ac21aa351",
+        "behavior": "f102d517ef4af0cb15176ccd886a2801416355fb0ba4d931b09253ea992e3c21",
+        "service": {
+          "peerFacts": [
+            [
+              "192.0.2.2",
+              65101,
+              "local-preference 200",
+              "metric 30"
+            ],
+            [
+              "192.0.2.6",
+              65102,
+              "local-preference 190",
+              "metric 35"
+            ],
+            [
+              "192.0.2.10",
+              65103,
+              "local-preference 180",
+              "metric 40"
+            ],
+            [
+              "192.0.2.14",
+              65104,
+              "local-preference 170",
+              "metric 45"
+            ]
+          ],
+          "imports": 256,
+          "exports": 256,
+          "denied": 1024,
+          "ospf": {
+            "active": 2,
+            "passive": 6
+          }
+        }
+      },
+      "faultsDetected": [
+        "Disable the first backbone adjacency",
+        "Drop the last static path at target line 886"
+      ],
+      "maskedLine": 1173,
+      "corruption": {
+        "damaged": 256,
+        "located": 256,
+        "first": 74,
+        "last": 329,
+        "digest": "1f7fbf80031f84f99fa9db6fda473218c97cd4b7ba3bf4a210acedc9e72a168e"
+      },
+      "score": 10
+    }
+  ]
+}

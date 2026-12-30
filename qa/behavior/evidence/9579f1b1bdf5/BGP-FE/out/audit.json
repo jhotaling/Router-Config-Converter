@@ -1,0 +1,314 @@
+{
+  "schemaVersion": 1,
+  "version": "0.2.0",
+  "status": "blocked",
+  "candidateAvailable": false,
+  "options": {
+    "source": "frr",
+    "target": "eos",
+    "sourceModel": "Linux",
+    "targetModel": "7020SR-24C2",
+    "sourceVersion": "10.x",
+    "targetVersion": "4.x",
+    "confirmed": true,
+    "fragment": false
+  },
+  "detection": {
+    "os": "frr",
+    "ambiguous": false,
+    "reasons": [
+      "FRRouting version or defaults",
+      "Linux interface names"
+    ],
+    "observedRelease": "10.0",
+    "version": "10.x",
+    "versionLine": 1
+  },
+  "counts": {
+    "severity": {
+      "error": 1,
+      "warning": 0,
+      "info": 1
+    },
+    "disposition": {
+      "preserved": 0,
+      "transformed": 0,
+      "needs input": 0,
+      "unsupported": 0,
+      "intentionally omitted": 6,
+      "unparsed": 1,
+      "withheld": 23
+    }
+  },
+  "inventory": {
+    "before": {
+      "interfaces": 2,
+      "addressed": 2,
+      "vlans": 0,
+      "services": 0,
+      "vrfs": 0,
+      "staticRoutes": 0,
+      "bgpPeers": 1,
+      "ospfProcesses": 0,
+      "prefixRules": 3,
+      "policyTerms": 2,
+      "aclRules": 0
+    },
+    "after": {
+      "interfaces": 0,
+      "addressed": 0,
+      "vlans": 0,
+      "services": 0,
+      "vrfs": 0,
+      "staticRoutes": 0,
+      "bgpPeers": 0,
+      "ospfProcesses": 0,
+      "prefixRules": 0,
+      "policyTerms": 0,
+      "aclRules": 0
+    }
+  },
+  "mappings": [
+    {
+      "source": "eth1",
+      "target": "Ethernet1",
+      "reason": "Explicit port selection. Confirm optics, cabling, speed and license in the lab."
+    },
+    {
+      "source": "eth2",
+      "target": "Ethernet2",
+      "reason": "Explicit port selection. Confirm optics, cabling, speed and license in the lab."
+    }
+  ],
+  "findings": [
+    {
+      "code": "FRR_HOST_STATE",
+      "message": "Linux must provide the intended links, VRF devices, table IDs, link membership, loopback devices, MTUs and administrative states. Verify IPv4 and IPv6 kernel forwarding, host firewall rules and reverse paths separately.",
+      "severity": "info",
+      "lines": [
+        1
+      ]
+    },
+    {
+      "code": "UNPARSED",
+      "message": "No translation rule matched. Check the selected source OS and inspect the original command. Unrecognized text is hidden for privacy.",
+      "severity": "error",
+      "lines": [
+        4
+      ]
+    }
+  ],
+  "statements": [
+    {
+      "line": 1,
+      "status": "intentionally omitted",
+      "reason": "FRR version header. Profile syntax and original release are recorded separately.",
+      "targets": []
+    },
+    {
+      "line": 2,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "FRR profile",
+      "targets": []
+    },
+    {
+      "line": 3,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "Hostname",
+      "targets": []
+    },
+    {
+      "line": 4,
+      "status": "unparsed",
+      "reason": "No rule matched this statement.",
+      "targets": []
+    },
+    {
+      "line": 5,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "eth1",
+      "targets": []
+    },
+    {
+      "line": 6,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "eth1",
+      "targets": []
+    },
+    {
+      "line": 7,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "eth1",
+      "targets": []
+    },
+    {
+      "line": 8,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 9,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "eth2",
+      "targets": []
+    },
+    {
+      "line": 10,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "eth2",
+      "targets": []
+    },
+    {
+      "line": 11,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "eth2",
+      "targets": []
+    },
+    {
+      "line": 12,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 13,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "IN",
+      "targets": []
+    },
+    {
+      "line": 14,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "IN",
+      "targets": []
+    },
+    {
+      "line": 15,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "OUT",
+      "targets": []
+    },
+    {
+      "line": 16,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "IMPORT",
+      "targets": []
+    },
+    {
+      "line": 17,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "IMPORT",
+      "targets": []
+    },
+    {
+      "line": 18,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 19,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "EXPORT",
+      "targets": []
+    },
+    {
+      "line": 20,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "EXPORT",
+      "targets": []
+    },
+    {
+      "line": 21,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 22,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "BGP 65010",
+      "targets": []
+    },
+    {
+      "line": 23,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "BGP 65010",
+      "targets": []
+    },
+    {
+      "line": 24,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "BGP neighbor 192.0.2.2",
+      "targets": []
+    },
+    {
+      "line": 25,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "BGP 65010",
+      "targets": []
+    },
+    {
+      "line": 26,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "BGP 65010",
+      "targets": []
+    },
+    {
+      "line": 27,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "BGP neighbor 192.0.2.2",
+      "targets": []
+    },
+    {
+      "line": 28,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "BGP neighbor 192.0.2.2",
+      "targets": []
+    },
+    {
+      "line": 29,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "BGP 65010",
+      "targets": []
+    },
+    {
+      "line": 30,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    }
+  ],
+  "output": [],
+  "evidence": {
+    "source": "offline translation",
+    "nativeSyntax": "unverified",
+    "forwarding": "unverified",
+    "virtualLab": "unrun",
+    "physicalDevice": "unrun"
+  }
+}

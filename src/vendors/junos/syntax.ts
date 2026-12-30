@@ -18,8 +18,38 @@ export function statements(ctx:ParseContext):Leaf[] {
   let pending:string[] = []
   let spans:number[] = []
   let comment = 0
+  let limit=false
   let mode:'set'|'tree'|undefined
   const fail = (n:number,reason:string) => ctx.issue(n,'JUNOS_SYNTAX',reason)
+  function add(leaf:Leaf) {
+    const {n,words}=leaf
+    if (limit) return
+    if (leaves.length>=30000) {
+      fail(n,'Expanded Junos statements exceed the supported 30,000-line limit.')
+      limit=true
+      return
+    }
+    const open=words.indexOf('[')
+    if (open===-1 && !words.includes(']')) {
+      leaves.push(leaf)
+      return
+    }
+    // A next-hop list is a set of independently addressable configuration
+    // paths. Policy lists and ordered expressions need different semantics.
+    const hops=words.slice(open+1,-1)
+    if (open<1 || words[open-1]!=='next-hop' || words.at(-1)!==']' ||
+        !hops.length || !hops.every(h=>/^[a-fA-F0-9.:]+$/.test(h)) || words.indexOf(']')!==words.length-1) {
+      fail(n,'Only complete static next-hop address lists are supported. Review the list and its order.')
+      return
+    }
+    const path=words.slice(0,open)
+    if (leaves.length+hops.length>30000) {
+      fail(n,'Expanded Junos statements exceed the supported 30,000-line limit.')
+      limit=true
+      return
+    }
+    for (const hop of hops) leaves.push({...leaf,words:[...path,hop]})
+  }
   for (const line of ctx.lines) {
     const {n,text,skip}=line
     if (skip) continue
@@ -66,16 +96,20 @@ export function statements(ctx:ParseContext):Leaf[] {
     if (hadComment) line.text=tokens.map(t=>t.quoted?JSON.stringify(t.value):t.value).join(' ')
     const first = tokens[0].value
     if (first==='set' || first==='deactivate') {
-      if (mode==='tree' || tokens.length<3 || tokens.length>128 || tokens.some(t=>!t.quoted && /^[{};[\]]$/.test(t.value))) {
+      if (mode==='tree' || tokens.length<3 || tokens.length>128 || tokens.some(t=>!t.quoted && /^[{};]$/.test(t.value))) {
         fail(n,'Expected one complete set statement per line. Check lists and mixed input formats.')
         continue
       }
       mode='set'
       const words = tokens.slice(1).map(t=>t.value)
       if (first==='deactivate') {
+        if (words.includes('[') || words.includes(']')) {
+          fail(n,'Expand deactivation lists to individual paths before conversion.')
+          continue
+        }
         disabled.add(JSON.stringify(words))
         ctx.omit(n,'Deactivated Junos configuration path')
-      } else leaves.push({n,words,lines:[n]})
+      } else add({n,words,lines:[n]})
       continue
     }
     if (mode==='set' || ['delete','replace:','activate','insert','rename'].includes(first)) {
@@ -85,14 +119,10 @@ export function statements(ctx:ParseContext):Leaf[] {
     mode='tree'
     for (const token of tokens) {
       const word=token.value
-      if (token.quoted || !['{','}',';','[',']'].includes(word)) {
+      if (token.quoted || !['{','}',';'].includes(word)) {
         if (pending.length>=128) {fail(n,'Statement too long. Check missing semicolons.');return []}
         pending.push(word)
         if (spans.at(-1)!==n) spans.push(n)
-        continue
-      }
-      if (word==='[' || word===']') {
-        fail(n,'Expand the Junos list into explicit statements and review policy ordering.')
         continue
       }
       if (word==='}') {
@@ -118,7 +148,7 @@ export function statements(ctx:ParseContext):Leaf[] {
         } else {
           const lines=[...new Set([...frames.flatMap(f=>f.lines),...spans,n])]
           for (const line of spans) if (line!==n) ctx.omit(line,'Continued Junos statement')
-          leaves.push({n,words:frames.flatMap(f=>f.words).concat(pending),lines})
+          add({n,words:frames.flatMap(f=>f.words).concat(pending),lines})
         }
       }
       pending=[]

@@ -1,0 +1,406 @@
+{
+  "schemaVersion": 1,
+  "version": "0.2.0",
+  "status": "candidate ready for lab",
+  "candidateAvailable": true,
+  "options": {
+    "source": "ios",
+    "target": "eos",
+    "sourceModel": "IOSv",
+    "targetModel": "7020SR-24C2",
+    "sourceVersion": "15.2",
+    "targetVersion": "4.x",
+    "confirmed": true,
+    "fragment": false
+  },
+  "detection": {
+    "os": "ios",
+    "ambiguous": false,
+    "reasons": [
+      "Classic IOS release",
+      "Dotted IPv4 netmask",
+      "Two-part Cisco interface name"
+    ],
+    "observedRelease": "15.2",
+    "version": "15.2",
+    "versionLine": 2
+  },
+  "counts": {
+    "severity": {
+      "error": 0,
+      "warning": 0,
+      "info": 0
+    },
+    "disposition": {
+      "preserved": 4,
+      "transformed": 9,
+      "needs input": 0,
+      "unsupported": 0,
+      "intentionally omitted": 8,
+      "unparsed": 0,
+      "withheld": 0
+    }
+  },
+  "inventory": {
+    "before": {
+      "interfaces": 3,
+      "addressed": 3,
+      "vlans": 0,
+      "services": 0,
+      "vrfs": 0,
+      "staticRoutes": 0,
+      "bgpPeers": 0,
+      "ospfProcesses": 0,
+      "prefixRules": 0,
+      "policyTerms": 0,
+      "aclRules": 3
+    },
+    "after": {
+      "interfaces": 3,
+      "addressed": 3,
+      "vlans": 0,
+      "services": 0,
+      "vrfs": 0,
+      "staticRoutes": 0,
+      "bgpPeers": 0,
+      "ospfProcesses": 0,
+      "prefixRules": 0,
+      "policyTerms": 0,
+      "aclRules": 3
+    }
+  },
+  "mappings": [
+    {
+      "source": "Loopback0",
+      "target": "Loopback0",
+      "reason": "Preserve the logical interface role in target syntax."
+    },
+    {
+      "source": "GigabitEthernet2/0",
+      "target": "Ethernet1",
+      "reason": "Explicit port selection. Confirm optics, cabling, speed and license in the lab."
+    },
+    {
+      "source": "GigabitEthernet3/0",
+      "target": "Ethernet2",
+      "reason": "Explicit port selection. Confirm optics, cabling, speed and license in the lab."
+    }
+  ],
+  "findings": [],
+  "statements": [
+    {
+      "line": 1,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 2,
+      "status": "intentionally omitted",
+      "reason": "Source release marker. Confirm the exact platform and version in the profile.",
+      "targets": []
+    },
+    {
+      "line": 3,
+      "status": "preserved",
+      "reason": "Translate the effective setting for hostname.",
+      "object": "hostname",
+      "targets": [
+        1
+      ]
+    },
+    {
+      "line": 4,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 5,
+      "status": "preserved",
+      "reason": "Keep the logical interface Loopback0.",
+      "object": "Loopback0",
+      "targets": [
+        7
+      ]
+    },
+    {
+      "line": 6,
+      "status": "transformed",
+      "reason": "Keep the host address and network prefix in the target notation.",
+      "object": "Loopback0",
+      "targets": [
+        8
+      ]
+    },
+    {
+      "line": 7,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 8,
+      "status": "transformed",
+      "reason": "Map GigabitEthernet2/0 to Ethernet1 and carry over its settings.",
+      "object": "GigabitEthernet2/0",
+      "targets": [
+        9,
+        10,
+        12,
+        13
+      ]
+    },
+    {
+      "line": 9,
+      "status": "transformed",
+      "reason": "Keep the host address and network prefix in the target notation.",
+      "object": "GigabitEthernet2/0",
+      "targets": [
+        11
+      ]
+    },
+    {
+      "line": 10,
+      "status": "preserved",
+      "reason": "Translate the effective setting for GigabitEthernet2/0.",
+      "object": "GigabitEthernet2/0",
+      "targets": [
+        12
+      ]
+    },
+    {
+      "line": 11,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 12,
+      "status": "transformed",
+      "reason": "Map GigabitEthernet3/0 to Ethernet2 and carry over its settings.",
+      "object": "GigabitEthernet3/0",
+      "targets": [
+        14,
+        15,
+        17,
+        18
+      ]
+    },
+    {
+      "line": 13,
+      "status": "transformed",
+      "reason": "Keep the host address and network prefix in the target notation.",
+      "object": "GigabitEthernet3/0",
+      "targets": [
+        16
+      ]
+    },
+    {
+      "line": 14,
+      "status": "preserved",
+      "reason": "Translate the effective setting for GigabitEthernet3/0.",
+      "object": "GigabitEthernet3/0",
+      "targets": [
+        17
+      ]
+    },
+    {
+      "line": 15,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 16,
+      "status": "transformed",
+      "reason": "Ordered IPv4 packet filter.",
+      "object": "ACL RESTRICT_HOST_TRAFFIC_IN",
+      "targets": [
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "line": 17,
+      "status": "transformed",
+      "reason": "Translate the effective setting for ACL RESTRICT_HOST_TRAFFIC_IN.",
+      "object": "ACL RESTRICT_HOST_TRAFFIC_IN",
+      "targets": [
+        3,
+        4
+      ]
+    },
+    {
+      "line": 18,
+      "status": "transformed",
+      "reason": "Translate the effective setting for ACL RESTRICT_HOST_TRAFFIC_IN.",
+      "object": "ACL RESTRICT_HOST_TRAFFIC_IN",
+      "targets": [
+        5
+      ]
+    },
+    {
+      "line": 19,
+      "status": "transformed",
+      "reason": "Translate the effective setting for ACL RESTRICT_HOST_TRAFFIC_IN.",
+      "object": "ACL RESTRICT_HOST_TRAFFIC_IN",
+      "targets": [
+        6
+      ]
+    },
+    {
+      "line": 20,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 21,
+      "status": "intentionally omitted",
+      "reason": "End of Cisco configuration",
+      "targets": []
+    }
+  ],
+  "output": [
+    {
+      "line": 1,
+      "lines": [
+        3
+      ],
+      "reason": "Preserve system name"
+    },
+    {
+      "line": 2,
+      "lines": [],
+      "reason": "Enable EOS forwarding in the default table"
+    },
+    {
+      "line": 3,
+      "lines": [
+        16,
+        17
+      ],
+      "reason": "Create an ordered IPv4 access list"
+    },
+    {
+      "line": 4,
+      "lines": [
+        16,
+        17
+      ],
+      "reason": "Preserve first-match order, address set and destination service"
+    },
+    {
+      "line": 5,
+      "lines": [
+        16,
+        18
+      ],
+      "reason": "Preserve first-match order, address set and destination service"
+    },
+    {
+      "line": 6,
+      "lines": [
+        16,
+        19
+      ],
+      "reason": "Preserve first-match order, address set and destination service"
+    },
+    {
+      "line": 7,
+      "lines": [
+        5
+      ],
+      "reason": "Use the selected EOS port or logical interface"
+    },
+    {
+      "line": 8,
+      "lines": [
+        6
+      ],
+      "reason": "Keep the host address and CIDR prefix length"
+    },
+    {
+      "line": 9,
+      "lines": [
+        8
+      ],
+      "reason": "Use the selected EOS port or logical interface"
+    },
+    {
+      "line": 10,
+      "lines": [
+        8
+      ],
+      "reason": "Make the EOS port routed before applying IP settings"
+    },
+    {
+      "line": 11,
+      "lines": [
+        9
+      ],
+      "reason": "Keep the host address and CIDR prefix length"
+    },
+    {
+      "line": 12,
+      "lines": [
+        8,
+        10
+      ],
+      "reason": "Apply inbound traffic filter"
+    },
+    {
+      "line": 13,
+      "lines": [
+        8
+      ],
+      "reason": "Enable the configured interface on the clean target"
+    },
+    {
+      "line": 14,
+      "lines": [
+        12
+      ],
+      "reason": "Use the selected EOS port or logical interface"
+    },
+    {
+      "line": 15,
+      "lines": [
+        12
+      ],
+      "reason": "Make the EOS port routed before applying IP settings"
+    },
+    {
+      "line": 16,
+      "lines": [
+        13
+      ],
+      "reason": "Keep the host address and CIDR prefix length"
+    },
+    {
+      "line": 17,
+      "lines": [
+        12,
+        14
+      ],
+      "reason": "Apply inbound traffic filter"
+    },
+    {
+      "line": 18,
+      "lines": [
+        12
+      ],
+      "reason": "Enable the configured interface on the clean target"
+    }
+  ],
+  "evidence": {
+    "source": "offline translation",
+    "nativeSyntax": "unverified",
+    "forwarding": "unverified",
+    "virtualLab": "unrun",
+    "physicalDevice": "unrun"
+  }
+}

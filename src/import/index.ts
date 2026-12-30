@@ -1,4 +1,5 @@
 import type { Detection, Finding, InputLine, OS } from '../types.ts'
+import { ProfileHints } from './hints.ts'
 
 export const MAX_BYTES = 4 * 1024 * 1024
 export const MAX_LINES = 30_000
@@ -32,7 +33,7 @@ const clues: Clue[] = [
   ['frr',10,/^frr (?:version|defaults)\b/i,'FRRouting version or defaults'],
   ['frr',4,/^(?:service integrated-vtysh-config|log syslog\b)/i,'vtysh service settings'],
   ['frr',4,/^interface (?:eth\d+|en[opsx]\w+|swp\d+|lo)\b/i,'Linux interface names'],
-  ['nxos',9,/^(?:!.*\bNX-OS\b|boot nxos |version \d+\.\d+\([^)]+\)|feature \S+|vpc domain \d+)/i,'NX-OS release or feature configuration'],
+  ['nxos',9,/^(?:!.*\bNX-OS\b|boot nxos |version (?:[5-9]|10)\.\d+\([^)]+\)|feature \S+|vpc domain \d+)/i,'NX-OS release or feature configuration'],
   ['nxos',4,/^(?:vrf context |vrf member |interface mgmt\d+|switchname )/i,'Nexus context or management syntax'],
   ['nxos',3,/^interface Ethernet\d+\/\d+$/i,'Slot and port Ethernet numbering'],
   ['eos',10,/^!\s*(?:device:.*\b(?:v?EOS|DCS-)|.*\bArista\b)/i,'Arista device header'],
@@ -40,22 +41,24 @@ const clues: Clue[] = [
   ['eos',3,/^interface (?:Ethernet\d+|Management\d+)$/i,'Single-number Ethernet or management port'],
   ['eos',2,/^ip routing$/i,'Explicit IP routing'],
   ['eos',1,/^ip address \d+\.\d+\.\d+\.\d+\/\d+/i,'IPv4 address in prefix form'],
-  ['iosxe',10,/^(?:version 1[67]\.|!\s*.*\b(?:IOS[ -]XE|ASR[- ]?920)\b|platform |license udi pid )/i,'IOS XE version or platform'],
+  ['iosxe',10,/^(?:version 1[67]\.(?!\d+[RX])|!\s*.*\b(?:IOS[ -]XE|ASR[- ]?920)\b|platform |license udi pid )/i,'IOS XE version or platform'],
   ['iosxe',7,/^(?:service instance \d+ ethernet|interface BDI\d+|rewrite ingress tag )/i,'Service instance or bridge domain'],
-  ['iosxe',4,/^interface (?:Ten)?GigabitEthernet\d+\/\d+\/\d+/i,'Three-part GigabitEthernet name'],
-  ['ios',9,/^version (?:1[0-5])\.\d+/i,'Classic IOS release'],
-  ['ios',3,/^interface (?:Fast|Gigabit)Ethernet\d+\/\d+$/i,'Two-part Cisco interface name'],
+  ['iosxe',4,/^interface (?:TenGigabitEthernet|GigabitEthernet|Gi|Te)\s*\d+\/\d+\/\d+/i,'Three-part GigabitEthernet name'],
+  ['ios',9,/^version 1[1-5]\.(?!\d+[RX])\d+/i,'Classic IOS release'],
+  ['ios',3,/^interface (?:(?:Fast|Gigabit)Ethernet|Gi|Fa)\s*\d+\/\d+$/i,'Two-part Cisco interface name'],
   ['ios',1,/^ip address [\d.]+ 255\./i,'Dotted IPv4 netmask']
 ]
 
-function detect(evidence: Set<Clue>): Detection {
+function detect(evidence: Set<Clue>,hints?:ProfileHints): Detection {
   const scores = new Map<OS,number>()
   for (const [os,weight] of evidence) scores.set(os,(scores.get(os) ?? 0)+weight)
   const [[os,score], [,second]] = [...scores].sort((a,b)=>b[1]-a[1]).concat([['ios',0],['ios',0]])
   const ambiguous = score < 4 || score-second < 2 || second >= 7
   const reasons = [...evidence].filter(c=>ambiguous || c[0]===os).map(c=>c[3])
+  if(second>=7)reasons.unshift('Conflicting dialect markers.')
   if (ambiguous) reasons.push('The syntax is shared or inconclusive. Choose the source OS manually.')
-  return {os: ambiguous ? 'unknown' : os, reasons, ambiguous}
+  const detected:Detection={os: ambiguous ? 'unknown' : os, reasons, ambiguous}
+  return hints&&second<7?hints.resolve(detected):detected
 }
 
 // Deliberately broad. Unknown statements are also masked by the engine after parsing.
@@ -79,6 +82,7 @@ export function prepare(raw:string):Prepared {
   const lines:InputLine[]=[]
   const findings:Finding[]=[]
   const evidence=new Set<Clue>()
+  const hints=new ProfileHints()
   const sensitive:number[]=[]
   let block: {kind:'banner'|'credential'; end:string; start:number} | undefined
   function issue(code:string,message:string,n:number,severity:Finding['severity']='error') {
@@ -98,7 +102,10 @@ export function prepare(raw:string):Prepared {
     let text=line.text
     if (!text) {skip('');continue}
     if (/^[!#]/.test(text)) {
-      if (text.startsWith('!')) for (const clue of clues) if (clue[2].test(text)) evidence.add(clue)
+      if(!privateCommand.test(text)){
+        hints.inspect(text,n)
+        if (text.startsWith('!')) for (const clue of clues) if (clue[2].test(text)) evidence.add(clue)
+      }
       skip('[comment]');continue
     }
     if (wrapper.test(text)) {skip('[wrapper]');continue}
@@ -128,11 +135,12 @@ export function prepare(raw:string):Prepared {
       sensitive.push(n)
       skip('[credential hidden]');continue
     }
+    hints.inspect(text,n)
     for (const clue of clues) if (clue[2].test(text)) evidence.add(clue)
   }
   if (sensitive.length) findings.push({code:'CREDENTIAL',severity:'error',lines:sensitive,
     message:'Sensitive settings were withheld. Remove them from a sanitized copy and plan separate credential provisioning for dependent services.'})
   if (block) issue('TRUNCATED_BLOCK','A protected block has no closing delimiter. Export the complete configuration.',block.start)
   if (!lines.some(l=>!l.skip)) findings.push({code:'EMPTY_INPUT',severity:'error',lines:[],message:'No usable configuration statements. Choose a complete, sanitized export.'})
-  return {lines,detection:detect(evidence),findings}
+  return {lines,detection:detect(evidence,hints),findings}
 }

@@ -1,0 +1,257 @@
+{
+  "schemaVersion": 1,
+  "version": "0.2.0",
+  "status": "candidate ready for lab",
+  "candidateAvailable": true,
+  "options": {
+    "source": "iosxe",
+    "target": "eos",
+    "sourceModel": "ASR-920-24SZ-IM",
+    "targetModel": "7020SR-24C2",
+    "sourceVersion": "17.x",
+    "targetVersion": "4.x",
+    "confirmed": true,
+    "fragment": false
+  },
+  "detection": {
+    "os": "iosxe",
+    "reasons": [
+      "IOS XE version or platform",
+      "Three-part GigabitEthernet name"
+    ],
+    "ambiguous": false
+  },
+  "counts": {
+    "severity": {
+      "error": 0,
+      "warning": 0,
+      "info": 0
+    },
+    "disposition": {
+      "preserved": 2,
+      "transformed": 4,
+      "needs input": 0,
+      "unsupported": 0,
+      "intentionally omitted": 4,
+      "unparsed": 0,
+      "withheld": 0
+    }
+  },
+  "inventory": {
+    "before": {
+      "interfaces": 2,
+      "addressed": 2,
+      "vlans": 0,
+      "services": 0,
+      "vrfs": 0,
+      "staticRoutes": 0,
+      "bgpPeers": 1,
+      "ospfProcesses": 0,
+      "prefixRules": 0,
+      "policyTerms": 0,
+      "aclRules": 0
+    },
+    "after": {
+      "interfaces": 2,
+      "addressed": 2,
+      "vlans": 0,
+      "services": 0,
+      "vrfs": 0,
+      "staticRoutes": 0,
+      "bgpPeers": 1,
+      "ospfProcesses": 0,
+      "prefixRules": 0,
+      "policyTerms": 0,
+      "aclRules": 0
+    }
+  },
+  "mappings": [
+    {
+      "source": "GigabitEthernet0/0/1",
+      "target": "Ethernet1",
+      "reason": "Explicit port selection. Confirm optics, cabling, speed and license in the lab."
+    },
+    {
+      "source": "GigabitEthernet0/0/0",
+      "target": "Ethernet2",
+      "reason": "Explicit port selection. Confirm optics, cabling, speed and license in the lab."
+    }
+  ],
+  "findings": [],
+  "statements": [
+    {
+      "line": 1,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 2,
+      "status": "transformed",
+      "reason": "Map GigabitEthernet0/0/1 to Ethernet1 and carry over its settings.",
+      "object": "GigabitEthernet0/0/1",
+      "targets": [
+        2,
+        3,
+        5
+      ]
+    },
+    {
+      "line": 3,
+      "status": "transformed",
+      "reason": "Keep the host address and network prefix in the target notation.",
+      "object": "GigabitEthernet0/0/1",
+      "targets": [
+        4
+      ]
+    },
+    {
+      "line": 4,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 5,
+      "status": "transformed",
+      "reason": "Map GigabitEthernet0/0/0 to Ethernet2 and carry over its settings.",
+      "object": "GigabitEthernet0/0/0",
+      "targets": [
+        6,
+        7,
+        9
+      ]
+    },
+    {
+      "line": 6,
+      "status": "transformed",
+      "reason": "Keep the host address and network prefix in the target notation.",
+      "object": "GigabitEthernet0/0/0",
+      "targets": [
+        8
+      ]
+    },
+    {
+      "line": 7,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 8,
+      "status": "preserved",
+      "reason": "Translate the effective setting for BGP.",
+      "object": "BGP",
+      "targets": [
+        10,
+        11
+      ]
+    },
+    {
+      "line": 9,
+      "status": "preserved",
+      "reason": "Translate the effective setting for BGP.",
+      "object": "BGP",
+      "targets": [
+        12
+      ]
+    },
+    {
+      "line": 10,
+      "status": "intentionally omitted",
+      "reason": "End of Cisco configuration",
+      "targets": []
+    }
+  ],
+  "output": [
+    {
+      "line": 1,
+      "lines": [],
+      "reason": "Enable EOS forwarding in the default table"
+    },
+    {
+      "line": 2,
+      "lines": [
+        2
+      ],
+      "reason": "Use the selected EOS port or logical interface"
+    },
+    {
+      "line": 3,
+      "lines": [
+        2
+      ],
+      "reason": "Make the EOS port routed before applying IP settings"
+    },
+    {
+      "line": 4,
+      "lines": [
+        3
+      ],
+      "reason": "Keep the host address and CIDR prefix length"
+    },
+    {
+      "line": 5,
+      "lines": [
+        2
+      ],
+      "reason": "Enable the configured interface on the clean target"
+    },
+    {
+      "line": 6,
+      "lines": [
+        5
+      ],
+      "reason": "Use the selected EOS port or logical interface"
+    },
+    {
+      "line": 7,
+      "lines": [
+        5
+      ],
+      "reason": "Make the EOS port routed before applying IP settings"
+    },
+    {
+      "line": 8,
+      "lines": [
+        6
+      ],
+      "reason": "Keep the host address and CIDR prefix length"
+    },
+    {
+      "line": 9,
+      "lines": [
+        5
+      ],
+      "reason": "Enable the configured interface on the clean target"
+    },
+    {
+      "line": 10,
+      "lines": [
+        8
+      ],
+      "reason": "Native Arista EOS syntax"
+    },
+    {
+      "line": 11,
+      "lines": [
+        8
+      ],
+      "reason": "Preserve external, internal and local BGP administrative distances"
+    },
+    {
+      "line": 12,
+      "lines": [
+        9
+      ],
+      "reason": "Preserve effective BGP neighbor settings"
+    }
+  ],
+  "evidence": {
+    "source": "offline translation",
+    "nativeSyntax": "unverified",
+    "forwarding": "unverified",
+    "virtualLab": "unrun",
+    "physicalDevice": "unrun"
+  }
+}

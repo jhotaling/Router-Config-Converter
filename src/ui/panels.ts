@@ -4,7 +4,7 @@ import { profiles, directions } from '../profiles.ts'
 import { examples } from '../examples.ts'
 import { inventoryFor } from '../services/index.ts'
 import { canExport } from '../reports/index.ts'
-import { chassis, icon, logo, type Glyph } from './icons.ts'
+import { icon, logo, type Glyph } from './icons.ts'
 import { escapeHtml as e, link, tint, portFacts, totals, type Selection, type Side } from './view.ts'
 
 type Choice=[string,string]
@@ -19,27 +19,32 @@ export const findLabel=(id:string,placeholder:string)=>`<label class="search">${
 
 export function shell(){
   return `<header class="mast"><div class="bound row">
-    <div class="brand">${logo}RouteShift</div>
+    <h1 class="brand">${logo}RouteShift<span class="sr-only"> Configuration translator</span></h1>
+    <div class="row actions">
+      <div class="sample">${icon('examples')}Examples${icon('select',14)}
+        <select aria-label="Examples" id="examples">
+          <option disabled value="" selected>Load an example</option>
+          ${['Starter examples','Large configurations'].map((label,i)=>`<optgroup label="${label}">${examples.filter(x=>x.id.startsWith('X')===!!i).map(x=>`<option value="${e(x.id)}">${e(x.id)} · ${e(x.name)}${i?' · '+x.text.trimEnd().split('\n').length+' lines':''}</option>`).join('')}</optgroup>`).join('')}
+        </select>
+      </div>
+      <button id="paste">${icon('paste')}Paste</button>
+      <button id="import" class="primary">${icon('upload')}Import config</button>
+      <input hidden type="file" id="file" accept=".cfg,.conf,.txt,.set,text/plain">
+      <input hidden type="file" id="map-file" accept=".json,application/json">
+    </div>
     <span class="grow"></span>
     <span class="secure" title="Configurations stay in this browser tab">${icon('lock')}Local only</span>
     <button id="guide" class="ghost">${icon('guide')}Guide</button>
+    <div class="sample theme-picker" title="Color theme">
+      <span id="theme-icon">${icon('system')}</span><span id="theme-label">System</span>${icon('select',14)}
+      <select aria-label="Color theme" id="theme" autocomplete="off">
+        <option value="system">System</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </div>
   </div></header>
   <div class="bound workspace">
-    <div class="row heading">
-      <h1>Configuration translator</h1>
-      <div class="row actions">
-        <div class="sample">${icon('examples')}Examples${icon('select',14)}
-          <select aria-label="Examples" id="examples">
-            <option disabled value="" selected>Load an example</option>
-            ${examples.map(x=>`<option value="${e(x.id)}">${e(x.id)} · ${e(x.name)}</option>`).join('')}
-          </select>
-        </div>
-        <button id="paste">${icon('paste')}Paste</button>
-        <button id="import" class="primary">${icon('upload')}Import config</button>
-        <input hidden type="file" id="file" accept=".cfg,.conf,.txt,.set,text/plain">
-        <input hidden type="file" id="map-file" accept=".json,application/json">
-      </div>
-    </div>
     <div id="import-error" role="alert" hidden></div>
     <section id="profiles" aria-label="Translation direction"></section>
     <div id="bar"></div>
@@ -60,7 +65,6 @@ export function pair(o:Options){
     const label=dest?'Target':'Source'
     const choices:Choice[]= dest?platforms.filter(([key])=> o.source==='auto'||directions[o.source].includes(key as OS)):[['auto','Detect OS'],...platforms]
     return `<div class="device ${side}">
-      ${chassis(dest)}
       ${select(side,label+' OS',choices,os)}
       ${select(side+'Model','Model',strings(profile?.models??['Unknown']),o[side+'Model' as 'sourceModel'|'targetModel'])}
       ${select(side+'Version','Release',strings(profile?.versions??['—']),o[side+'Version' as 'sourceVersion'|'targetVersion'])}
@@ -122,13 +126,17 @@ export function linkedDetail(r:Result,pick?:Selection){
   return `${icon('linked')}<b>Source ${display(src)}</b>${icon('arrow',14)}<b>Target ${display(dst)}</b><span class="explain">${status?`<strong>${e(status)}</strong> `:''}${e(reason)}</span>`
 }
 
-export function review(r:Result,file:string,sample:string,wrap:boolean,selected?:Selection) {
+export function review(r:Result,file:string,sample:string,wrap:boolean,view:Side,selected?:Selection) {
   const trace=selected?link(r,selected):{src:[],dst:[]}
   const blocked=r.status==='blocked'
   const subhead = blocked?'Export blocked':canExport(r)?'Candidate':'Preview only'
-  return `${blocked?'':issueList(r)}<div class="editors ${wrap?'wrapping':''}" id="editors">
+  const switcher=blocked?'':`<div class="row side-switch" role="group" aria-label="Visible configuration">
+    <button data-view="src" aria-controls="src-pane" aria-pressed="${view==='src'}">${icon('inventory')}Source</button>
+    <button data-view="dst" aria-controls="dst-pane" aria-pressed="${view==='dst'}">${icon('terminal')}Target</button>
+  </div>`
+  return `${blocked?'':issueList(r)}${switcher}<div class="editors ${wrap?'wrapping':''}" id="editors" ${blocked?'':`data-view="${view}"`}>
     <div class="code-panel">
-      <div class="row code-title"><span class="side-label">Source</span>
+      <div class="row code-title"><span class="side-label">${icon('inventory')}Source</span>
         <strong title="${e(file)}">${e(file)}</strong>
         ${sample?`<span class="demo">${e(sample)} sample</span>`:''}
         <span class="grow"></span><span class="size">${r.statements.length} lines</span>
@@ -137,7 +145,7 @@ export function review(r:Result,file:string,sample:string,wrap:boolean,selected?
       <div id="src-pane">${pane(r,'src',0,trace.src)}</div>
     </div>
     <div class="code-panel">
-      <div class="row code-title"><span class="side-label target">Target</span>
+      <div class="row code-title"><span class="side-label target">${icon('terminal')}Target</span>
         <strong>${e(profiles[r.options.target].label)}</strong>
         <span class="size">${subhead}</span><span class="grow"></span>
         ${blocked?'':`<span class="size">${r.output.length} lines</span>`}
@@ -146,12 +154,18 @@ export function review(r:Result,file:string,sample:string,wrap:boolean,selected?
       </div>
       <div id="dst-pane">${blocked?`<div class="lines issue-scroll" id="dst-lines">${issueList(r)}</div>`:pane(r,'dst',0,trace.dst)}</div>
     </div>
-    <div id="trace" class="row" aria-live="polite">${linkedDetail(r,selected)}</div>
+    <div id="trace" class="row">
+      <div id="trace-text" class="row trace-text" aria-live="polite">${linkedDetail(r,selected)}</div>
+      <div class="row trace-nav" role="group" aria-label="Line navigation">
+        ${smallButton('prev-line','Previous line','previous','disabled')}
+        ${smallButton('next-line','Next line','next',r.statements.length?'':'disabled')}
+      </div>
+    </div>
   </div>`
 }
 
 export function mappingPanel(r:Result,options:Options) {
-  const inv=options.inventory??inventoryFor(options.target,options.targetModel)
+  const inv=options.inventory??inventoryFor(options.target,options.targetModel,r.before)
   const editable=new Set(inv.filter(i=>!i.reserved&&!i.management&&!i.breakout).map(i=>i.name))
   const ports=new Map(r.before.ports.map(p=>[p.name,p]))
   const mapped=new Map<string,number>()
@@ -209,7 +223,7 @@ export function summary(r:Result,history:string[]){
     </div>
     <div class="surface pad">
       <h2>Source detection</h2>
-      <p>${r.detection.os==='unknown'?'Uncertain':e(profiles[r.detection.os].label)} · ${e(r.detection.reasons.join(' · '))}</p>
+      <p>${e([r.detection.os==='unknown'?'Uncertain':profiles[r.detection.os].label,r.detection.model,r.detection.observedRelease??r.detection.version].filter(Boolean).join(' · '))}<br>${e(r.detection.reasons.join(' · '))}</p>
       <h2>Source lines</h2>
       <p>${Array.from(counts,([s,n])=>`${n} ${e(s)}`).join(' · ')||'No statements'}</p>
       <h2>Verification</h2>

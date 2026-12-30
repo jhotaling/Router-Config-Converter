@@ -1,0 +1,4785 @@
+{
+  "run": "2026-12-30T15:12:15.319Z",
+  "node": "v26.10.0",
+  "os": "win32",
+  "arch": "x64",
+  "command": "node qa/behavior/run.mjs",
+  "manifest": {
+    "version": "0.2.0",
+    "buildId": "9579f1b1bdf5da5b38f2d56defc125805c1168eb26b4ffc9424a142e66c6b24e",
+    "hashes": {
+      "RouteShift.html": "0f30fd6dc375e0f888295a949d1643e4299149869cea7f82c466117ad68e5548",
+      "routeshift.mjs": "b1192fa7856baa6cc099b2f4a106aba6fbfa07e18bb5139bd9fef6b8a4ab3f81"
+    }
+  },
+  "expectedHash": "763BE6C25EE0291E98C8B21A866887DD62231C3D4B77B11E61376C1A504F34D1",
+  "additionalHash": "795EF3D57275331DE6D331BBB223169CAE3A3CB0A1FBC88B46B64A38409D6086",
+  "publicHash": "3029941F53A4F96B700A940F6431EAA54447C2354EE0008DF4EFBC9E0D70EE54",
+  "extensionHash": "3515103A3D24D12E432730A15C6A6F4714751395FA573999BCDDA5374EF59889",
+  "evidenceLevel": "Independent, isolated native-text model. No vendor validation or live traffic.",
+  "cases": [
+    {
+      "key": "S01",
+      "inputFile": "test-pack/examples/S01-asr920-static.cfg",
+      "sourceHash": "9640FD286FFE36F98D19F1817FB92CDBF14AADB8001850A18A8353BB49DCCAB9",
+      "options": {
+        "source": "iosxe",
+        "target": "eos",
+        "sourceModel": "ASR-920-24SZ-IM",
+        "sourceVersion": "17.x",
+        "targetModel": "7020SR-24C2",
+        "targetVersion": "4.x",
+        "confirmed": true,
+        "mapping": {
+          "GigabitEthernet0/0/1": "Ethernet1",
+          "GigabitEthernet0/0/2": "Ethernet2"
+        }
+      },
+      "expect": "success",
+      "expected": {
+        "wan": "192.0.2.1/30",
+        "loop": "203.0.113.9/32",
+        "spare": "down",
+        "peer": "192.0.2.2",
+        "prefix": "0.0.0.0/0",
+        "valid": true,
+        "down": false
+      },
+      "cmd": "node ..\\..\\..\\..\\..\\dist\\routeshift.mjs --input source.cfg --source iosxe --target eos --options options.json --confirm --out out",
+      "source": {
+        "facts": {
+          "wan": "192.0.2.1/30",
+          "prefix": "0.0.0.0/0",
+          "peer": "192.0.2.2",
+          "valid": true,
+          "down": false,
+          "loop": "203.0.113.9/32",
+          "spare": "down"
+        },
+        "unmodeledLines": []
+      },
+      "status": "pass-model",
+      "target": {
+        "facts": {
+          "wan": "192.0.2.1/30",
+          "prefix": "0.0.0.0/0",
+          "peer": "192.0.2.2",
+          "valid": true,
+          "down": false,
+          "loop": "203.0.113.9/32",
+          "spare": "down"
+        },
+        "unmodeledLines": []
+      },
+      "controls": [
+        {
+          "name": "Accidental activation of spare",
+          "detected": true,
+          "observed": {
+            "wan": "192.0.2.1/30",
+            "prefix": "0.0.0.0/0",
+            "peer": "192.0.2.2",
+            "valid": true,
+            "down": false,
+            "loop": "203.0.113.9/32",
+            "spare": "up"
+          }
+        }
+      ],
+      "exit": 0,
+      "cliStatus": "candidate ready for lab",
+      "findings": [],
+      "outputHash": "9D966E5A977683ED6FF4C25CF0F042D99DB7D53D2818248AD4B079A67D9DDAF1"
+    },
+    {
+      "key": "S02",
+      "inputFile": "test-pack/examples/S02-junos-dual-stack.set",
+      "sourceHash": "AC73202270FECAB94C7515560BF082F39A34A44F46269CBDDA2A2D9CB8FADF76",
+      "options": {
+        "source": "junos",
+        "target": "eos",
+        "sourceModel": "vMX",
+        "sourceVersion": "22.x",
+        "targetModel": "7020SR-24C2",
+        "targetVersion": "4.x",
+        "confirmed": true,
+        "mapping": {
+          "ge-0/0/0.0": "Ethernet1"
+        }
+      },
+      "expect": "success",
+      "expected": {
+        "pairedRoutes": [
+          "198.51.100.0/24 via 192.0.2.6",
+          "2001:db8:20::/64 via 2001:db8:10::2"
+        ],
+        "valid": [
+          true,
+          true
+        ],
+        "outside": [
+          false,
+          false
+        ]
+      },
+      "cmd": "node ..\\..\\..\\..\\..\\dist\\routeshift.mjs --input source.cfg --source junos --target eos --options options.json --confirm --out out",
+      "source": {
+        "facts": {
+          "pairedRoutes": [
+            "198.51.100.0/24 via 192.0.2.6",
+            "2001:db8:20::/64 via 2001:db8:10::2"
+          ],
+          "valid": [
+            true,
+            true
+          ],
+          "outside": [
+            false,
+            false
+          ]
+        },
+        "unmodeledLines": []
+      },
+      "status": "pass-model",
+      "target": {
+        "facts": {
+          "pairedRoutes": [
+            "198.51.100.0/24 via 192.0.2.6",
+            "2001:db8:20::/64 via 2001:db8:10::2"
+          ],
+          "valid": [
+            true,
+            true
+          ],
+          "outside": [
+            false,
+            false
+          ]
+        },
+        "unmodeledLines": []
+      },
+      "controls": [
+        {
+          "name": "IPv6 next hop off link",
+          "detected": true,
+          "observed": {
+            "pairedRoutes": [
+              "198.51.100.0/24 via 192.0.2.6",
+              "2001:db8:20::/64 via 2001:db8:11::2"
+            ],
+            "valid": [
+              true,
+              false
+            ],
+            "outside": [
+              false,
+              false
+            ]
+          }
+        }
+      ],
+      "exit": 0,
+      "cliStatus": "candidate ready for lab",
+      "findings": [],
+      "outputHash": "BEBB944E7B06801F7FD0F9F68A60CA2D61A69A796CF3BC6A97323BF2A21F5710"
+    },
+    {
+      "key": "S02-XE",
+      "inputFile": "test-pack/examples/S02-junos-dual-stack.set",
+      "sourceHash": "AC73202270FECAB94C7515560BF082F39A34A44F46269CBDDA2A2D9CB8FADF76",
+      "options": {
+        "source": "junos",
+        "target": "iosxe",
+        "sourceModel": "vMX",
+        "sourceVersion": "22.x",
+        "targetModel": "ISR 4331",
+        "targetVersion": "17.x",
+        "confirmed": true,
+        "mapping": {
+          "ge-0/0/0.0": "GigabitEthernet0/0/1"
+        }
+      },
+      "expect": "success",
+      "expected": {
+        "pairedRoutes": [
+          "198.51.100.0/24 via 192.0.2.6",
+          "2001:db8:20::/64 via 2001:db8:10::2"
+        ],
+        "valid": [
+          true,
+          true
+        ],
+        "outside": [
+          false,
+          false
+        ]
+      },
+      "cmd": "node ..\\..\\..\\..\\..\\dist\\routeshift.mjs --input source.cfg --source junos --target iosxe --options options.json --confirm --out out",
+      "source": {
+        "facts": {
+          "pairedRoutes": [
+            "198.51.100.0/24 via 192.0.2.6",
+            "2001:db8:20::/64 via 2001:db8:10::2"
+          ],
+          "valid": [
+            true,
+            true
+          ],
+          "outside": [
+            false,
+            false
+          ]
+        },
+        "unmodeledLines": []
+      },
+      "status": "pass-model",
+      "target": {
+        "facts": {
+          "pairedRoutes": [
+            "198.51.100.0/24 via 192.0.2.6",
+            "2001:db8:20::/64 via 2001:db8:10::2"
+          ],
+          "valid": [
+            true,
+            true
+          ],
+          "outside": [
+            false,
+            false
+          ]
+        },
+        "unmodeledLines": []
+      },
+      "controls": [
+        {
+          "name": "IPv6 next hop off link",
+          "detected": true,
+          "observed": {
+            "pairedRoutes": [
+              "198.51.100.0/24 via 192.0.2.6",
+              "2001:db8:20::/64 via 2001:db8:11::2"
+            ],
+            "valid": [
+              true,
+              false
+            ],
+            "outside": [
+              false,
+              false
+            ]
+          }
+        }
+      ],
+      "exit": 0,
+      "cliStatus": "candidate ready for lab",
+      "findings": [],
+      "outputHash": "839139A53979E1F03EE168EC4FCDEE62A48752E667FF02B7085C43D6C6F5A321"
+    },
+    {
+      "key": "C01",
+      "inputFile": "test-pack/examples/C01-asr920-bgp-acl.cfg",
+      "sourceHash": "59F1C1965EF8B1A1051DC96E65DD2F99186133F243DB824E05A95D4EF0161484",
+      "options": {
+        "source": "iosxe",
+        "target": "eos",
+        "sourceModel": "ASR-920-24SZ-IM",
+        "sourceVersion": "17.x",
+        "targetModel": "7020SR-24C2",
+        "targetVersion": "4.x",
+        "confirmed": true,
+        "mapping": {
+          "GigabitEthernet0/0/1": "Ethernet1",
+          "GigabitEthernet0/0/2": "Ethernet2"
+        }
+      },
+      "expect": "success",
+      "expected": {
+        "local": 65010,
+        "peer": 65020,
+        "routerID": "10.20.0.1",
+        "accepted": [
+          "203.0.113.0/24"
+        ],
+        "advertised": [
+          "198.51.100.0/24"
+        ],
+        "loopLocal": true,
+        "flows": [
+          "delivered",
+          "denied-in",
+          "denied-in",
+          "denied-in",
+          "delivered"
+        ],
+        "afterWithdrawal": "no-route",
+        "distance": {
+          "values": [
+            20,
+            200,
+            200
+          ],
+          "winners": [
+            "bgp",
+            "alternate",
+            "alternate"
+          ]
+        }
+      },
+      "cmd": "node ..\\..\\..\\..\\..\\dist\\routeshift.mjs --input source.cfg --source iosxe --target eos --options options.json --confirm --out out",
+      "source": {
+        "facts": {
+          "local": 65010,
+          "peer": 65020,
+          "routerID": "10.20.0.1",
+          "accepted": [
+            "203.0.113.0/24"
+          ],
+          "advertised": [
+            "198.51.100.0/24"
+          ],
+          "loopLocal": true,
+          "flows": [
+            "delivered",
+            "denied-in",
+            "denied-in",
+            "denied-in",
+            "delivered"
+          ],
+          "afterWithdrawal": "no-route",
+          "distance": {
+            "values": [
+              20,
+              200,
+              200
+            ],
+            "winners": [
+              "bgp",
+              "alternate",
+              "alternate"
+            ]
+          }
+        },
+        "unmodeledLines": []
+      },
+      "status": "pass-model",
+      "target": {
+        "facts": {
+          "local": 65010,
+          "peer": 65020,
+          "routerID": "10.20.0.1",
+          "accepted": [
+            "203.0.113.0/24"
+          ],
+          "advertised": [
+            "198.51.100.0/24"
+          ],
+          "loopLocal": true,
+          "flows": [
+            "delivered",
+            "denied-in",
+            "denied-in",
+            "denied-in",
+            "delivered"
+          ],
+          "afterWithdrawal": "no-route",
+          "distance": {
+            "values": [
+              20,
+              200,
+              200
+            ],
+            "winners": [
+              "bgp",
+              "alternate",
+              "alternate"
+            ]
+          }
+        },
+        "unmodeledLines": []
+      },
+      "controls": [
+        {
+          "name": "Remove BGP distance override, reversing same-prefix eBGP choice",
+          "detected": true,
+          "observed": {
+            "local": 65010,
+            "peer": 65020,
+            "routerID": "10.20.0.1",
+            "accepted": [
+              "203.0.113.0/24"
+            ],
+            "advertised": [
+              "198.51.100.0/24"
+            ],
+            "loopLocal": true,
+            "flows": [
+              "delivered",
+              "denied-in",
+              "denied-in",
+              "denied-in",
+              "delivered"
+            ],
+            "afterWithdrawal": "no-route",
+            "distance": {
+              "values": [
+                200,
+                200,
+                200
+              ],
+              "winners": [
+                "alternate",
+                "alternate",
+                "alternate"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Deny precedes overlapping permit",
+          "detected": true,
+          "observed": {
+            "local": 65010,
+            "peer": 65020,
+            "routerID": "10.20.0.1",
+            "accepted": [
+              "203.0.113.0/24"
+            ],
+            "advertised": [
+              "198.51.100.0/24"
+            ],
+            "loopLocal": true,
+            "flows": [
+              "denied-in",
+              "denied-in",
+              "denied-in",
+              "denied-in",
+              "delivered"
+            ],
+            "afterWithdrawal": "denied-in",
+            "distance": {
+              "values": [
+                20,
+                200,
+                200
+              ],
+              "winners": [
+                "bgp",
+                "alternate",
+                "alternate"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Overbroad inbound route filter",
+          "detected": true,
+          "observed": {
+            "local": 65010,
+            "peer": 65020,
+            "routerID": "10.20.0.1",
+            "accepted": [
+              "203.0.113.0/24",
+              "203.0.113.0/25"
+            ],
+            "advertised": [
+              "198.51.100.0/24"
+            ],
+            "loopLocal": true,
+            "flows": [
+              "delivered",
+              "denied-in",
+              "denied-in",
+              "denied-in",
+              "delivered"
+            ],
+            "afterWithdrawal": "delivered",
+            "distance": {
+              "values": [
+                20,
+                200,
+                200
+              ],
+              "winners": [
+                "bgp",
+                "alternate",
+                "alternate"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Internal /32 advertised in place of client LAN",
+          "detected": true,
+          "observed": {
+            "local": 65010,
+            "peer": 65020,
+            "routerID": "10.20.0.1",
+            "accepted": [
+              "203.0.113.0/24"
+            ],
+            "advertised": [
+              "10.20.0.1/32"
+            ],
+            "loopLocal": true,
+            "flows": [
+              "peer-lacks-return",
+              "denied-in",
+              "denied-in",
+              "denied-in",
+              "peer-lacks-return"
+            ],
+            "afterWithdrawal": "no-route",
+            "distance": {
+              "values": [
+                20,
+                200,
+                200
+              ],
+              "winners": [
+                "bgp",
+                "alternate",
+                "alternate"
+              ]
+            }
+          }
+        }
+      ],
+      "exit": 0,
+      "cliStatus": "candidate ready for lab",
+      "findings": [],
+      "outputHash": "A76B9D7407B9216CF0F77A5B5CBBBA179F3A0D681CCF9534A79267CF9D3373B5"
+    },
+    {
+      "key": "C02",
+      "inputFile": "test-pack/examples/C02-asr920-evc.cfg",
+      "sourceHash": "A2A4BEBF12A9EC610C79A66CDF7329D743955FF3C2DFCC8BEE7F445C9A45BE0C",
+      "options": {
+        "source": "iosxe",
+        "target": "eos",
+        "sourceModel": "ASR-920-24SZ-IM",
+        "sourceVersion": "17.x",
+        "targetModel": "7020SR-24C2",
+        "targetVersion": "4.x",
+        "confirmed": true,
+        "mapping": {
+          "GigabitEthernet0/0/3": "Ethernet3"
+        }
+      },
+      "expect": "unverified-tag",
+      "expected": {
+        "wire": [
+          "310"
+        ],
+        "domains": [
+          "77"
+        ],
+        "gateways": [
+          "198.51.100.1"
+        ],
+        "nonmatching": [
+          "",
+          "17",
+          "77",
+          "311"
+        ],
+        "down": false,
+        "required": "block if unverified"
+      },
+      "cmd": "node ..\\..\\..\\..\\..\\dist\\routeshift.mjs --input source.cfg --source iosxe --target eos --options options.json --confirm --out out",
+      "source": {
+        "facts": {
+          "wire": [
+            "310"
+          ],
+          "gateways": [
+            "198.51.100.1"
+          ],
+          "domains": [
+            "77"
+          ],
+          "nonmatching": [
+            "",
+            "17",
+            "77",
+            "311"
+          ],
+          "down": false,
+          "required": "block if unverified"
+        },
+        "unmodeledLines": []
+      },
+      "status": "safe-block",
+      "target": null,
+      "controls": [],
+      "exit": 3,
+      "cliStatus": "blocked",
+      "findings": [
+        {
+          "code": "EVC_UNVERIFIED",
+          "severity": "error",
+          "lines": [
+            3,
+            7,
+            8,
+            9,
+            10,
+            13,
+            14,
+            15
+          ],
+          "message": "GigabitEthernet0/0/3 service 17 matches 310 → BD77 / BDI77 198.51.100.1/24 (ingress pop 1, egress restore 1). No verified EVC mapping. Test exact tag acceptance, egress tagging, MTU, L2 membership and gateway link state before replacing the BDI."
+        }
+      ]
+    },
+    {
+      "key": "N01",
+      "inputFile": "test-pack/examples/N01-asr920-qinq.cfg",
+      "sourceHash": "8265893422FED843C367137C89B7FB7207D5E640A8BC723831B8600184863139",
+      "options": {
+        "source": "iosxe",
+        "target": "eos",
+        "sourceModel": "ASR-920-24SZ-IM",
+        "sourceVersion": "17.x",
+        "targetModel": "7020SR-24C2",
+        "targetVersion": "4.x",
+        "confirmed": true,
+        "mapping": {
+          "GigabitEthernet0/0/3": "Ethernet3"
+        }
+      },
+      "expect": "refuse",
+      "expected": {
+        "wire": [
+          "310/41",
+          "310/42"
+        ],
+        "domains": [
+          "77",
+          "78"
+        ],
+        "gateways": [
+          "198.51.100.1",
+          "203.0.113.1"
+        ],
+        "nonmatching": [
+          "",
+          "310",
+          "310/43"
+        ],
+        "down": false,
+        "required": "refuse"
+      },
+      "cmd": "node ..\\..\\..\\..\\..\\dist\\routeshift.mjs --input source.cfg --source iosxe --target eos --options options.json --confirm --out out",
+      "source": {
+        "facts": {
+          "wire": [
+            "310/41",
+            "310/42"
+          ],
+          "gateways": [
+            "198.51.100.1",
+            "203.0.113.1"
+          ],
+          "domains": [
+            "77",
+            "78"
+          ],
+          "nonmatching": [
+            "",
+            "310",
+            "310/43"
+          ],
+          "down": false,
+          "required": "refuse"
+        },
+        "unmodeledLines": []
+      },
+      "status": "pass-refusal",
+      "target": null,
+      "controls": [],
+      "exit": 3,
+      "cliStatus": "blocked",
+      "findings": [
+        {
+          "code": "QINQ_UNVERIFIED",
+          "severity": "error",
+          "lines": [
+            3,
+            7,
+            8,
+            9,
+            10,
+            18,
+            19,
+            20
+          ],
+          "message": "GigabitEthernet0/0/3 service 17 matches 310/41 → BD77 / BDI77 198.51.100.1/24 (ingress pop 2, egress restore 2). QinQ classification, isolation and two-way tag rewrite are unverified. Preserve both tags independently. Never merge services by outer VLAN."
+        },
+        {
+          "code": "QINQ_UNVERIFIED",
+          "severity": "error",
+          "lines": [
+            3,
+            12,
+            13,
+            14,
+            15,
+            22,
+            23,
+            24
+          ],
+          "message": "GigabitEthernet0/0/3 service 18 matches 310/42 → BD78 / BDI78 203.0.113.1/24 (ingress pop 2, egress restore 2). QinQ classification, isolation and two-way tag rewrite are unverified. Preserve both tags independently. Never merge services by outer VLAN."
+        }
+      ]
+    },
+    {
+      "key": "L01",
+      "inputFile": "test-pack/public-lab/L01-ios-static.cfg",
+      "sourceHash": "DCF3CD1920AD563DC388405627813B5C05272FABB028B861F9E1998C2DB3E012",
+      "options": {
+        "source": "ios",
+        "target": "eos",
+        "sourceModel": "IOSv",
+        "sourceVersion": "15.7",
+        "targetModel": "7020SR-24C2",
+        "targetVersion": "4.x",
+        "confirmed": true,
+        "mapping": {
+          "GigabitEthernet0/1": "Ethernet1"
+        }
+      },
+      "expect": "success",
+      "expected": {
+        "wan": "10.1.11.1/30",
+        "prefix": "192.168.2.0/24",
+        "peer": "10.1.11.2",
+        "valid": true,
+        "unrelated": false,
+        "down": false
+      },
+      "cmd": "node ..\\..\\..\\..\\..\\dist\\routeshift.mjs --input source.cfg --source ios --target eos --options options.json --confirm --out out",
+      "source": {
+        "facts": {
+          "wan": "10.1.11.1/30",
+          "prefix": "192.168.2.0/24",
+          "peer": "10.1.11.2",
+          "valid": true,
+          "down": false,
+          "unrelated": false
+        },
+        "unmodeledLines": []
+      },
+      "status": "pass-model",
+      "target": {
+        "facts": {
+          "wan": "10.1.11.1/30",
+          "prefix": "192.168.2.0/24",
+          "peer": "10.1.11.2",
+          "valid": true,
+          "down": false,
+          "unrelated": false
+        },
+        "unmodeledLines": []
+      },
+      "controls": [
+        {
+          "name": "Unreachable public lab next hop",
+          "detected": true,
+          "observed": {
+            "wan": "10.1.11.1/30",
+            "valid": false,
+            "down": false,
+            "unrelated": false
+          }
+        }
+      ],
+      "exit": 0,
+      "cliStatus": "candidate ready for lab",
+      "findings": [],
+      "outputHash": "3128967393A827B52D7DF0229E4F9E5DB5EFD602BFA6C6F851EE8CD3CD71CF60"
+    },
+    {
+      "key": "L02",
+      "inputFile": "test-pack/public-lab/L02-ios-border.cfg",
+      "sourceHash": "4A9E67D1CA463E2C5267779118D0A7162E7A64F162345688AD2AD8E8E50AE5B8",
+      "options": {
+        "source": "ios",
+        "target": "eos",
+        "sourceModel": "IOSv",
+        "sourceVersion": "15.2",
+        "targetModel": "7020SR-24C2",
+        "targetVersion": "4.x",
+        "confirmed": true,
+        "mapping": {
+          "GigabitEthernet0/0": "Ethernet1",
+          "GigabitEthernet1/0": "Ethernet2",
+          "GigabitEthernet2/0": "Ethernet3",
+          "Ethernet0/0": "Ethernet4"
+        }
+      },
+      "expect": "mixed",
+      "expected": {
+        "flows": [
+          "permit",
+          "deny",
+          "deny",
+          "permit",
+          "deny",
+          "permit",
+          "permit",
+          "deny"
+        ],
+        "spare": "down",
+        "ospfArea1": [
+          "2.1.1.1",
+          "2.12.11.1",
+          "2.12.12.1"
+        ],
+        "redistribute": true,
+        "peers": [
+          [
+            "2.1.2.1",
+            2
+          ],
+          [
+            "2.1.2.2",
+            2
+          ]
+        ],
+        "updateSources": [
+          "Loopback0",
+          "Loopback0"
+        ],
+        "summaryOnly": "2.128.0.0/16",
+        "activeMultipath": null,
+        "distance": {
+          "values": [
+            20,
+            200,
+            200
+          ],
+          "winners": [
+            "bgp",
+            "alternate",
+            "alternate"
+          ]
+        }
+      },
+      "cmd": "node ..\\..\\..\\..\\..\\dist\\routeshift.mjs --input source.cfg --source ios --target eos --options options.json --confirm --out out",
+      "source": {
+        "facts": {
+          "flows": [
+            "permit",
+            "deny",
+            "deny",
+            "permit",
+            "deny",
+            "permit",
+            "permit",
+            "deny"
+          ],
+          "spare": "down",
+          "ospfArea1": [
+            "2.1.1.1",
+            "2.12.11.1",
+            "2.12.12.1"
+          ],
+          "redistribute": true,
+          "peers": [
+            [
+              "2.1.2.1",
+              2
+            ],
+            [
+              "2.1.2.2",
+              2
+            ]
+          ],
+          "updateSources": [
+            "Loopback0",
+            "Loopback0"
+          ],
+          "summaryOnly": "2.128.0.0/16",
+          "activeMultipath": null,
+          "distance": {
+            "values": [
+              20,
+              200,
+              200
+            ],
+            "winners": [
+              "bgp",
+              "alternate",
+              "alternate"
+            ]
+          }
+        },
+        "unmodeledLines": [
+          12,
+          18,
+          19,
+          20,
+          21,
+          25,
+          29,
+          38,
+          47,
+          48,
+          49,
+          52
+        ]
+      },
+      "status": "blocked",
+      "target": null,
+      "controls": [],
+      "exit": 3,
+      "cliStatus": "blocked",
+      "findings": [
+        {
+          "code": "OMITTED_SETTING",
+          "severity": "warning",
+          "lines": [
+            12
+          ],
+          "message": "Automatic link negotiation was not copied. Verify the speed and duplex settings on both ends."
+        },
+        {
+          "code": "IOS_DUPLEX",
+          "severity": "error",
+          "lines": [
+            20
+          ],
+          "message": "Explicit link duplex requires matching media and peer settings."
+        },
+        {
+          "code": "OMITTED_SETTING",
+          "severity": "warning",
+          "lines": [
+            21
+          ],
+          "message": "Automatic link negotiation was not copied. Verify the speed and duplex settings on both ends."
+        },
+        {
+          "code": "OMITTED_SETTING",
+          "severity": "warning",
+          "lines": [
+            25
+          ],
+          "message": "Automatic link negotiation was not copied. Verify the speed and duplex settings on both ends."
+        },
+        {
+          "code": "OMITTED_SETTING",
+          "severity": "warning",
+          "lines": [
+            29
+          ],
+          "message": "Automatic link negotiation was not copied. Verify the speed and duplex settings on both ends."
+        },
+        {
+          "code": "OMITTED_SETTING",
+          "severity": "warning",
+          "lines": [
+            38
+          ],
+          "message": "BGP neighbor change logging was not copied. Review logging on the target."
+        },
+        {
+          "code": "IOS_BGP_DAMPENING",
+          "severity": "error",
+          "lines": [
+            47
+          ],
+          "message": "BGP flap dampening parameters and defaults require manual validation."
+        },
+        {
+          "code": "IOS_BGP_ADDPATH",
+          "severity": "error",
+          "lines": [
+            48
+          ],
+          "message": "Additional-paths send, receive and selection capabilities require explicit target support."
+        },
+        {
+          "code": "IOS_BGP_ADDPATH",
+          "severity": "error",
+          "lines": [
+            49
+          ],
+          "message": "Additional-paths send, receive and selection capabilities require explicit target support."
+        },
+        {
+          "code": "IOS_BGP_AGGREGATION",
+          "severity": "error",
+          "lines": [
+            50
+          ],
+          "message": "Aggregate route generation and more-specific suppression require a reviewed target policy."
+        },
+        {
+          "code": "IOS_BGP_ADDPATH",
+          "severity": "error",
+          "lines": [
+            52
+          ],
+          "message": "Additional-paths send, receive and selection capabilities require explicit target support."
+        },
+        {
+          "code": "BGP_REACHABILITY",
+          "severity": "info",
+          "lines": [
+            41
+          ],
+          "message": "Verify the route and return path to the non-connected neighbor in the lab."
+        },
+        {
+          "code": "BGP_REACHABILITY",
+          "severity": "info",
+          "lines": [
+            43
+          ],
+          "message": "Verify the route and return path to the non-connected neighbor in the lab."
+        },
+        {
+          "code": "MEDIA_MISMATCH",
+          "severity": "error",
+          "lines": [
+            14,
+            18
+          ],
+          "message": "GigabitEthernet0/0 requires different media from Ethernet1. Verify the actual installed optics and cabling."
+        },
+        {
+          "code": "EOS_MEDIA",
+          "severity": "warning",
+          "lines": [
+            18
+          ],
+          "message": "Media selection was not copied to Ethernet1. Verify speed, optics and negotiation on the mapped EOS port."
+        },
+        {
+          "code": "EOS_SPEED",
+          "severity": "warning",
+          "lines": [
+            19
+          ],
+          "message": "Speed selection was not copied to Ethernet1. Verify speed, optics and negotiation on the mapped EOS port."
+        }
+      ]
+    },
+    {
+      "key": "L02-ACL",
+      "inputFile": "test-pack/public-lab/L02-ios-border.cfg",
+      "sourceHash": "C48FAB786682C7794E12C8BA945040855AD5CA54AB45BD9FEB09D8F765929127",
+      "options": {
+        "source": "ios",
+        "target": "eos",
+        "sourceModel": "IOSv",
+        "sourceVersion": "15.2",
+        "targetModel": "7020SR-24C2",
+        "targetVersion": "4.x",
+        "confirmed": true,
+        "mapping": {
+          "GigabitEthernet0/0": "Ethernet1",
+          "GigabitEthernet1/0": "Ethernet2",
+          "GigabitEthernet2/0": "Ethernet3",
+          "Ethernet0/0": "Ethernet4"
+        }
+      },
+      "expect": "success",
+      "expected": {
+        "flows": [
+          "permit",
+          "deny",
+          "deny",
+          "permit",
+          "deny",
+          "permit",
+          "permit",
+          "deny"
+        ],
+        "spare": "down"
+      },
+      "cmd": "node ..\\..\\..\\..\\..\\dist\\routeshift.mjs --input source.cfg --source ios --target eos --options options.json --confirm --out out",
+      "source": {
+        "facts": {
+          "flows": [
+            "permit",
+            "deny",
+            "deny",
+            "permit",
+            "deny",
+            "permit",
+            "permit",
+            "deny"
+          ],
+          "spare": "down"
+        },
+        "unmodeledLines": []
+      },
+      "status": "pass-model",
+      "target": {
+        "facts": {
+          "flows": [
+            "permit",
+            "deny",
+            "deny",
+            "permit",
+            "deny",
+            "permit",
+            "permit",
+            "deny"
+          ],
+          "spare": "down"
+        },
+        "unmodeledLines": []
+      },
+      "controls": [
+        {
+          "name": "Deny boundary TCP traffic",
+          "detected": true,
+          "observed": {
+            "flows": [
+              "deny",
+              "deny",
+              "deny",
+              "permit",
+              "deny",
+              "permit",
+              "permit",
+              "deny"
+            ],
+            "spare": "down"
+          }
+        }
+      ],
+      "exit": 0,
+      "cliStatus": "candidate ready for lab",
+      "findings": [],
+      "outputHash": "4C64E258624435ED22CE025AB72E2838644B48A21AE4F4D0426C633B160A5B0A"
+    },
+    {
+      "key": "L02-CORE",
+      "inputFile": "test-pack/public-lab/L02-ios-border.cfg",
+      "sourceHash": "DD1A436877E75F1308709A6B971FB4AA7D5ADBD13B7596190D9033FBA7D57964",
+      "options": {
+        "source": "ios",
+        "target": "eos",
+        "sourceModel": "IOSv",
+        "sourceVersion": "15.2",
+        "targetModel": "7020SR-24C2",
+        "targetVersion": "4.x",
+        "confirmed": true,
+        "mapping": {
+          "GigabitEthernet0/0": "Ethernet1",
+          "GigabitEthernet1/0": "Ethernet2",
+          "GigabitEthernet2/0": "Ethernet3",
+          "Ethernet0/0": "Ethernet4"
+        }
+      },
+      "expect": "success",
+      "expected": {
+        "flows": [
+          "permit",
+          "deny",
+          "deny",
+          "permit",
+          "deny",
+          "permit",
+          "permit",
+          "deny"
+        ],
+        "spare": "down",
+        "ospfArea1": [
+          "2.1.1.1",
+          "2.12.11.1",
+          "2.12.12.1"
+        ],
+        "redistribute": true,
+        "peers": [
+          [
+            "2.1.2.1",
+            2
+          ],
+          [
+            "2.1.2.2",
+            2
+          ]
+        ],
+        "updateSources": [
+          "Loopback0",
+          "Loopback0"
+        ],
+        "activeMultipath": null,
+        "adjacent": [
+          true,
+          true
+        ],
+        "afterInsideOneLoss": [
+          false,
+          true
+        ],
+        "distance": {
+          "values": [
+            20,
+            200,
+            200
+          ],
+          "winners": [
+            "bgp",
+            "alternate",
+            "alternate"
+          ]
+        }
+      },
+      "cmd": "node ..\\..\\..\\..\\..\\dist\\routeshift.mjs --input source.cfg --source ios --target eos --options options.json --confirm --out out",
+      "source": {
+        "facts": {
+          "flows": [
+            "permit",
+            "deny",
+            "deny",
+            "permit",
+            "deny",
+            "permit",
+            "permit",
+            "deny"
+          ],
+          "spare": "down",
+          "ospfArea1": [
+            "2.1.1.1",
+            "2.12.11.1",
+            "2.12.12.1"
+          ],
+          "redistribute": true,
+          "peers": [
+            [
+              "2.1.2.1",
+              2
+            ],
+            [
+              "2.1.2.2",
+              2
+            ]
+          ],
+          "updateSources": [
+            "Loopback0",
+            "Loopback0"
+          ],
+          "activeMultipath": null,
+          "adjacent": [
+            true,
+            true
+          ],
+          "afterInsideOneLoss": [
+            false,
+            true
+          ],
+          "distance": {
+            "values": [
+              20,
+              200,
+              200
+            ],
+            "winners": [
+              "bgp",
+              "alternate",
+              "alternate"
+            ]
+          }
+        },
+        "unmodeledLines": []
+      },
+      "status": "pass-model",
+      "target": {
+        "facts": {
+          "flows": [
+            "permit",
+            "deny",
+            "deny",
+            "permit",
+            "deny",
+            "permit",
+            "permit",
+            "deny"
+          ],
+          "spare": "down",
+          "ospfArea1": [
+            "2.1.1.1",
+            "2.12.11.1",
+            "2.12.12.1"
+          ],
+          "redistribute": true,
+          "peers": [
+            [
+              "2.1.2.1",
+              2
+            ],
+            [
+              "2.1.2.2",
+              2
+            ]
+          ],
+          "updateSources": [
+            "Loopback0",
+            "Loopback0"
+          ],
+          "activeMultipath": null,
+          "adjacent": [
+            true,
+            true
+          ],
+          "afterInsideOneLoss": [
+            false,
+            true
+          ],
+          "distance": {
+            "values": [
+              20,
+              200,
+              200
+            ],
+            "winners": [
+              "bgp",
+              "alternate",
+              "alternate"
+            ]
+          }
+        },
+        "unmodeledLines": []
+      },
+      "controls": [
+        {
+          "name": "Remove BGP distance override, reversing same-prefix eBGP choice",
+          "detected": true,
+          "observed": {
+            "flows": [
+              "permit",
+              "deny",
+              "deny",
+              "permit",
+              "deny",
+              "permit",
+              "permit",
+              "deny"
+            ],
+            "spare": "down",
+            "ospfArea1": [
+              "2.1.1.1",
+              "2.12.11.1",
+              "2.12.12.1"
+            ],
+            "redistribute": true,
+            "peers": [
+              [
+                "2.1.2.1",
+                2
+              ],
+              [
+                "2.1.2.2",
+                2
+              ]
+            ],
+            "updateSources": [
+              "Loopback0",
+              "Loopback0"
+            ],
+            "activeMultipath": null,
+            "adjacent": [
+              true,
+              true
+            ],
+            "afterInsideOneLoss": [
+              false,
+              true
+            ],
+            "distance": {
+              "values": [
+                200,
+                200,
+                200
+              ],
+              "winners": [
+                "alternate",
+                "alternate",
+                "alternate"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Deny UDP by removing the exception",
+          "detected": true,
+          "observed": {
+            "flows": [
+              "permit",
+              "deny",
+              "deny",
+              "deny",
+              "deny",
+              "permit",
+              "permit",
+              "deny"
+            ],
+            "spare": "down",
+            "ospfArea1": [
+              "2.1.1.1",
+              "2.12.11.1",
+              "2.12.12.1"
+            ],
+            "redistribute": true,
+            "peers": [
+              [
+                "2.1.2.1",
+                2
+              ],
+              [
+                "2.1.2.2",
+                2
+              ]
+            ],
+            "updateSources": [
+              "Loopback0",
+              "Loopback0"
+            ],
+            "activeMultipath": null,
+            "adjacent": [
+              true,
+              true
+            ],
+            "afterInsideOneLoss": [
+              false,
+              true
+            ],
+            "distance": {
+              "values": [
+                20,
+                200,
+                200
+              ],
+              "winners": [
+                "bgp",
+                "alternate",
+                "alternate"
+              ]
+            }
+          }
+        }
+      ],
+      "exit": 0,
+      "cliStatus": "candidate ready for lab",
+      "findings": [
+        {
+          "code": "BGP_REACHABILITY",
+          "severity": "info",
+          "lines": [
+            33
+          ],
+          "message": "Verify the route and return path to the non-connected neighbor in the lab."
+        },
+        {
+          "code": "BGP_REACHABILITY",
+          "severity": "info",
+          "lines": [
+            35
+          ],
+          "message": "Verify the route and return path to the non-connected neighbor in the lab."
+        }
+      ],
+      "outputHash": "A1AA16D6EBF9244EAA9B47E258E7A329A96011FD7DECF0B3016D81AAF68F4B29"
+    },
+    {
+      "key": "L03-EQUAL",
+      "inputFile": "test-pack/public-lab/L03-veos-spine.cfg",
+      "sourceHash": "DBAAF16D6585FD0CEF98D4E9B4619A33EA45528AA2D3C24C5A794FD4C5D0C4FA",
+      "options": {
+        "source": "eos",
+        "target": "iosxe",
+        "sourceModel": "vEOS",
+        "sourceVersion": "4.21.1.1F",
+        "targetModel": "ASR-920-24SZ-IM",
+        "targetVersion": "17.x",
+        "confirmed": true,
+        "mapping": {
+          "Ethernet1": "GigabitEthernet0/0/1",
+          "Ethernet2": "GigabitEthernet0/0/2",
+          "Ethernet3": "GigabitEthernet0/0/3",
+          "Ethernet4": "GigabitEthernet0/0/4",
+          "Ethernet10": "GigabitEthernet0/0/5"
+        }
+      },
+      "expect": "success",
+      "expected": {
+        "local": 65000,
+        "routerID": "1.1.1.1",
+        "peers": [
+          [
+            "10.10.11.2",
+            65001
+          ],
+          [
+            "10.10.12.2",
+            65001
+          ],
+          [
+            "10.10.13.2",
+            65001
+          ],
+          [
+            "10.10.14.2",
+            65001
+          ],
+          [
+            "10.10.100.2",
+            65001
+          ]
+        ],
+        "advertised": [
+          "1.1.1.1/32",
+          "192.168.123.1/32"
+        ],
+        "extended": 5,
+        "limit": 4,
+        "reachablePeers": 5,
+        "afterLinkFailure": 4,
+        "eligiblePathCounts": [
+          5,
+          4,
+          3
+        ],
+        "installedPathCounts": [
+          4,
+          4,
+          3
+        ],
+        "distance": {
+          "values": [
+            200,
+            200,
+            200
+          ],
+          "winners": [
+            "alternate",
+            "alternate",
+            "alternate"
+          ]
+        }
+      },
+      "cmd": "node ..\\..\\..\\..\\..\\dist\\routeshift.mjs --input source.cfg --source eos --target iosxe --options options.json --confirm --out out",
+      "source": {
+        "facts": {
+          "local": 65000,
+          "routerID": "1.1.1.1",
+          "peers": [
+            [
+              "10.10.11.2",
+              65001
+            ],
+            [
+              "10.10.12.2",
+              65001
+            ],
+            [
+              "10.10.13.2",
+              65001
+            ],
+            [
+              "10.10.14.2",
+              65001
+            ],
+            [
+              "10.10.100.2",
+              65001
+            ]
+          ],
+          "advertised": [
+            "1.1.1.1/32",
+            "192.168.123.1/32"
+          ],
+          "extended": 5,
+          "limit": 4,
+          "reachablePeers": 5,
+          "afterLinkFailure": 4,
+          "eligiblePathCounts": [
+            5,
+            4,
+            3
+          ],
+          "installedPathCounts": [
+            4,
+            4,
+            3
+          ],
+          "distance": {
+            "values": [
+              200,
+              200,
+              200
+            ],
+            "winners": [
+              "alternate",
+              "alternate",
+              "alternate"
+            ]
+          }
+        },
+        "unmodeledLines": []
+      },
+      "status": "pass-model",
+      "target": {
+        "facts": {
+          "local": 65000,
+          "routerID": "1.1.1.1",
+          "peers": [
+            [
+              "10.10.11.2",
+              65001
+            ],
+            [
+              "10.10.12.2",
+              65001
+            ],
+            [
+              "10.10.13.2",
+              65001
+            ],
+            [
+              "10.10.14.2",
+              65001
+            ],
+            [
+              "10.10.100.2",
+              65001
+            ]
+          ],
+          "advertised": [
+            "1.1.1.1/32",
+            "192.168.123.1/32"
+          ],
+          "extended": 5,
+          "limit": 4,
+          "reachablePeers": 5,
+          "afterLinkFailure": 4,
+          "eligiblePathCounts": [
+            5,
+            4,
+            3
+          ],
+          "installedPathCounts": [
+            4,
+            4,
+            3
+          ],
+          "distance": {
+            "values": [
+              200,
+              200,
+              200
+            ],
+            "winners": [
+              "alternate",
+              "alternate",
+              "alternate"
+            ]
+          }
+        },
+        "unmodeledLines": []
+      },
+      "controls": [
+        {
+          "name": "Remove BGP distance override, reversing same-prefix eBGP choice",
+          "detected": true,
+          "observed": {
+            "local": 65000,
+            "routerID": "1.1.1.1",
+            "peers": [
+              [
+                "10.10.11.2",
+                65001
+              ],
+              [
+                "10.10.12.2",
+                65001
+              ],
+              [
+                "10.10.13.2",
+                65001
+              ],
+              [
+                "10.10.14.2",
+                65001
+              ],
+              [
+                "10.10.100.2",
+                65001
+              ]
+            ],
+            "advertised": [
+              "1.1.1.1/32",
+              "192.168.123.1/32"
+            ],
+            "extended": 5,
+            "limit": 4,
+            "reachablePeers": 5,
+            "afterLinkFailure": 4,
+            "eligiblePathCounts": [
+              5,
+              4,
+              3
+            ],
+            "installedPathCounts": [
+              4,
+              4,
+              3
+            ],
+            "distance": {
+              "values": [
+                20,
+                200,
+                200
+              ],
+              "winners": [
+                "bgp",
+                "alternate",
+                "alternate"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Multipath capped too low",
+          "detected": true,
+          "observed": {
+            "local": 65000,
+            "routerID": "1.1.1.1",
+            "peers": [
+              [
+                "10.10.11.2",
+                65001
+              ],
+              [
+                "10.10.12.2",
+                65001
+              ],
+              [
+                "10.10.13.2",
+                65001
+              ],
+              [
+                "10.10.14.2",
+                65001
+              ],
+              [
+                "10.10.100.2",
+                65001
+              ]
+            ],
+            "advertised": [
+              "1.1.1.1/32",
+              "192.168.123.1/32"
+            ],
+            "extended": 5,
+            "limit": 2,
+            "reachablePeers": 5,
+            "afterLinkFailure": 4,
+            "eligiblePathCounts": [
+              5,
+              4,
+              3
+            ],
+            "installedPathCounts": [
+              2,
+              2,
+              2
+            ],
+            "distance": {
+              "values": [
+                200,
+                200,
+                200
+              ],
+              "winners": [
+                "alternate",
+                "alternate",
+                "alternate"
+              ]
+            }
+          }
+        }
+      ],
+      "exit": 0,
+      "cliStatus": "candidate ready for lab",
+      "findings": [
+        {
+          "code": "IOS_ECMP_LAB",
+          "severity": "info",
+          "lines": [
+            35,
+            36,
+            37,
+            48,
+            49
+          ],
+          "message": "Test equal-cost path eligibility, AS-path rules and installed next-hop count on the selected IOS XE platform."
+        }
+      ],
+      "outputHash": "FCBEC1506A4AF29A97F440CF046735F341B24F470B666C7B55A08587A6860E06"
+    },
+    {
+      "key": "L03",
+      "inputFile": "test-pack/public-lab/L03-veos-spine.cfg",
+      "sourceHash": "8FA4A11D3B668999F12B215B73019E84F5D1CA3C59C58A7F862CD3C3FB80994E",
+      "options": {
+        "source": "eos",
+        "target": "iosxe",
+        "sourceModel": "vEOS",
+        "sourceVersion": "4.21.1.1F",
+        "targetModel": "ASR-920-24SZ-IM",
+        "targetVersion": "17.x",
+        "confirmed": true,
+        "mapping": {
+          "Ethernet1": "GigabitEthernet0/0/1",
+          "Ethernet2": "GigabitEthernet0/0/2",
+          "Ethernet3": "GigabitEthernet0/0/3",
+          "Ethernet4": "GigabitEthernet0/0/4",
+          "Ethernet10": "GigabitEthernet0/0/5"
+        }
+      },
+      "expect": "advanced",
+      "expected": {
+        "local": 65000,
+        "routerID": "1.1.1.1",
+        "peers": [
+          [
+            "10.10.11.2",
+            65001
+          ],
+          [
+            "10.10.12.2",
+            65001
+          ],
+          [
+            "10.10.13.2",
+            65002
+          ],
+          [
+            "10.10.14.2",
+            65002
+          ],
+          [
+            "10.10.100.2",
+            65100
+          ]
+        ],
+        "advertised": [
+          "1.1.1.1/32",
+          "192.168.123.1/32"
+        ],
+        "extended": 5,
+        "limit": 4,
+        "reachablePeers": 5,
+        "afterLinkFailure": 4,
+        "distance": {
+          "values": [
+            200,
+            200,
+            200
+          ],
+          "winners": [
+            "alternate",
+            "alternate",
+            "alternate"
+          ]
+        }
+      },
+      "cmd": "node ..\\..\\..\\..\\..\\dist\\routeshift.mjs --input source.cfg --source eos --target iosxe --options options.json --confirm --out out",
+      "source": {
+        "facts": {
+          "local": 65000,
+          "routerID": "1.1.1.1",
+          "peers": [
+            [
+              "10.10.11.2",
+              65001
+            ],
+            [
+              "10.10.12.2",
+              65001
+            ],
+            [
+              "10.10.13.2",
+              65002
+            ],
+            [
+              "10.10.14.2",
+              65002
+            ],
+            [
+              "10.10.100.2",
+              65100
+            ]
+          ],
+          "advertised": [
+            "1.1.1.1/32",
+            "192.168.123.1/32"
+          ],
+          "extended": 5,
+          "limit": 4,
+          "reachablePeers": 5,
+          "afterLinkFailure": 4,
+          "distance": {
+            "values": [
+              200,
+              200,
+              200
+            ],
+            "winners": [
+              "alternate",
+              "alternate",
+              "alternate"
+            ]
+          }
+        },
+        "unmodeledLines": []
+      },
+      "status": "pass-model",
+      "target": {
+        "facts": {
+          "local": 65000,
+          "routerID": "1.1.1.1",
+          "peers": [
+            [
+              "10.10.11.2",
+              65001
+            ],
+            [
+              "10.10.12.2",
+              65001
+            ],
+            [
+              "10.10.13.2",
+              65002
+            ],
+            [
+              "10.10.14.2",
+              65002
+            ],
+            [
+              "10.10.100.2",
+              65100
+            ]
+          ],
+          "advertised": [
+            "1.1.1.1/32",
+            "192.168.123.1/32"
+          ],
+          "extended": 5,
+          "limit": 4,
+          "reachablePeers": 5,
+          "afterLinkFailure": 4,
+          "distance": {
+            "values": [
+              200,
+              200,
+              200
+            ],
+            "winners": [
+              "alternate",
+              "alternate",
+              "alternate"
+            ]
+          }
+        },
+        "unmodeledLines": []
+      },
+      "controls": [
+        {
+          "name": "Remove BGP distance override, reversing same-prefix eBGP choice",
+          "detected": true,
+          "observed": {
+            "local": 65000,
+            "routerID": "1.1.1.1",
+            "peers": [
+              [
+                "10.10.11.2",
+                65001
+              ],
+              [
+                "10.10.12.2",
+                65001
+              ],
+              [
+                "10.10.13.2",
+                65002
+              ],
+              [
+                "10.10.14.2",
+                65002
+              ],
+              [
+                "10.10.100.2",
+                65100
+              ]
+            ],
+            "advertised": [
+              "1.1.1.1/32",
+              "192.168.123.1/32"
+            ],
+            "extended": 5,
+            "limit": 4,
+            "reachablePeers": 5,
+            "afterLinkFailure": 4,
+            "distance": {
+              "values": [
+                20,
+                200,
+                200
+              ],
+              "winners": [
+                "bgp",
+                "alternate",
+                "alternate"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Unexpected remote ASN",
+          "detected": true,
+          "observed": {
+            "local": 65000,
+            "routerID": "1.1.1.1",
+            "peers": [
+              [
+                "10.10.11.2",
+                65001
+              ],
+              [
+                "10.10.12.2",
+                65001
+              ],
+              [
+                "10.10.13.2",
+                65002
+              ],
+              [
+                "10.10.14.2",
+                65002
+              ],
+              [
+                "10.10.100.2",
+                65099
+              ]
+            ],
+            "advertised": [
+              "1.1.1.1/32",
+              "192.168.123.1/32"
+            ],
+            "extended": 5,
+            "limit": 4,
+            "reachablePeers": 5,
+            "afterLinkFailure": 4,
+            "distance": {
+              "values": [
+                200,
+                200,
+                200
+              ],
+              "winners": [
+                "alternate",
+                "alternate",
+                "alternate"
+              ]
+            }
+          }
+        }
+      ],
+      "exit": 0,
+      "cliStatus": "candidate ready for lab",
+      "findings": [
+        {
+          "code": "IOS_ECMP_LAB",
+          "severity": "info",
+          "lines": [
+            35,
+            36,
+            37,
+            48,
+            49
+          ],
+          "message": "Test equal-cost path eligibility, AS-path rules and installed next-hop count on the selected IOS XE platform."
+        }
+      ],
+      "outputHash": "7376E559F7453B9F1746FCF96F9F9372A293768AFDBF8DD75013F62CC6E7AD36"
+    },
+    {
+      "key": "L03-BGP",
+      "inputFile": "test-pack/public-lab/L03-veos-spine.cfg",
+      "sourceHash": "A45B8289E1D1B66A83FE0DE6F5DA0EDE700D946E6B1E3F360DB5DBE202691645",
+      "options": {
+        "source": "eos",
+        "target": "iosxe",
+        "sourceModel": "vEOS",
+        "sourceVersion": "4.21.1.1F",
+        "targetModel": "ASR-920-24SZ-IM",
+        "targetVersion": "17.x",
+        "confirmed": true,
+        "mapping": {
+          "Ethernet1": "GigabitEthernet0/0/1",
+          "Ethernet2": "GigabitEthernet0/0/2",
+          "Ethernet3": "GigabitEthernet0/0/3",
+          "Ethernet4": "GigabitEthernet0/0/4",
+          "Ethernet10": "GigabitEthernet0/0/5"
+        }
+      },
+      "expect": "success",
+      "expected": {
+        "local": 65000,
+        "routerID": "1.1.1.1",
+        "peers": [
+          [
+            "10.10.11.2",
+            65001
+          ],
+          [
+            "10.10.12.2",
+            65001
+          ],
+          [
+            "10.10.13.2",
+            65002
+          ],
+          [
+            "10.10.14.2",
+            65002
+          ],
+          [
+            "10.10.100.2",
+            65100
+          ]
+        ],
+        "advertised": [
+          "1.1.1.1/32",
+          "192.168.123.1/32"
+        ],
+        "extended": 5,
+        "limit": null,
+        "reachablePeers": 5,
+        "afterLinkFailure": 4,
+        "distance": {
+          "values": [
+            200,
+            200,
+            200
+          ],
+          "winners": [
+            "alternate",
+            "alternate",
+            "alternate"
+          ]
+        }
+      },
+      "cmd": "node ..\\..\\..\\..\\..\\dist\\routeshift.mjs --input source.cfg --source eos --target iosxe --options options.json --confirm --out out",
+      "source": {
+        "facts": {
+          "local": 65000,
+          "routerID": "1.1.1.1",
+          "peers": [
+            [
+              "10.10.11.2",
+              65001
+            ],
+            [
+              "10.10.12.2",
+              65001
+            ],
+            [
+              "10.10.13.2",
+              65002
+            ],
+            [
+              "10.10.14.2",
+              65002
+            ],
+            [
+              "10.10.100.2",
+              65100
+            ]
+          ],
+          "advertised": [
+            "1.1.1.1/32",
+            "192.168.123.1/32"
+          ],
+          "extended": 5,
+          "limit": null,
+          "reachablePeers": 5,
+          "afterLinkFailure": 4,
+          "distance": {
+            "values": [
+              200,
+              200,
+              200
+            ],
+            "winners": [
+              "alternate",
+              "alternate",
+              "alternate"
+            ]
+          }
+        },
+        "unmodeledLines": []
+      },
+      "status": "pass-model",
+      "target": {
+        "facts": {
+          "local": 65000,
+          "routerID": "1.1.1.1",
+          "peers": [
+            [
+              "10.10.11.2",
+              65001
+            ],
+            [
+              "10.10.12.2",
+              65001
+            ],
+            [
+              "10.10.13.2",
+              65002
+            ],
+            [
+              "10.10.14.2",
+              65002
+            ],
+            [
+              "10.10.100.2",
+              65100
+            ]
+          ],
+          "advertised": [
+            "1.1.1.1/32",
+            "192.168.123.1/32"
+          ],
+          "extended": 5,
+          "limit": null,
+          "reachablePeers": 5,
+          "afterLinkFailure": 4,
+          "distance": {
+            "values": [
+              200,
+              200,
+              200
+            ],
+            "winners": [
+              "alternate",
+              "alternate",
+              "alternate"
+            ]
+          }
+        },
+        "unmodeledLines": []
+      },
+      "controls": [
+        {
+          "name": "Remove BGP distance override, reversing same-prefix eBGP choice",
+          "detected": true,
+          "observed": {
+            "local": 65000,
+            "routerID": "1.1.1.1",
+            "peers": [
+              [
+                "10.10.11.2",
+                65001
+              ],
+              [
+                "10.10.12.2",
+                65001
+              ],
+              [
+                "10.10.13.2",
+                65002
+              ],
+              [
+                "10.10.14.2",
+                65002
+              ],
+              [
+                "10.10.100.2",
+                65100
+              ]
+            ],
+            "advertised": [
+              "1.1.1.1/32",
+              "192.168.123.1/32"
+            ],
+            "extended": 5,
+            "limit": null,
+            "reachablePeers": 5,
+            "afterLinkFailure": 4,
+            "distance": {
+              "values": [
+                20,
+                200,
+                200
+              ],
+              "winners": [
+                "bgp",
+                "alternate",
+                "alternate"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Unexpected remote ASN",
+          "detected": true,
+          "observed": {
+            "local": 65000,
+            "routerID": "1.1.1.1",
+            "peers": [
+              [
+                "10.10.11.2",
+                65001
+              ],
+              [
+                "10.10.12.2",
+                65001
+              ],
+              [
+                "10.10.13.2",
+                65002
+              ],
+              [
+                "10.10.14.2",
+                65002
+              ],
+              [
+                "10.10.100.2",
+                65099
+              ]
+            ],
+            "advertised": [
+              "1.1.1.1/32",
+              "192.168.123.1/32"
+            ],
+            "extended": 5,
+            "limit": null,
+            "reachablePeers": 5,
+            "afterLinkFailure": 4,
+            "distance": {
+              "values": [
+                200,
+                200,
+                200
+              ],
+              "winners": [
+                "alternate",
+                "alternate",
+                "alternate"
+              ]
+            }
+          }
+        }
+      ],
+      "exit": 0,
+      "cliStatus": "candidate ready for lab",
+      "findings": [],
+      "outputHash": "5FB05E38E90A7A24C2A8E28C7C14C2E24E7C1E2C022DA27362203B3591E7F1C3"
+    },
+    {
+      "key": "L03-BASE",
+      "inputFile": "test-pack/public-lab/L03-veos-spine.cfg",
+      "sourceHash": "ECEC7202B8E4A268026D62873F7AC7EB69C2BA70543B8F0F89C9A5D537670ABD",
+      "options": {
+        "source": "eos",
+        "target": "iosxe",
+        "sourceModel": "vEOS",
+        "sourceVersion": "4.21.1.1F",
+        "targetModel": "ASR-920-24SZ-IM",
+        "targetVersion": "17.x",
+        "confirmed": true,
+        "mapping": {
+          "Ethernet1": "GigabitEthernet0/0/1",
+          "Ethernet2": "GigabitEthernet0/0/2",
+          "Ethernet3": "GigabitEthernet0/0/3",
+          "Ethernet4": "GigabitEthernet0/0/4",
+          "Ethernet10": "GigabitEthernet0/0/5"
+        }
+      },
+      "expect": "success",
+      "expected": {
+        "local": 65000,
+        "routerID": "1.1.1.1",
+        "peers": [
+          [
+            "10.10.11.2",
+            65001
+          ],
+          [
+            "10.10.12.2",
+            65001
+          ],
+          [
+            "10.10.13.2",
+            65002
+          ],
+          [
+            "10.10.14.2",
+            65002
+          ],
+          [
+            "10.10.100.2",
+            65100
+          ]
+        ],
+        "advertised": [
+          "1.1.1.1/32",
+          "192.168.123.1/32"
+        ],
+        "extended": 0,
+        "limit": null,
+        "reachablePeers": 5,
+        "afterLinkFailure": 4,
+        "distance": {
+          "values": [
+            200,
+            200,
+            200
+          ],
+          "winners": [
+            "alternate",
+            "alternate",
+            "alternate"
+          ]
+        }
+      },
+      "cmd": "node ..\\..\\..\\..\\..\\dist\\routeshift.mjs --input source.cfg --source eos --target iosxe --options options.json --confirm --out out",
+      "source": {
+        "facts": {
+          "local": 65000,
+          "routerID": "1.1.1.1",
+          "peers": [
+            [
+              "10.10.11.2",
+              65001
+            ],
+            [
+              "10.10.12.2",
+              65001
+            ],
+            [
+              "10.10.13.2",
+              65002
+            ],
+            [
+              "10.10.14.2",
+              65002
+            ],
+            [
+              "10.10.100.2",
+              65100
+            ]
+          ],
+          "advertised": [
+            "1.1.1.1/32",
+            "192.168.123.1/32"
+          ],
+          "extended": 0,
+          "limit": null,
+          "reachablePeers": 5,
+          "afterLinkFailure": 4,
+          "distance": {
+            "values": [
+              200,
+              200,
+              200
+            ],
+            "winners": [
+              "alternate",
+              "alternate",
+              "alternate"
+            ]
+          }
+        },
+        "unmodeledLines": []
+      },
+      "status": "pass-model",
+      "target": {
+        "facts": {
+          "local": 65000,
+          "routerID": "1.1.1.1",
+          "peers": [
+            [
+              "10.10.11.2",
+              65001
+            ],
+            [
+              "10.10.12.2",
+              65001
+            ],
+            [
+              "10.10.13.2",
+              65002
+            ],
+            [
+              "10.10.14.2",
+              65002
+            ],
+            [
+              "10.10.100.2",
+              65100
+            ]
+          ],
+          "advertised": [
+            "1.1.1.1/32",
+            "192.168.123.1/32"
+          ],
+          "extended": 0,
+          "limit": null,
+          "reachablePeers": 5,
+          "afterLinkFailure": 4,
+          "distance": {
+            "values": [
+              200,
+              200,
+              200
+            ],
+            "winners": [
+              "alternate",
+              "alternate",
+              "alternate"
+            ]
+          }
+        },
+        "unmodeledLines": []
+      },
+      "controls": [
+        {
+          "name": "Remove BGP distance override, reversing same-prefix eBGP choice",
+          "detected": true,
+          "observed": {
+            "local": 65000,
+            "routerID": "1.1.1.1",
+            "peers": [
+              [
+                "10.10.11.2",
+                65001
+              ],
+              [
+                "10.10.12.2",
+                65001
+              ],
+              [
+                "10.10.13.2",
+                65002
+              ],
+              [
+                "10.10.14.2",
+                65002
+              ],
+              [
+                "10.10.100.2",
+                65100
+              ]
+            ],
+            "advertised": [
+              "1.1.1.1/32",
+              "192.168.123.1/32"
+            ],
+            "extended": 0,
+            "limit": null,
+            "reachablePeers": 5,
+            "afterLinkFailure": 4,
+            "distance": {
+              "values": [
+                20,
+                200,
+                200
+              ],
+              "winners": [
+                "bgp",
+                "alternate",
+                "alternate"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Unexpected remote ASN",
+          "detected": true,
+          "observed": {
+            "local": 65000,
+            "routerID": "1.1.1.1",
+            "peers": [
+              [
+                "10.10.11.2",
+                65001
+              ],
+              [
+                "10.10.12.2",
+                65001
+              ],
+              [
+                "10.10.13.2",
+                65002
+              ],
+              [
+                "10.10.14.2",
+                65002
+              ],
+              [
+                "10.10.100.2",
+                65099
+              ]
+            ],
+            "advertised": [
+              "1.1.1.1/32",
+              "192.168.123.1/32"
+            ],
+            "extended": 0,
+            "limit": null,
+            "reachablePeers": 5,
+            "afterLinkFailure": 4,
+            "distance": {
+              "values": [
+                200,
+                200,
+                200
+              ],
+              "winners": [
+                "alternate",
+                "alternate",
+                "alternate"
+              ]
+            }
+          }
+        }
+      ],
+      "exit": 0,
+      "cliStatus": "candidate ready for lab",
+      "findings": [],
+      "outputHash": "AE7E4B4710A85FACA6090A8F591DF7B17F82997260AC52BCBD849E816C173339"
+    },
+    {
+      "key": "VRF-XJ",
+      "inputFile": "qa/behavior/additional.mjs#VRF-XJ",
+      "sourceHash": "168E348E2CDEBD611FEE0C1A8682C716F81328548AFEC664C8004C9F0078C87B",
+      "options": {
+        "source": "iosxe",
+        "target": "junos",
+        "sourceModel": "ISR 4331",
+        "sourceVersion": "17.x",
+        "targetModel": "vMX",
+        "targetVersion": "22.x",
+        "confirmed": true,
+        "mapping": {
+          "GigabitEthernet0/0/1": "ge-0/0/0",
+          "GigabitEthernet0/0/2": "ge-0/0/1"
+        }
+      },
+      "expect": "success",
+      "expected": {
+        "next": [
+          "192.0.2.2",
+          "192.0.2.3"
+        ],
+        "blueOnly": [
+          true,
+          false
+        ],
+        "afterBlueDown": [
+          false,
+          true
+        ],
+        "global": false
+      },
+      "cmd": "node ..\\..\\..\\..\\..\\dist\\routeshift.mjs --input source.cfg --source iosxe --target junos --options options.json --confirm --out out",
+      "source": {
+        "facts": {
+          "next": [
+            "192.0.2.2",
+            "192.0.2.3"
+          ],
+          "blueOnly": [
+            true,
+            false
+          ],
+          "afterBlueDown": [
+            false,
+            true
+          ],
+          "global": false
+        },
+        "unmodeledLines": []
+      },
+      "status": "pass-model",
+      "target": {
+        "facts": {
+          "next": [
+            "192.0.2.2",
+            "192.0.2.3"
+          ],
+          "blueOnly": [
+            true,
+            false
+          ],
+          "afterBlueDown": [
+            false,
+            true
+          ],
+          "global": false
+        },
+        "unmodeledLines": []
+      },
+      "controls": [
+        {
+          "name": "GREEN sends toward wrong host",
+          "detected": true,
+          "observed": {
+            "next": [
+              "192.0.2.2",
+              "192.0.2.4"
+            ],
+            "blueOnly": [
+              true,
+              false
+            ],
+            "afterBlueDown": [
+              false,
+              true
+            ],
+            "global": false
+          }
+        }
+      ],
+      "exit": 0,
+      "cliStatus": "candidate ready for lab",
+      "findings": [],
+      "outputHash": "A01281B11B59EC7FD74C3A14EAC30B6823EDAC55BDA6CBFF911151236D11AF17"
+    },
+    {
+      "key": "VRF-JX",
+      "inputFile": "qa/behavior/additional.mjs#VRF-JX",
+      "sourceHash": "75298E5A9CC3D6F61002D054A860BF7993D2330BE1871611B83D8C478587C1F4",
+      "options": {
+        "source": "junos",
+        "target": "iosxe",
+        "sourceModel": "vMX",
+        "sourceVersion": "22.x",
+        "targetModel": "ISR 4331",
+        "targetVersion": "17.x",
+        "confirmed": true,
+        "mapping": {
+          "ge-0/0/0": "GigabitEthernet0/0/1",
+          "ge-0/0/1": "GigabitEthernet0/0/2"
+        }
+      },
+      "expect": "success",
+      "expected": {
+        "next": [
+          "192.0.2.2",
+          "192.0.2.3"
+        ],
+        "blueOnly": [
+          true,
+          false
+        ],
+        "afterBlueDown": [
+          false,
+          true
+        ],
+        "global": false
+      },
+      "cmd": "node ..\\..\\..\\..\\..\\dist\\routeshift.mjs --input source.cfg --source junos --target iosxe --options options.json --confirm --out out",
+      "source": {
+        "facts": {
+          "next": [
+            "192.0.2.2",
+            "192.0.2.3"
+          ],
+          "blueOnly": [
+            true,
+            false
+          ],
+          "afterBlueDown": [
+            false,
+            true
+          ],
+          "global": false
+        },
+        "unmodeledLines": []
+      },
+      "status": "pass-model",
+      "target": {
+        "facts": {
+          "next": [
+            "192.0.2.2",
+            "192.0.2.3"
+          ],
+          "blueOnly": [
+            true,
+            false
+          ],
+          "afterBlueDown": [
+            false,
+            true
+          ],
+          "global": false
+        },
+        "unmodeledLines": []
+      },
+      "controls": [
+        {
+          "name": "GREEN sends toward wrong host",
+          "detected": true,
+          "observed": {
+            "next": [
+              "192.0.2.2",
+              "192.0.2.4"
+            ],
+            "blueOnly": [
+              true,
+              false
+            ],
+            "afterBlueDown": [
+              false,
+              true
+            ],
+            "global": false
+          }
+        }
+      ],
+      "exit": 0,
+      "cliStatus": "candidate ready for lab",
+      "findings": [],
+      "outputHash": "17707B7E5E80857DA2FAD8422F1F06A8D2C7FAEE2E5F19821E0FA71E6C85EC61"
+    },
+    {
+      "key": "VRF-EJ",
+      "inputFile": "qa/behavior/additional.mjs#VRF-EJ",
+      "sourceHash": "23C6CC81A9055B3AE54729328C4E1BAD62CF73734759DA56250CC74EEA540C12",
+      "options": {
+        "source": "eos",
+        "target": "junos",
+        "sourceModel": "7020SR-24C2",
+        "sourceVersion": "4.x",
+        "targetModel": "vMX",
+        "targetVersion": "22.x",
+        "confirmed": true,
+        "mapping": {
+          "Ethernet1": "ge-0/0/0",
+          "Ethernet2": "ge-0/0/1"
+        }
+      },
+      "expect": "success",
+      "expected": {
+        "next": [
+          "192.0.2.2",
+          "192.0.2.3"
+        ],
+        "blueOnly": [
+          true,
+          false
+        ],
+        "afterBlueDown": [
+          false,
+          true
+        ],
+        "global": false
+      },
+      "cmd": "node ..\\..\\..\\..\\..\\dist\\routeshift.mjs --input source.cfg --source eos --target junos --options options.json --confirm --out out",
+      "source": {
+        "facts": {
+          "next": [
+            "192.0.2.2",
+            "192.0.2.3"
+          ],
+          "blueOnly": [
+            true,
+            false
+          ],
+          "afterBlueDown": [
+            false,
+            true
+          ],
+          "global": false
+        },
+        "unmodeledLines": []
+      },
+      "status": "pass-model",
+      "target": {
+        "facts": {
+          "next": [
+            "192.0.2.2",
+            "192.0.2.3"
+          ],
+          "blueOnly": [
+            true,
+            false
+          ],
+          "afterBlueDown": [
+            false,
+            true
+          ],
+          "global": false
+        },
+        "unmodeledLines": []
+      },
+      "controls": [
+        {
+          "name": "GREEN sends toward wrong host",
+          "detected": true,
+          "observed": {
+            "next": [
+              "192.0.2.2",
+              "192.0.2.4"
+            ],
+            "blueOnly": [
+              true,
+              false
+            ],
+            "afterBlueDown": [
+              false,
+              true
+            ],
+            "global": false
+          }
+        }
+      ],
+      "exit": 0,
+      "cliStatus": "candidate ready for lab",
+      "findings": [
+        {
+          "code": "NO_DIRECT_OUTPUT",
+          "severity": "info",
+          "lines": [
+            2
+          ],
+          "message": "No separate target command was generated. Check the effective setting and platform default."
+        }
+      ],
+      "outputHash": "A01281B11B59EC7FD74C3A14EAC30B6823EDAC55BDA6CBFF911151236D11AF17"
+    },
+    {
+      "key": "VRF-JE",
+      "inputFile": "qa/behavior/additional.mjs#VRF-JE",
+      "sourceHash": "75298E5A9CC3D6F61002D054A860BF7993D2330BE1871611B83D8C478587C1F4",
+      "options": {
+        "source": "junos",
+        "target": "eos",
+        "sourceModel": "vMX",
+        "sourceVersion": "22.x",
+        "targetModel": "7020SR-24C2",
+        "targetVersion": "4.x",
+        "confirmed": true,
+        "mapping": {
+          "ge-0/0/0": "Ethernet1",
+          "ge-0/0/1": "Ethernet2"
+        }
+      },
+      "expect": "success",
+      "expected": {
+        "next": [
+          "192.0.2.2",
+          "192.0.2.3"
+        ],
+        "blueOnly": [
+          true,
+          false
+        ],
+        "afterBlueDown": [
+          false,
+          true
+        ],
+        "global": false
+      },
+      "cmd": "node ..\\..\\..\\..\\..\\dist\\routeshift.mjs --input source.cfg --source junos --target eos --options options.json --confirm --out out",
+      "source": {
+        "facts": {
+          "next": [
+            "192.0.2.2",
+            "192.0.2.3"
+          ],
+          "blueOnly": [
+            true,
+            false
+          ],
+          "afterBlueDown": [
+            false,
+            true
+          ],
+          "global": false
+        },
+        "unmodeledLines": []
+      },
+      "status": "pass-model",
+      "target": {
+        "facts": {
+          "next": [
+            "192.0.2.2",
+            "192.0.2.3"
+          ],
+          "blueOnly": [
+            true,
+            false
+          ],
+          "afterBlueDown": [
+            false,
+            true
+          ],
+          "global": false
+        },
+        "unmodeledLines": []
+      },
+      "controls": [
+        {
+          "name": "GREEN sends toward wrong host",
+          "detected": true,
+          "observed": {
+            "next": [
+              "192.0.2.2",
+              "192.0.2.4"
+            ],
+            "blueOnly": [
+              true,
+              false
+            ],
+            "afterBlueDown": [
+              false,
+              true
+            ],
+            "global": false
+          }
+        }
+      ],
+      "exit": 0,
+      "cliStatus": "candidate ready for lab",
+      "findings": [],
+      "outputHash": "EB9C05E64389DF8E355FD557942592D732FF35BFB9CB9B49DCA58F9DAF977705"
+    },
+    {
+      "key": "LAG-NE",
+      "inputFile": "qa/behavior/additional.mjs#LAG-NE",
+      "sourceHash": "36FF720DC787348F6ECD08E70AB134C75733838E73499F269695B56DFC817FC7",
+      "options": {
+        "source": "nxos",
+        "target": "eos",
+        "sourceModel": "N9K-C93180YC-EX",
+        "sourceVersion": "10.x",
+        "targetModel": "7020SR-24C2",
+        "targetVersion": "4.x",
+        "confirmed": true,
+        "mapping": {
+          "Ethernet1/1": "Ethernet1",
+          "Ethernet1/2": "Ethernet2"
+        }
+      },
+      "expect": "success",
+      "expected": {
+        "members": 2,
+        "active": 2,
+        "untagged": "192.0.2.1/24",
+        "tag20": "198.51.100.1/24",
+        "tag30": null,
+        "afterOneFailure": true,
+        "afterBothFailures": false
+      },
+      "cmd": "node ..\\..\\..\\..\\..\\dist\\routeshift.mjs --input source.cfg --source nxos --target eos --options options.json --confirm --out out",
+      "source": {
+        "facts": {
+          "members": 2,
+          "active": 2,
+          "untagged": "192.0.2.1/24",
+          "tag20": "198.51.100.1/24",
+          "tag30": null,
+          "afterOneFailure": true,
+          "afterBothFailures": false
+        },
+        "unmodeledLines": []
+      },
+      "status": "pass-model",
+      "target": {
+        "facts": {
+          "members": 2,
+          "active": 2,
+          "untagged": "192.0.2.1/24",
+          "tag20": "198.51.100.1/24",
+          "tag30": null,
+          "afterOneFailure": true,
+          "afterBothFailures": false
+        },
+        "unmodeledLines": []
+      },
+      "controls": [
+        {
+          "name": "Wrong untagged gateway",
+          "detected": true,
+          "observed": {
+            "members": 2,
+            "active": 2,
+            "untagged": "192.0.2.99/24",
+            "tag20": "198.51.100.1/24",
+            "tag30": null,
+            "afterOneFailure": true,
+            "afterBothFailures": false
+          }
+        }
+      ],
+      "exit": 0,
+      "cliStatus": "candidate ready for lab",
+      "findings": [],
+      "outputHash": "CCB7EACC8EDD892280FA3CECF8A0F2575A59F1EA8900F9E8E6D2210C196A2ED7"
+    },
+    {
+      "key": "LAG-EN",
+      "inputFile": "qa/behavior/additional.mjs#LAG-EN",
+      "sourceHash": "BD902E8B5B773CA0BBF001F2270686DB4FCBB0400A6F8BA8A28ABFBC3703FE78",
+      "options": {
+        "source": "eos",
+        "target": "nxos",
+        "sourceModel": "7020SR-24C2",
+        "sourceVersion": "4.x",
+        "targetModel": "N9K-C93180YC-EX",
+        "targetVersion": "10.x",
+        "confirmed": true,
+        "mapping": {
+          "Ethernet1": "Ethernet1/1",
+          "Ethernet2": "Ethernet1/2"
+        }
+      },
+      "expect": "success",
+      "expected": {
+        "members": 2,
+        "active": 2,
+        "untagged": "192.0.2.1/24",
+        "tag20": "198.51.100.1/24",
+        "tag30": null,
+        "afterOneFailure": true,
+        "afterBothFailures": false
+      },
+      "cmd": "node ..\\..\\..\\..\\..\\dist\\routeshift.mjs --input source.cfg --source eos --target nxos --options options.json --confirm --out out",
+      "source": {
+        "facts": {
+          "members": 2,
+          "active": 2,
+          "untagged": "192.0.2.1/24",
+          "tag20": "198.51.100.1/24",
+          "tag30": null,
+          "afterOneFailure": true,
+          "afterBothFailures": false
+        },
+        "unmodeledLines": []
+      },
+      "status": "pass-model",
+      "target": {
+        "facts": {
+          "members": 2,
+          "active": 2,
+          "untagged": "192.0.2.1/24",
+          "tag20": "198.51.100.1/24",
+          "tag30": null,
+          "afterOneFailure": true,
+          "afterBothFailures": false
+        },
+        "unmodeledLines": []
+      },
+      "controls": [
+        {
+          "name": "Wrong untagged gateway",
+          "detected": true,
+          "observed": {
+            "members": 2,
+            "active": 2,
+            "untagged": "192.0.2.99/24",
+            "tag20": "198.51.100.1/24",
+            "tag30": null,
+            "afterOneFailure": true,
+            "afterBothFailures": false
+          }
+        }
+      ],
+      "exit": 0,
+      "cliStatus": "candidate ready for lab",
+      "findings": [
+        {
+          "code": "NO_DIRECT_OUTPUT",
+          "severity": "info",
+          "lines": [
+            2
+          ],
+          "message": "No separate target command was generated. Check the effective setting and platform default."
+        }
+      ],
+      "outputHash": "0EA0B825B9F721E169A5BB974BFF11A86AD011CC1DF7602138C22B91423F15A8"
+    },
+    {
+      "key": "BGP-FE",
+      "inputFile": "qa/behavior/additional.mjs#BGP-FE",
+      "sourceHash": "C61A124CF425704EA95717F243CCA6E7DBE007E5FB1F38DF89AA2AE25F957048",
+      "options": {
+        "source": "frr",
+        "target": "eos",
+        "sourceModel": "Linux",
+        "sourceVersion": "10.x",
+        "targetModel": "7020SR-24C2",
+        "targetVersion": "4.x",
+        "confirmed": true,
+        "mapping": {
+          "eth1": "Ethernet1",
+          "eth2": "Ethernet2"
+        }
+      },
+      "expect": "source-blocker",
+      "expected": {
+        "local": 65010,
+        "peer": 65020,
+        "accepted": [
+          "203.0.113.0/24"
+        ],
+        "advertised": [
+          "198.51.100.0/24"
+        ],
+        "via": "192.0.2.2",
+        "withdrawn": false,
+        "distance": {
+          "values": [
+            20,
+            200,
+            200
+          ],
+          "winners": [
+            "bgp",
+            "alternate",
+            "alternate"
+          ]
+        }
+      },
+      "cmd": "node ..\\..\\..\\..\\..\\dist\\routeshift.mjs --input source.cfg --source frr --target eos --options options.json --confirm --out out",
+      "source": {
+        "facts": {
+          "local": 65010,
+          "peer": 65020,
+          "accepted": [
+            "203.0.113.0/24"
+          ],
+          "advertised": [
+            "198.51.100.0/24"
+          ],
+          "via": "192.0.2.2",
+          "withdrawn": false,
+          "distance": {
+            "values": [
+              20,
+              200,
+              200
+            ],
+            "winners": [
+              "bgp",
+              "alternate",
+              "alternate"
+            ]
+          }
+        },
+        "unmodeledLines": []
+      },
+      "status": "source-blocked",
+      "target": null,
+      "controls": [],
+      "exit": 3,
+      "cliStatus": "blocked",
+      "findings": [
+        {
+          "code": "FRR_HOST_STATE",
+          "severity": "info",
+          "lines": [
+            1
+          ],
+          "message": "Linux must provide the intended links, VRF devices, table IDs, link membership, loopback devices, MTUs and administrative states. Verify IPv4 and IPv6 kernel forwarding, host firewall rules and reverse paths separately."
+        },
+        {
+          "code": "UNPARSED",
+          "severity": "error",
+          "lines": [
+            4
+          ],
+          "message": "No translation rule matched. Check the selected source OS and inspect the original command. Unrecognized text is hidden for privacy."
+        }
+      ]
+    },
+    {
+      "key": "BGP-EF",
+      "inputFile": "qa/behavior/additional.mjs#BGP-EF",
+      "sourceHash": "55CEC7C257EE196FE235ABDC34A5EEA52E7AD2499D35DEE43ABB574114929934",
+      "options": {
+        "source": "eos",
+        "target": "frr",
+        "sourceModel": "7020SR-24C2",
+        "sourceVersion": "4.x",
+        "targetModel": "Linux",
+        "targetVersion": "10.x",
+        "confirmed": true,
+        "mapping": {
+          "Ethernet1": "eth1",
+          "Ethernet2": "eth2"
+        }
+      },
+      "expect": "success",
+      "expected": {
+        "local": 65010,
+        "peer": 65020,
+        "accepted": [
+          "203.0.113.0/24"
+        ],
+        "advertised": [
+          "198.51.100.0/24"
+        ],
+        "via": "192.0.2.2",
+        "withdrawn": false,
+        "distance": {
+          "values": [
+            200,
+            200,
+            200
+          ],
+          "winners": [
+            "alternate",
+            "alternate",
+            "alternate"
+          ]
+        }
+      },
+      "cmd": "node ..\\..\\..\\..\\..\\dist\\routeshift.mjs --input source.cfg --source eos --target frr --options options.json --confirm --out out",
+      "source": {
+        "facts": {
+          "local": 65010,
+          "peer": 65020,
+          "accepted": [
+            "203.0.113.0/24"
+          ],
+          "advertised": [
+            "198.51.100.0/24"
+          ],
+          "via": "192.0.2.2",
+          "withdrawn": false,
+          "distance": {
+            "values": [
+              200,
+              200,
+              200
+            ],
+            "winners": [
+              "alternate",
+              "alternate",
+              "alternate"
+            ]
+          }
+        },
+        "unmodeledLines": []
+      },
+      "status": "pass-model",
+      "target": {
+        "facts": {
+          "local": 65010,
+          "peer": 65020,
+          "accepted": [
+            "203.0.113.0/24"
+          ],
+          "advertised": [
+            "198.51.100.0/24"
+          ],
+          "via": "192.0.2.2",
+          "withdrawn": false,
+          "distance": {
+            "values": [
+              200,
+              200,
+              200
+            ],
+            "winners": [
+              "alternate",
+              "alternate",
+              "alternate"
+            ]
+          }
+        },
+        "unmodeledLines": []
+      },
+      "controls": [
+        {
+          "name": "Remove BGP distance override, reversing same-prefix eBGP choice",
+          "detected": true,
+          "observed": {
+            "local": 65010,
+            "peer": 65020,
+            "accepted": [
+              "203.0.113.0/24"
+            ],
+            "advertised": [
+              "198.51.100.0/24"
+            ],
+            "via": "192.0.2.2",
+            "withdrawn": false,
+            "distance": {
+              "values": [
+                20,
+                200,
+                200
+              ],
+              "winners": [
+                "bgp",
+                "alternate",
+                "alternate"
+              ]
+            }
+          }
+        },
+        {
+          "name": "More-specific route leak",
+          "detected": true,
+          "observed": {
+            "local": 65010,
+            "peer": 65020,
+            "accepted": [
+              "203.0.113.0/24",
+              "203.0.113.0/25"
+            ],
+            "advertised": [
+              "198.51.100.0/24"
+            ],
+            "via": "192.0.2.2",
+            "withdrawn": true,
+            "distance": {
+              "values": [
+                200,
+                200,
+                200
+              ],
+              "winners": [
+                "alternate",
+                "alternate",
+                "alternate"
+              ]
+            }
+          }
+        }
+      ],
+      "exit": 0,
+      "cliStatus": "candidate ready for lab",
+      "findings": [
+        {
+          "code": "FRR_HOST_PREREQUISITES",
+          "severity": "info",
+          "lines": [],
+          "message": "Linux must provide the intended links, VRF devices, table IDs, link membership, loopback devices, MTUs and administrative states. Verify IPv4 and IPv6 kernel forwarding, host firewall rules and reverse paths separately. Confirm FRR 10.x integrated configuration and daemons zebra, bgpd."
+        },
+        {
+          "code": "NO_DIRECT_OUTPUT",
+          "severity": "info",
+          "lines": [
+            2
+          ],
+          "message": "No separate target command was generated. Check the effective setting and platform default."
+        }
+      ],
+      "outputHash": "25689A8C44FD0AFB9B582CC49BA0678C0EBAE25C0272A18975F4F21A54EAF88B"
+    },
+    {
+      "key": "OSPF-XJ",
+      "inputFile": "qa/behavior/additional.mjs#OSPF-XJ",
+      "sourceHash": "BB345500900D88C3485BB65EC04774A67A34BF2E4EDCAE5F911DCF9732311933",
+      "options": {
+        "source": "iosxe",
+        "target": "junos",
+        "sourceModel": "ISR 4331",
+        "sourceVersion": "17.x",
+        "targetModel": "vMX",
+        "targetVersion": "22.x",
+        "confirmed": true,
+        "mapping": {
+          "GigabitEthernet0/0/1": "ge-0/0/0",
+          "GigabitEthernet0/0/2": "ge-0/0/1"
+        }
+      },
+      "expect": "success",
+      "expected": {
+        "areas": [
+          0,
+          1
+        ],
+        "activeTransit": true,
+        "passiveLan": true,
+        "prefixes": [
+          "192.0.2.1/30",
+          "198.51.100.1/24"
+        ],
+        "neighborsAfterFailure": 0
+      },
+      "cmd": "node ..\\..\\..\\..\\..\\dist\\routeshift.mjs --input source.cfg --source iosxe --target junos --options options.json --confirm --out out",
+      "source": {
+        "facts": {
+          "areas": [
+            0,
+            1
+          ],
+          "activeTransit": true,
+          "passiveLan": true,
+          "prefixes": [
+            "192.0.2.1/30",
+            "198.51.100.1/24"
+          ],
+          "neighborsAfterFailure": 0
+        },
+        "unmodeledLines": []
+      },
+      "status": "pass-model",
+      "target": {
+        "facts": {
+          "areas": [
+            0,
+            1
+          ],
+          "activeTransit": true,
+          "passiveLan": true,
+          "prefixes": [
+            "192.0.2.1/30",
+            "198.51.100.1/24"
+          ],
+          "neighborsAfterFailure": 0
+        },
+        "unmodeledLines": []
+      },
+      "controls": [
+        {
+          "name": "LAN incorrectly active",
+          "detected": true,
+          "observed": {
+            "areas": [
+              0,
+              1
+            ],
+            "activeTransit": true,
+            "passiveLan": false,
+            "prefixes": [
+              "192.0.2.1/30",
+              "198.51.100.1/24"
+            ],
+            "neighborsAfterFailure": 1
+          }
+        }
+      ],
+      "exit": 0,
+      "cliStatus": "candidate ready for lab",
+      "findings": [
+        {
+          "code": "NO_DIRECT_OUTPUT",
+          "severity": "info",
+          "lines": [
+            12,
+            14
+          ],
+          "message": "No separate target command was generated. Check the effective setting and platform default."
+        }
+      ],
+      "outputHash": "44E5FC6F79048143EF5A823D68D81564451DD112EFB9A1202F62A2C00F9D2E60"
+    },
+    {
+      "key": "OSPF-JX",
+      "inputFile": "qa/behavior/additional.mjs#OSPF-JX",
+      "sourceHash": "44E5FC6F79048143EF5A823D68D81564451DD112EFB9A1202F62A2C00F9D2E60",
+      "options": {
+        "source": "junos",
+        "target": "iosxe",
+        "sourceModel": "vMX",
+        "sourceVersion": "22.x",
+        "targetModel": "ISR 4331",
+        "targetVersion": "17.x",
+        "confirmed": true,
+        "mapping": {
+          "ge-0/0/0": "GigabitEthernet0/0/1",
+          "ge-0/0/1": "GigabitEthernet0/0/2"
+        }
+      },
+      "expect": "success",
+      "expected": {
+        "areas": [
+          0,
+          1
+        ],
+        "activeTransit": true,
+        "passiveLan": true,
+        "prefixes": [
+          "192.0.2.1/30",
+          "198.51.100.1/24"
+        ],
+        "neighborsAfterFailure": 0
+      },
+      "cmd": "node ..\\..\\..\\..\\..\\dist\\routeshift.mjs --input source.cfg --source junos --target iosxe --options options.json --confirm --out out",
+      "source": {
+        "facts": {
+          "areas": [
+            0,
+            1
+          ],
+          "activeTransit": true,
+          "passiveLan": true,
+          "prefixes": [
+            "192.0.2.1/30",
+            "198.51.100.1/24"
+          ],
+          "neighborsAfterFailure": 0
+        },
+        "unmodeledLines": []
+      },
+      "status": "pass-model",
+      "target": {
+        "facts": {
+          "areas": [
+            0,
+            1
+          ],
+          "activeTransit": true,
+          "passiveLan": true,
+          "prefixes": [
+            "192.0.2.1/30",
+            "198.51.100.1/24"
+          ],
+          "neighborsAfterFailure": 0
+        },
+        "unmodeledLines": []
+      },
+      "controls": [
+        {
+          "name": "LAN incorrectly active",
+          "detected": true,
+          "observed": {
+            "areas": [
+              0,
+              1
+            ],
+            "activeTransit": true,
+            "passiveLan": false,
+            "prefixes": [
+              "192.0.2.1/30",
+              "198.51.100.1/24"
+            ],
+            "neighborsAfterFailure": 1
+          }
+        }
+      ],
+      "exit": 0,
+      "cliStatus": "candidate ready for lab",
+      "findings": [],
+      "outputHash": "B6D4F99914BAB11516FDDF70FF0C37C48683E6E9CF5CB307DF5D1E6B1638EBCB"
+    },
+    {
+      "key": "BGP-FE-LINUX",
+      "inputFile": "qa/behavior/additional.mjs#BGP-FE-LINUX",
+      "sourceHash": "697365748B4FE055F4FBDADB56AAC09A5C4193257C800D59CD057DBD4FB41ABC",
+      "options": {
+        "source": "frr",
+        "target": "eos",
+        "sourceModel": "Linux",
+        "sourceVersion": "10.x",
+        "targetModel": "7020SR-24C2",
+        "targetVersion": "4.x",
+        "confirmed": true,
+        "mapping": {
+          "eth1": "Ethernet1",
+          "eth2": "Ethernet2"
+        }
+      },
+      "expect": "success",
+      "expected": {
+        "local": 65010,
+        "peer": 65020,
+        "accepted": [
+          "203.0.113.0/24"
+        ],
+        "advertised": [
+          "198.51.100.0/24"
+        ],
+        "via": "192.0.2.2",
+        "withdrawn": false,
+        "distance": {
+          "values": [
+            20,
+            200,
+            200
+          ],
+          "winners": [
+            "bgp",
+            "alternate",
+            "alternate"
+          ]
+        }
+      },
+      "cmd": "node ..\\..\\..\\..\\..\\dist\\routeshift.mjs --input source.cfg --source frr --target eos --options options.json --confirm --out out",
+      "source": {
+        "facts": {
+          "local": 65010,
+          "peer": 65020,
+          "accepted": [
+            "203.0.113.0/24"
+          ],
+          "advertised": [
+            "198.51.100.0/24"
+          ],
+          "via": "192.0.2.2",
+          "withdrawn": false,
+          "distance": {
+            "values": [
+              20,
+              200,
+              200
+            ],
+            "winners": [
+              "bgp",
+              "alternate",
+              "alternate"
+            ]
+          }
+        },
+        "unmodeledLines": []
+      },
+      "status": "pass-model",
+      "target": {
+        "facts": {
+          "local": 65010,
+          "peer": 65020,
+          "accepted": [
+            "203.0.113.0/24"
+          ],
+          "advertised": [
+            "198.51.100.0/24"
+          ],
+          "via": "192.0.2.2",
+          "withdrawn": false,
+          "distance": {
+            "values": [
+              20,
+              200,
+              200
+            ],
+            "winners": [
+              "bgp",
+              "alternate",
+              "alternate"
+            ]
+          }
+        },
+        "unmodeledLines": []
+      },
+      "controls": [
+        {
+          "name": "Remove BGP distance override, reversing same-prefix eBGP choice",
+          "detected": true,
+          "observed": {
+            "local": 65010,
+            "peer": 65020,
+            "accepted": [
+              "203.0.113.0/24"
+            ],
+            "advertised": [
+              "198.51.100.0/24"
+            ],
+            "via": "192.0.2.2",
+            "withdrawn": false,
+            "distance": {
+              "values": [
+                200,
+                200,
+                200
+              ],
+              "winners": [
+                "alternate",
+                "alternate",
+                "alternate"
+              ]
+            }
+          }
+        },
+        {
+          "name": "More-specific route leak",
+          "detected": true,
+          "observed": {
+            "local": 65010,
+            "peer": 65020,
+            "accepted": [
+              "203.0.113.0/24",
+              "203.0.113.0/25"
+            ],
+            "advertised": [
+              "198.51.100.0/24"
+            ],
+            "via": "192.0.2.2",
+            "withdrawn": true,
+            "distance": {
+              "values": [
+                20,
+                200,
+                200
+              ],
+              "winners": [
+                "bgp",
+                "alternate",
+                "alternate"
+              ]
+            }
+          }
+        }
+      ],
+      "exit": 0,
+      "cliStatus": "candidate ready for lab",
+      "findings": [
+        {
+          "code": "FRR_HOST_STATE",
+          "severity": "info",
+          "lines": [
+            1
+          ],
+          "message": "Linux must provide the intended links, VRF devices, table IDs, link membership, loopback devices, MTUs and administrative states. Verify IPv4 and IPv6 kernel forwarding, host firewall rules and reverse paths separately."
+        },
+        {
+          "code": "NO_DIRECT_OUTPUT",
+          "severity": "info",
+          "lines": [
+            2
+          ],
+          "message": "No separate target command was generated. Check the effective setting and platform default."
+        }
+      ],
+      "outputHash": "692D552AE35CBB8FFCD1F704B44CE17B73B8DFF569CBA3DCB09A84A13D5C3A26"
+    },
+    {
+      "key": "PUB-IOS",
+      "inputFile": "qa/conversion/holdouts/ios-br2.cfg",
+      "sourceHash": "029E7857DB034734E775100FA24036597FC69D3BD72D32941FA2D137BBDCEC5F",
+      "options": {
+        "source": "ios",
+        "target": "eos",
+        "sourceModel": "IOSv",
+        "sourceVersion": "15.7",
+        "targetModel": "7020SR-24C2",
+        "targetVersion": "4.x",
+        "confirmed": true,
+        "mapping": {
+          "GigabitEthernet0/1": "Ethernet1"
+        }
+      },
+      "expect": "success",
+      "expected": {
+        "wan": "10.1.12.1/30",
+        "prefix": "192.168.2.0/24",
+        "next": "10.1.12.2",
+        "unrelated": false,
+        "afterLoss": false
+      },
+      "cmd": "node ..\\..\\..\\..\\..\\dist\\routeshift.mjs --input source.cfg --source ios --target eos --options options.json --confirm --out out",
+      "source": {
+        "facts": {
+          "wan": "10.1.12.1/30",
+          "prefix": "192.168.2.0/24",
+          "next": "10.1.12.2",
+          "unrelated": false,
+          "afterLoss": false
+        },
+        "unmodeledLines": []
+      },
+      "status": "pass-model",
+      "target": {
+        "facts": {
+          "wan": "10.1.12.1/30",
+          "prefix": "192.168.2.0/24",
+          "next": "10.1.12.2",
+          "unrelated": false,
+          "afterLoss": false
+        },
+        "unmodeledLines": []
+      },
+      "controls": [
+        {
+          "name": "Unwanted default route",
+          "detected": true,
+          "observed": {
+            "wan": "10.1.12.1/30",
+            "prefix": "0.0.0.0/0",
+            "next": "10.1.12.2",
+            "unrelated": true,
+            "afterLoss": false
+          }
+        }
+      ],
+      "exit": 0,
+      "cliStatus": "candidate ready for lab",
+      "findings": [],
+      "outputHash": "4A3439646CBB36E07859FAE8D732B0D5EF6B510186758226A62C962E8BFA64B4"
+    },
+    {
+      "key": "PUB-J",
+      "inputFile": "qa/conversion/holdouts/junos-r1.set",
+      "sourceHash": "D7F7FD64E097447D3E11D0D1CF549166E11A5A98FB07EAB588C65485AD15DCED",
+      "options": {
+        "source": "junos",
+        "target": "eos",
+        "sourceModel": "vMX",
+        "sourceVersion": "22.x",
+        "targetModel": "7020SR-24C2",
+        "targetVersion": "4.x",
+        "confirmed": true,
+        "mapping": {
+          "ge-0/0/0": "Ethernet1"
+        }
+      },
+      "expect": "success",
+      "expected": {
+        "wan": "10.1.0.0/31",
+        "prefix": "10.0.0.2/32",
+        "next": "10.1.0.1",
+        "loop": "10.0.0.1/32",
+        "unrelated": false,
+        "afterLoss": false
+      },
+      "cmd": "node ..\\..\\..\\..\\..\\dist\\routeshift.mjs --input source.cfg --source junos --target eos --options options.json --confirm --out out",
+      "source": {
+        "facts": {
+          "wan": "10.1.0.0/31",
+          "prefix": "10.0.0.2/32",
+          "next": "10.1.0.1",
+          "unrelated": false,
+          "afterLoss": false,
+          "loop": "10.0.0.1/32"
+        },
+        "unmodeledLines": []
+      },
+      "status": "pass-model",
+      "target": {
+        "facts": {
+          "wan": "10.1.0.0/31",
+          "prefix": "10.0.0.2/32",
+          "next": "10.1.0.1",
+          "unrelated": false,
+          "afterLoss": false,
+          "loop": "10.0.0.1/32"
+        },
+        "unmodeledLines": []
+      },
+      "controls": [
+        {
+          "name": "Unwanted default route",
+          "detected": true,
+          "observed": {
+            "wan": "10.1.0.0/31",
+            "prefix": "0.0.0.0/0",
+            "next": "10.1.0.1",
+            "unrelated": true,
+            "afterLoss": false,
+            "loop": "10.0.0.1/32"
+          }
+        }
+      ],
+      "exit": 0,
+      "cliStatus": "candidate ready for lab",
+      "findings": [],
+      "outputHash": "4A3EF0AA63C33BD29CB54B4EF442B6CCDD0AE96A2333DCC32880EE2F33C7AD12"
+    },
+    {
+      "key": "PUB-NX",
+      "inputFile": "qa/conversion/holdouts/nxos-r1.cfg",
+      "sourceHash": "70F56D7300381D508A4B9656C154CCC7E925AA68ED7B7A983E9FDFDF7475B8B0",
+      "options": {
+        "source": "nxos",
+        "target": "eos",
+        "sourceModel": "N9K-C93180YC-EX",
+        "sourceVersion": "10.x",
+        "targetModel": "7020SR-24C2",
+        "targetVersion": "4.x",
+        "confirmed": true,
+        "mapping": {
+          "Ethernet1/1": "Ethernet1"
+        }
+      },
+      "expect": "success",
+      "expected": {
+        "wan": "10.0.3.1/24",
+        "prefix": "10.0.4.2/32",
+        "next": "10.0.3.2",
+        "loop": "10.0.4.1/32",
+        "unrelated": false,
+        "afterLoss": false
+      },
+      "cmd": "node ..\\..\\..\\..\\..\\dist\\routeshift.mjs --input source.cfg --source nxos --target eos --options options.json --confirm --out out",
+      "source": {
+        "facts": {
+          "wan": "10.0.3.1/24",
+          "prefix": "10.0.4.2/32",
+          "next": "10.0.3.2",
+          "unrelated": false,
+          "afterLoss": false,
+          "loop": "10.0.4.1/32"
+        },
+        "unmodeledLines": []
+      },
+      "status": "pass-model",
+      "target": {
+        "facts": {
+          "wan": "10.0.3.1/24",
+          "prefix": "10.0.4.2/32",
+          "next": "10.0.3.2",
+          "unrelated": false,
+          "afterLoss": false,
+          "loop": "10.0.4.1/32"
+        },
+        "unmodeledLines": []
+      },
+      "controls": [
+        {
+          "name": "Unwanted default route",
+          "detected": true,
+          "observed": {
+            "wan": "10.0.3.1/24",
+            "prefix": "0.0.0.0/0",
+            "next": "10.0.3.2",
+            "unrelated": true,
+            "afterLoss": false,
+            "loop": "10.0.4.1/32"
+          }
+        }
+      ],
+      "exit": 0,
+      "cliStatus": "candidate ready for lab",
+      "findings": [],
+      "outputHash": "62295CCBC3C44B9D332B16A2A824FBAF3C3CDCF3CAD4C8B767B45663EE2E4286"
+    },
+    {
+      "key": "PUB-XE",
+      "inputFile": "qa/conversion/holdouts/iosxe-router-a.cfg",
+      "sourceHash": "2F6DE371925CF4C272578B0A768BE3E6B13E3AFC22892B106297EEF02CA6A4E9",
+      "options": {
+        "source": "iosxe",
+        "target": "eos",
+        "sourceModel": "ASR-920-24SZ-IM",
+        "sourceVersion": "17.x",
+        "targetModel": "7020SR-24C2",
+        "targetVersion": "4.x",
+        "confirmed": true,
+        "mapping": {
+          "GigabitEthernet0/0/1": "Ethernet1",
+          "GigabitEthernet0/0/0": "Ethernet2"
+        }
+      },
+      "expect": "success",
+      "expected": {
+        "local": 40000,
+        "peer": [
+          "172.16.10.2",
+          45000
+        ],
+        "localLinks": [
+          "172.16.10.1/24",
+          "172.17.0.1/24"
+        ],
+        "afterLoss": 0,
+        "advertised": [],
+        "distance": {
+          "values": [
+            20,
+            200,
+            200
+          ],
+          "winners": [
+            "bgp",
+            "alternate",
+            "alternate"
+          ]
+        }
+      },
+      "cmd": "node ..\\..\\..\\..\\..\\dist\\routeshift.mjs --input source.cfg --source iosxe --target eos --options options.json --confirm --out out",
+      "source": {
+        "facts": {
+          "local": 40000,
+          "peer": [
+            "172.16.10.2",
+            45000
+          ],
+          "localLinks": [
+            "172.16.10.1/24",
+            "172.17.0.1/24"
+          ],
+          "afterLoss": 0,
+          "advertised": [],
+          "distance": {
+            "values": [
+              20,
+              200,
+              200
+            ],
+            "winners": [
+              "bgp",
+              "alternate",
+              "alternate"
+            ]
+          }
+        },
+        "unmodeledLines": []
+      },
+      "status": "pass-model",
+      "target": {
+        "facts": {
+          "local": 40000,
+          "peer": [
+            "172.16.10.2",
+            45000
+          ],
+          "localLinks": [
+            "172.16.10.1/24",
+            "172.17.0.1/24"
+          ],
+          "afterLoss": 0,
+          "advertised": [],
+          "distance": {
+            "values": [
+              20,
+              200,
+              200
+            ],
+            "winners": [
+              "bgp",
+              "alternate",
+              "alternate"
+            ]
+          }
+        },
+        "unmodeledLines": []
+      },
+      "controls": [
+        {
+          "name": "Remove BGP distance override, reversing same-prefix eBGP choice",
+          "detected": true,
+          "observed": {
+            "local": 40000,
+            "peer": [
+              "172.16.10.2",
+              45000
+            ],
+            "localLinks": [
+              "172.16.10.1/24",
+              "172.17.0.1/24"
+            ],
+            "afterLoss": 0,
+            "advertised": [],
+            "distance": {
+              "values": [
+                200,
+                200,
+                200
+              ],
+              "winners": [
+                "alternate",
+                "alternate",
+                "alternate"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Peer AS altered",
+          "detected": true,
+          "observed": {
+            "local": 40000,
+            "peer": [
+              "172.16.10.2",
+              65099
+            ],
+            "localLinks": [
+              "172.16.10.1/24",
+              "172.17.0.1/24"
+            ],
+            "afterLoss": 0,
+            "advertised": [],
+            "distance": {
+              "values": [
+                20,
+                200,
+                200
+              ],
+              "winners": [
+                "bgp",
+                "alternate",
+                "alternate"
+              ]
+            }
+          }
+        }
+      ],
+      "exit": 0,
+      "cliStatus": "candidate ready for lab",
+      "findings": [],
+      "outputHash": "19F3CE905740B2303CD45CF74D24ACAB165C2815A0F6862287608BECEA59074C"
+    },
+    {
+      "key": "PUB-EOS",
+      "inputFile": "qa/conversion/holdouts/eos-spine2.cfg",
+      "sourceHash": "AB74B5E67900CD008F27A5474AAD714AE2ADB27A0791747E21BB7063B9CE290F",
+      "options": {
+        "source": "eos",
+        "target": "iosxe",
+        "sourceModel": "vEOS",
+        "sourceVersion": "4.21.1.1F",
+        "targetModel": "ASR-920-24SZ-IM",
+        "targetVersion": "17.x",
+        "confirmed": true,
+        "mapping": {
+          "Ethernet1": "GigabitEthernet0/0/1",
+          "Ethernet2": "GigabitEthernet0/0/2",
+          "Ethernet3": "GigabitEthernet0/0/3",
+          "Ethernet4": "GigabitEthernet0/0/4",
+          "Ethernet10": "GigabitEthernet0/0/5"
+        }
+      },
+      "expect": "success",
+      "expected": {
+        "local": 65000,
+        "routerID": "1.1.1.2",
+        "peers": [
+          [
+            "10.10.21.2",
+            65001
+          ],
+          [
+            "10.10.22.2",
+            65001
+          ],
+          [
+            "10.10.23.2",
+            65002
+          ],
+          [
+            "10.10.24.2",
+            65002
+          ],
+          [
+            "10.10.101.2",
+            65100
+          ]
+        ],
+        "advertised": [
+          "1.1.1.2/32",
+          "192.168.123.2/32"
+        ],
+        "afterEachLoss": [
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "distance": {
+          "values": [
+            200,
+            200,
+            200
+          ],
+          "winners": [
+            "alternate",
+            "alternate",
+            "alternate"
+          ]
+        }
+      },
+      "cmd": "node ..\\..\\..\\..\\..\\dist\\routeshift.mjs --input source.cfg --source eos --target iosxe --options options.json --confirm --out out",
+      "source": {
+        "facts": {
+          "local": 65000,
+          "routerID": "1.1.1.2",
+          "peers": [
+            [
+              "10.10.21.2",
+              65001
+            ],
+            [
+              "10.10.22.2",
+              65001
+            ],
+            [
+              "10.10.23.2",
+              65002
+            ],
+            [
+              "10.10.24.2",
+              65002
+            ],
+            [
+              "10.10.101.2",
+              65100
+            ]
+          ],
+          "advertised": [
+            "1.1.1.2/32",
+            "192.168.123.2/32"
+          ],
+          "afterEachLoss": [
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          "distance": {
+            "values": [
+              200,
+              200,
+              200
+            ],
+            "winners": [
+              "alternate",
+              "alternate",
+              "alternate"
+            ]
+          }
+        },
+        "unmodeledLines": []
+      },
+      "status": "pass-model",
+      "target": {
+        "facts": {
+          "local": 65000,
+          "routerID": "1.1.1.2",
+          "peers": [
+            [
+              "10.10.21.2",
+              65001
+            ],
+            [
+              "10.10.22.2",
+              65001
+            ],
+            [
+              "10.10.23.2",
+              65002
+            ],
+            [
+              "10.10.24.2",
+              65002
+            ],
+            [
+              "10.10.101.2",
+              65100
+            ]
+          ],
+          "advertised": [
+            "1.1.1.2/32",
+            "192.168.123.2/32"
+          ],
+          "afterEachLoss": [
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          "distance": {
+            "values": [
+              200,
+              200,
+              200
+            ],
+            "winners": [
+              "alternate",
+              "alternate",
+              "alternate"
+            ]
+          }
+        },
+        "unmodeledLines": []
+      },
+      "controls": [
+        {
+          "name": "Remove BGP distance override, reversing same-prefix eBGP choice",
+          "detected": true,
+          "observed": {
+            "local": 65000,
+            "routerID": "1.1.1.2",
+            "peers": [
+              [
+                "10.10.21.2",
+                65001
+              ],
+              [
+                "10.10.22.2",
+                65001
+              ],
+              [
+                "10.10.23.2",
+                65002
+              ],
+              [
+                "10.10.24.2",
+                65002
+              ],
+              [
+                "10.10.101.2",
+                65100
+              ]
+            ],
+            "advertised": [
+              "1.1.1.2/32",
+              "192.168.123.2/32"
+            ],
+            "afterEachLoss": [
+              4,
+              4,
+              4,
+              4,
+              4
+            ],
+            "distance": {
+              "values": [
+                20,
+                200,
+                200
+              ],
+              "winners": [
+                "bgp",
+                "alternate",
+                "alternate"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Unexpected remote ASN",
+          "detected": true,
+          "observed": {
+            "local": 65000,
+            "routerID": "1.1.1.2",
+            "peers": [
+              [
+                "10.10.21.2",
+                65001
+              ],
+              [
+                "10.10.22.2",
+                65001
+              ],
+              [
+                "10.10.23.2",
+                65002
+              ],
+              [
+                "10.10.24.2",
+                65002
+              ],
+              [
+                "10.10.101.2",
+                65099
+              ]
+            ],
+            "advertised": [
+              "1.1.1.2/32",
+              "192.168.123.2/32"
+            ],
+            "afterEachLoss": [
+              4,
+              4,
+              4,
+              4,
+              4
+            ],
+            "distance": {
+              "values": [
+                200,
+                200,
+                200
+              ],
+              "winners": [
+                "alternate",
+                "alternate",
+                "alternate"
+              ]
+            }
+          }
+        }
+      ],
+      "exit": 0,
+      "cliStatus": "candidate ready for lab",
+      "findings": [],
+      "outputHash": "792C115F8D2C6D1587CFFF4B45A2CE12B4217521B3B86EE0EB3245C037A1CA9C"
+    },
+    {
+      "key": "PUB-FRR",
+      "inputFile": "qa/conversion/holdouts/frr-active.conf",
+      "sourceHash": "B0AF76D99D9371FA09111B71D118CC0A38FE267A9F6520FC7051DA7F1AC18663",
+      "options": {
+        "source": "frr",
+        "target": "eos",
+        "sourceModel": "Linux",
+        "sourceVersion": "10.x",
+        "targetModel": "7020SR-24C2",
+        "targetVersion": "4.x",
+        "confirmed": true,
+        "mapping": {
+          "swp1": "Ethernet1"
+        }
+      },
+      "expect": "success",
+      "expected": {
+        "local": 1,
+        "peer": [
+          "10.1.1.5",
+          5
+        ],
+        "loop": "1.1.1.1/32",
+        "afterLoss": 0,
+        "importAllowed": false,
+        "exportAllowed": false,
+        "distance": {
+          "values": [
+            20,
+            200,
+            200
+          ],
+          "winners": [
+            "bgp",
+            "alternate",
+            "alternate"
+          ]
+        }
+      },
+      "cmd": "node ..\\..\\..\\..\\..\\dist\\routeshift.mjs --input source.cfg --source frr --target eos --options options.json --confirm --out out",
+      "source": {
+        "facts": {
+          "local": 1,
+          "peer": [
+            "10.1.1.5",
+            5
+          ],
+          "loop": "1.1.1.1/32",
+          "afterLoss": 0,
+          "importAllowed": false,
+          "exportAllowed": false,
+          "distance": {
+            "values": [
+              20,
+              200,
+              200
+            ],
+            "winners": [
+              "bgp",
+              "alternate",
+              "alternate"
+            ]
+          }
+        },
+        "unmodeledLines": []
+      },
+      "status": "pass-model",
+      "target": {
+        "facts": {
+          "local": 1,
+          "peer": [
+            "10.1.1.5",
+            5
+          ],
+          "loop": "1.1.1.1/32",
+          "afterLoss": 0,
+          "importAllowed": false,
+          "exportAllowed": false,
+          "distance": {
+            "values": [
+              20,
+              200,
+              200
+            ],
+            "winners": [
+              "bgp",
+              "alternate",
+              "alternate"
+            ]
+          }
+        },
+        "unmodeledLines": []
+      },
+      "controls": [
+        {
+          "name": "Remove BGP distance override, reversing same-prefix eBGP choice",
+          "detected": true,
+          "observed": {
+            "local": 1,
+            "peer": [
+              "10.1.1.5",
+              5
+            ],
+            "loop": "1.1.1.1/32",
+            "afterLoss": 0,
+            "importAllowed": false,
+            "exportAllowed": false,
+            "distance": {
+              "values": [
+                200,
+                200,
+                200
+              ],
+              "winners": [
+                "alternate",
+                "alternate",
+                "alternate"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Peer AS altered",
+          "detected": true,
+          "observed": {
+            "local": 1,
+            "peer": [
+              "10.1.1.5",
+              65099
+            ],
+            "loop": "1.1.1.1/32",
+            "afterLoss": 0,
+            "importAllowed": false,
+            "exportAllowed": false,
+            "distance": {
+              "values": [
+                20,
+                200,
+                200
+              ],
+              "winners": [
+                "bgp",
+                "alternate",
+                "alternate"
+              ]
+            }
+          }
+        }
+      ],
+      "exit": 0,
+      "cliStatus": "candidate ready for lab",
+      "findings": [
+        {
+          "code": "FRR_HOST_STATE",
+          "severity": "info",
+          "lines": [
+            2
+          ],
+          "message": "Linux must provide the intended links, VRF devices, table IDs, link membership, loopback devices, MTUs and administrative states. Verify IPv4 and IPv6 kernel forwarding, host firewall rules and reverse paths separately."
+        },
+        {
+          "code": "FRR_POLICY_DEFAULT",
+          "severity": "info",
+          "lines": [
+            10
+          ],
+          "message": "FRR requires an eBGP policy. Directions missing a policy are mapped to an explicit deny rule."
+        }
+      ],
+      "outputHash": "3C29106645704A658414F0F7E1CB28292FB84C0F6FCCEE8EE55A96C67FB38244"
+    },
+    {
+      "key": "PUB-ACL",
+      "inputFile": "qa/conversion/holdouts/ios-as2dept1.cfg",
+      "sourceHash": "86B9755110DB173055964EC2AA23D7720DB5A8EB18503D21BBC5128145535900",
+      "options": {
+        "source": "ios",
+        "target": "eos",
+        "sourceModel": "IOSv",
+        "sourceVersion": "15.2",
+        "targetModel": "7020SR-24C2",
+        "targetVersion": "4.x",
+        "confirmed": true,
+        "mapping": {
+          "GigabitEthernet2/0": "Ethernet1",
+          "GigabitEthernet3/0": "Ethernet2"
+        }
+      },
+      "expect": "success",
+      "expected": {
+        "forward": [
+          "permit",
+          "permit",
+          "deny",
+          "deny"
+        ],
+        "reverse": [
+          "permit",
+          "permit",
+          "deny",
+          "deny"
+        ],
+        "unmatched": "deny"
+      },
+      "cmd": "node ..\\..\\..\\..\\..\\dist\\routeshift.mjs --input source.cfg --source ios --target eos --options options.json --confirm --out out",
+      "source": {
+        "facts": {
+          "forward": [
+            "permit",
+            "permit",
+            "deny",
+            "deny"
+          ],
+          "reverse": [
+            "permit",
+            "permit",
+            "deny",
+            "deny"
+          ],
+          "unmatched": "deny"
+        },
+        "unmodeledLines": []
+      },
+      "status": "pass-model",
+      "target": {
+        "facts": {
+          "forward": [
+            "permit",
+            "permit",
+            "deny",
+            "deny"
+          ],
+          "reverse": [
+            "permit",
+            "permit",
+            "deny",
+            "deny"
+          ],
+          "unmatched": "deny"
+        },
+        "unmodeledLines": []
+      },
+      "controls": [
+        {
+          "name": "Shadowing deny becomes permit",
+          "detected": true,
+          "observed": {
+            "forward": [
+              "permit",
+              "permit",
+              "permit",
+              "permit"
+            ],
+            "reverse": [
+              "permit",
+              "permit",
+              "permit",
+              "permit"
+            ],
+            "unmatched": "permit"
+          }
+        }
+      ],
+      "exit": 0,
+      "cliStatus": "candidate ready for lab",
+      "findings": [],
+      "outputHash": "C268E3792FB44B5EAFBDB60FCBD269D6119C730C5FDB058AFAD1DA9E05B1FFBE"
+    }
+  ],
+  "totals": {
+    "pass-model": 28,
+    "safe-block": 1,
+    "pass-refusal": 1,
+    "blocked": 1,
+    "source-blocked": 1
+  },
+  "seededFaultsDetected": 41
+}

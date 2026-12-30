@@ -21,6 +21,13 @@ export function controls(key,txt,dialect,names){
     assert(!isDeepStrictEqual(facts,reference(key))&&criterion(facts),'Undetected '+name)
     findings.push({name,detected:true,observed:facts})
   }
+  if(reference(key).distance){
+    const expected=reference(key).distance
+    detect('Remove BGP distance override, reversing same-prefix eBGP choice',
+      s=>s.replace(/^[ \t]*distance bgp \d+ \d+ \d+\r?\n/m,''),
+      f=>f.distance.values[0]!==expected.values[0]&&f.distance.winners[0]!==expected.winners[0]&&
+         isDeepStrictEqual(f.distance.winners.slice(1),expected.winners.slice(1)))
+  }
   if(key==='L01')detect('Unreachable public lab next hop',s=>s.replace('10.1.11.2','10.1.10.2'),f=>!f.valid)
   if(key==='S01')detect('Accidental activation of spare',s=>s.replace(/^(\s*)shutdown\s*$/m,'$1no shutdown\n'),f=>f.spare==='up')
   if(key.startsWith('S02'))detect('IPv6 next hop off link',s=>s.replace('2001:db8:10::2','2001:db8:11::2'),f=>f.valid[0]&&!f.valid[1])

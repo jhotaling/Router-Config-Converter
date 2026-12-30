@@ -1,0 +1,4 @@
+{
+  "GigabitEthernet0/0/1": "Ethernet1",
+  "GigabitEthernet0/0/0": "Ethernet2"
+}

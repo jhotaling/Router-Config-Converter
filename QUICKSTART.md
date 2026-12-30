@@ -1,6 +1,8 @@
-# RouteShift 0.1.1 • Offline lab preview
+# RouteShift 0.2.0 • Offline lab preview
 
 Open **RouteShift.html** from the extracted app folder in Edge or Chrome. The source project puts this file in `dist`. There is no web server, sign-in or network connection to configure.
+
+The Carbon theme follows your system appearance. Choose **Light** or **Dark** in the header to override it. RouteShift saves only the theme when browser storage is available. On small screens, switch between **Source** and **Target** to follow a selected line. Blocked translations show findings alongside the source.
 
 ## Try a migration
 
@@ -8,7 +10,9 @@ Open **RouteShift.html** from the extracted app folder in Edge or Chrome. The so
 2. Open **Examples** and choose **C01**. Find CLIENT-IN on the LAN port, then inspect the order of the ACL rules. Check that each BGP policy is attached in the correct direction.
 3. Choose **N01**. In **Translation**, select **Line 8** and **Line 13** to inspect the two services that use VLAN 310. Export the report. Candidate download is disabled because the selected template cannot verify double-tag handling.
 
-The examples use predefined lab assumptions. Importing a new file starts a separate review.
+4. Under **Examples → Large configurations**, try **X02** to see two separate routing tables with overlapping prefixes. **X03** shows equal-cost paths and floating backups. **X04** tests BGP and ordered access lists. **X05** includes LACP trunks and 96 dual-stack VLAN interfaces. **X06** combines BGP policies, OSPF and static routes.
+
+Built-in examples use predefined lab assumptions. Importing a file starts a separate review.
 
 ## Read the diagnostics
 
@@ -20,7 +24,8 @@ The examples use predefined lab assumptions. Importing a new file starts a separ
 ## Use your own file
 
 - Work on a sanitized copy of a plain-text configuration. Use UTF-8, at most 4 MiB, 30,000 lines and 8,192 characters per line. Disable terminal pagination. Use **Import config**, drag a file onto the app, or choose **Paste**. Text is visible in the paste dialog.
-- Check the detected OS, source and target models and release families. These templates describe an offline subset. Mark excerpts as partial. Confirm physical capabilities against the exact devices and software before using a result.
+- In **Confirm source profile**, check the OS, model and release. A line number tells you where a device or release marker appeared. A suggested template needs verification against your equipment. If markers conflict or the OS is unclear, choose the correct template. **Cancel** keeps the current configuration open. **Edit text** returns to the paste editor. You can also press **Ctrl+V** directly in the workspace.
+- Select **Confirm source** to start translation. Choose the target OS, model and release. All six operating systems are available, including the same OS for equipment migrations. Mark excerpts as partial. Confirm physical capabilities against the exact devices and software before using a result.
 - Open **Port mapping**. Edit the target inventory and review each assignment. Verify the port role, speed, optics, breakout, license and cabling. Use **Confirm mapping** once the assignments match the intended lab. A profile or mapping change requires a new review.
 - Review **Findings** and **Summary**. Correct the source copy or assignments and rerun when blocked. Keep dependencies intact. Deleting an unsupported filter just to obtain a candidate can expose traffic.
 - **Export** saves individual files locally. A successful candidate is plain text that you can edit in your usual editor. External edits invalidate the checks. Revalidate them independently.

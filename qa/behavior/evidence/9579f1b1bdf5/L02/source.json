@@ -1,0 +1,63 @@
+{
+  "facts": {
+    "flows": [
+      "permit",
+      "deny",
+      "deny",
+      "permit",
+      "deny",
+      "permit",
+      "permit",
+      "deny"
+    ],
+    "spare": "down",
+    "ospfArea1": [
+      "2.1.1.1",
+      "2.12.11.1",
+      "2.12.12.1"
+    ],
+    "redistribute": true,
+    "peers": [
+      [
+        "2.1.2.1",
+        2
+      ],
+      [
+        "2.1.2.2",
+        2
+      ]
+    ],
+    "updateSources": [
+      "Loopback0",
+      "Loopback0"
+    ],
+    "summaryOnly": "2.128.0.0/16",
+    "activeMultipath": null,
+    "distance": {
+      "values": [
+        20,
+        200,
+        200
+      ],
+      "winners": [
+        "bgp",
+        "alternate",
+        "alternate"
+      ]
+    }
+  },
+  "unmodeledLines": [
+    12,
+    18,
+    19,
+    20,
+    21,
+    25,
+    29,
+    38,
+    47,
+    48,
+    49,
+    52
+  ]
+}

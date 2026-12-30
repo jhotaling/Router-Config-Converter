@@ -1,8 +1,9 @@
-import type { Finding, Model, Options, OutputLine, Port, Ref, Statement } from '../types.ts'
+import type { Finding, Model, Options, OS, OutputLine, Port, Ref, Route, Statement } from '../types.ts'
 import { address, areaNumber, endpoint, hostKey, prefix, prefixKey, usable } from './ip.ts'
 import type { Address, Prefix } from './ip.ts'
 import { locator } from './locations.ts'
 import type { Hint } from './locations.ts'
+import { bgpDistance, supportsDistance, validatePreferences } from './preferences.ts'
 
 type Issue = (code: string, message: string, ref: Ref, severity?: Finding['severity'], hint?:Hint) => void
 const integer = (n: number, lo: number, hi: number) => Number.isInteger(n) && n >= lo && n <= hi
@@ -22,13 +23,17 @@ function network(s: string) {
 }
 
 type Link = { subnet: Prefix; port: Port; cidr:string }
+const linkLocal=(ip:Address)=>ip.bits===128 && (ip.value >> 118n)===0x3fan
 
 // A separate address space per (VRF, family). Sort subnets once to check
 // overlaps and use binary search for next-hop resolution on large snapshots.
 function connected(model: Model, issue: Issue) {
   const tables = new Map<string, Link[]>()
   const locals = new Set<string>()
-  const key = (p: Address, vrf?: string) => defaultVrf(vrf) + '/' + p.bits
+  const families=new Map<Port,Set<number>>()
+  // Link-local scope is one link. Two ports in the same table can both use
+  // fe80::1 without referring to the same host or overlapping global routes.
+  const key = (p: Address, vrf?: string, scope?: string) => defaultVrf(vrf) + '/' + p.bits + (linkLocal(p)?'/'+scope:'')
   for (const port of model.ports) {
     for (const cidr of port.addresses) {
       const p = prefix(cidr)
@@ -36,7 +41,10 @@ function connected(model: Model, issue: Issue) {
         issue('INTERFACE_ADDRESS', 'Check the interface address, prefix length and host bits.', port, 'error', {value:cidr})
         continue
       }
-      const table = key(p,port.vrf)
+      const table = key(p,port.vrf,port.name)
+      const family=families.get(port)??new Set<number>()
+      family.add(p.bits)
+      families.set(port,family)
       const links = tables.get(table) ?? []
       links.push({subnet:p,port,cidr})
       tables.set(table, links)
@@ -64,7 +72,8 @@ function connected(model: Model, issue: Issue) {
     const link = links[start-1]
     if (link && ip.value <= link.subnet.last) return link
   }
-  return { lookup, isLocal:(ip:Address,vrf?:string) => locals.has(key(ip,vrf) + '/' + ip.value) }
+  return { lookup, isLocal:(ip:Address,vrf?:string,scope?:string) => locals.has(key(ip,vrf,scope) + '/' + ip.value),
+    supports:(port:Port,bits:number)=>!!families.get(port)?.has(bits) }
 }
 
 function validateTables(model: Model, options: Options, links: ReturnType<typeof connected>, issue: Issue) {
@@ -90,34 +99,84 @@ function validateTables(model: Model, options: Options, links: ReturnType<typeof
   if (v6Intent && (model.ipv6Routing === false || (['eos','ios','iosxe'].includes(model.os) && !model.ipv6Routing))) {
     issue('IPV6_FORWARDING', 'IPv6 forwarding is disabled or missing on the source. Verify the forwarding state before conversion.', v6Intent)
   }
-  const crossesJunos = model.os === 'junos' || options.target === 'junos'
-  if (crossesJunos && model.bgp && model.ospf) {
-    issue('ROUTE_PREFERENCE', 'BGP and OSPF compete across different protocol preference defaults. Verify and translate preferences before export.', mergeLines(model.bgp,model.ospf))
-  }
-  const destinations = new Map<string, Ref>()
+  const crossesJunos = (model.os === 'junos') !== (options.target === 'junos')
+  validatePreferences(model,options.target,issue)
+  // A preference comparison is meaningful only for the exact same prefix
+  // in the same VRF. Implicit distances stay implicit across OSes. Explicit
+  // distances keep their numeric values, which can invert a mixed pair.
+  const destinations = new Map<string, {implicit?: Route; nearDefault?: Route}>()
+  const eosPaths = new Map<string,Route>()
+  const exits = new Map(model.ports.map(p=>[p.name,p]))
   for (const route of model.routes) {
     const p = network(route.prefix)
     const hop = address(route.nextHop)
     if (!p) issue('ROUTE_PREFIX', 'Static route destination must be an aligned IPv4 or IPv6 network prefix.', route)
     if (route.distance !== undefined && !integer(route.distance,1,254)) issue('ROUTE_DISTANCE', 'Static route preference is outside the portable range 1–254.', route)
+    if (route.tag!==undefined && !integer(route.tag,0,4294967295)) issue('ROUTE_TAG','Check the unsigned 32-bit static route tag.',route)
+    const key = defaultVrf(route.vrf) + '|' + prefixKey(route.prefix)
+    if (model.os==='eos' || options.target==='eos') {
+      const tier=key+'|'+(route.distance??1)
+      const other=eosPaths.get(tier)
+      if (!other) eosPaths.set(tier,route)
+      else if ((other.tag??0)!==(route.tag??0)) {
+        issue('STATIC_ECMP_TAG','EOS uses a shared tag for all equal-cost paths. Resolve conflicting route tags before conversion.',mergeLines(other,route))
+      }
+    }
+    if (crossesJunos && p && (route.distance === undefined || route.distance <= 5)) {
+      const group = destinations.get(key) ?? {}
+      const other = route.distance===undefined ? group.nearDefault : group.implicit
+      if (other) issue('MULTIPATH_PREFERENCE', 'The static default changes between 1 and 5. Set explicit preferences to preserve the order and ties of these paths.', mergeLines(other,route))
+      if (route.distance===undefined) group.implicit ??= route
+      else group.nearDefault ??= route
+      destinations.set(key,group)
+    }
+    if (route.egress !== undefined) {
+      const port=exits.get(route.egress)
+      const discard=/^null0$/i.test(route.egress)
+      if (discard ? !!route.nextHop : !port || port.shutdown || port.vrf!==route.vrf || port.kind==='loopback' || port.kind==='management' ||
+          !p || !links.supports(port,p.bits)) {
+        issue('ROUTE_EGRESS','Select an enabled egress in this VRF and address family. A discard route cannot also have a gateway.',route)
+        continue
+      }
+      if (route.nextHop==='') continue
+    }
     if (!hop || !usable(hop) || (p && p.bits !== hop.bits)) {
       issue('NEXT_HOP_FAMILY', 'Supply a unicast next hop in the destination address family.', route)
       continue
     }
-    if (hop.bits === 128 && (hop.value >> 118n) === 0x3fan) {
-      issue('NEXT_HOP_SCOPE','An IPv6 link-local next hop requires an explicit outgoing interface. Verify its scope before export.',route)
+    if (linkLocal(hop)) {
+      if (!route.egress || (hop.value >> 64n)!==0xfe80000000000000n) {
+        issue('NEXT_HOP_SCOPE','An IPv6 link-local gateway must be in fe80::/64 and have an explicit outgoing interface.',route)
+      } else if (links.isLocal(hop,route.vrf,route.egress)) {
+        issue('NEXT_HOP_LOCAL','The gateway is the local link-local address on this egress. Specify the peer address.',route)
+      } else {
+        issue('NEXT_HOP_LINK_LOCAL','Verify the IPv6 neighbor and its link-local address on the mapped outgoing interface.',route,'info')
+      }
       continue
     }
     const link = links.lookup(hop, route.vrf)
     if (links.isLocal(hop,route.vrf)) {
       issue('NEXT_HOP_LOCAL', 'Next hop is a local address in this VRF. Specify the peer address.', route)
-    } else if (!link || link.port.shutdown || !endpoint(hop,link.subnet) || link.port.kind === 'loopback') {
+    } else if (!link || link.port.shutdown || !endpoint(hop,link.subnet) || link.port.kind === 'loopback' ||
+        (route.egress!==undefined && route.egress!==link.port.name)) {
       issue('NEXT_HOP_UNRESOLVED', 'No active directly connected peer resolves this next hop in its VRF. Supply the link or verify recursive routing separately.', route)
     }
-    const key = [defaultVrf(route.vrf), prefixKey(route.prefix)].join('|')
-    const previous = destinations.get(key)
-    if (previous && crossesJunos) issue('MULTIPATH_PREFERENCE', 'Multiple next hops for the same prefix require explicit load-sharing and preference review for Junos.', mergeLines(previous,route))
-    destinations.set(key,route)
+  }
+  if (model.os==='junos' && options.target!=='junos' && model.staticEcmp!=='per-flow') {
+    const ecmp = equalCostPaths(model)
+    if (ecmp) issue('STATIC_ECMP_MODE','Junos selects a single forwarding path by default. Verify the installed paths and supply an equivalent static forwarding policy before translating to load sharing.',ecmp)
+  }
+}
+
+// Include floating tiers. Backup paths may share traffic after a failure.
+function equalCostPaths(model:Model):Ref|undefined {
+  const groups=new Map<string,Route>()
+  for (const route of model.routes) {
+    const distance=route.distance ?? (model.os==='junos' ? 5 : 1)
+    const key=[defaultVrf(route.vrf),prefixKey(route.prefix),distance].join('|')
+    const first=groups.get(key)
+    if (!first) groups.set(key,route)
+    else if (hostKey(first.nextHop)!==hostKey(route.nextHop) || first.egress!==route.egress) return mergeLines(first,route)
   }
 }
 
@@ -192,7 +251,10 @@ function validateBgp(model: Model, links: ReturnType<typeof connected>, issue: I
   if (!bgp) return
   if (!asn(bgp.asn)) issue('BGP_ASN', 'Local BGP AS must be a valid decimal AS number.',bgp)
   if (bgp.routerId !== undefined && !validRouterId(bgp.routerId)) issue('BGP_ID','BGP router ID must be a nonzero IPv4 identifier.',bgp)
-  if (bgp.maximumPaths !== undefined && !integer(bgp.maximumPaths,1,65535)) issue('BGP_PATHS','Invalid BGP path limit.',bgp)
+  if (bgp.maximumPaths !== undefined && !integer(bgp.maximumPaths,1,65535) ||
+      bgp.ecmpLimit !== undefined && !integer(bgp.ecmpLimit,bgp.maximumPaths??1,65535)) {
+    issue('BGP_PATHS','Invalid BGP path or ECMP limit.',bgp)
+  }
   for(const value of bgp.networks)if(network(value)?.bits!==32)
     issue('BGP_NETWORK','Only aligned IPv4 unicast BGP network statements are modeled.',bgp,'error',{value})
   const peers = new Set<string>()
@@ -215,7 +277,8 @@ function validateBgp(model: Model, links: ReturnType<typeof connected>, issue: I
     if (peer.updateSource !== undefined) {
       const local = address(peer.updateSource)
       const port = ports.get(peer.updateSource)
-      if (local ? !links.isLocal(local) : !port || port.vrf !== undefined || port.shutdown || !port.addresses.some(s => prefix(s)?.bits === 32)) {
+      if (local ? local.bits!==32 || !links.isLocal(local) || links.lookup(local)?.port.shutdown :
+          !port || port.vrf !== undefined || port.shutdown || !links.supports(port,32)) {
         issue('BGP_UPDATE_SOURCE','Resolve the BGP update source to an active local IPv4 interface in the default routing table.',peer)
       }
     }
@@ -301,7 +364,10 @@ export function validateRouting(model: Model, options: Options, findings: Findin
     if (area !== undefined && port.ospfArea === undefined) port.ospfArea = String(area)
   }
   if(overflow.size){
-    findings.push({code:'ROUTING_LIMIT',severity:'error',lines:[],
+    // Grouping informational reachability checks is not a failed validation.
+    // Preserve the most serious diagnostic without promoting advice to error.
+    const severity=[...overflow.values()].some(g=>g.severity==='error')?'error':'info'
+    findings.push({code:'ROUTING_LIMIT',severity,lines:[],
       message:'More than 500 routing findings. Additional findings are grouped by type and source line. Review the groups and rerun the checks.'})
     for(const [key,group] of overflow){
       const lines=[...group.lines].sort((a,b)=>a-b)
@@ -318,7 +384,7 @@ interface Fact {
   entries:{ref:Ref; value:string}[]
 }
 
-function facts(model:Model, issue?:Issue): Map<string,Fact> {
+function facts(model:Model, target:OS, omittedLabels:Set<number>, issue?:Issue): Map<string,Fact> {
   const all = new Map<string,Fact>()
   function record(kind:string, key:string, ref:Ref, value:unknown) {
     const id = kind + '|' + key
@@ -339,8 +405,11 @@ function facts(model:Model, issue?:Issue): Map<string,Fact> {
     if (areas.has(p.name)) record('OSPF_INTERFACE',p.name,p,[areas.get(p.name),!!p.passive])
   }
   for (const r of model.routes) {
-    const key = defaultVrf(r.vrf) + '|' + prefixKey(r.prefix)
-    record('STATIC_ROUTE',key,r,[hostKey(r.nextHop),r.distance])
+    // Key each path by its next hop so interleaved ECMP and backup paths can
+    // be reordered without losing a tag, egress or preference association.
+    const key = [defaultVrf(r.vrf),prefixKey(r.prefix),hostKey(r.nextHop)].join('|')
+    const label = r.lines.some(n=>omittedLabels.has(n)) ? undefined : r.label
+    record('STATIC_ROUTE',key,r,[r.distance ?? (target==='junos'?5:1),r.egress,r.tag,label])
   }
   for (const rule of model.acls.toSorted((a,b) => a.seq-b.seq)) {
     const selector = (s:string) => s === 'any' ? '32:0/0' : prefixKey(s)
@@ -358,10 +427,19 @@ function facts(model:Model, issue?:Issue): Map<string,Fact> {
   }
   if (model.bgp) {
     const b = model.bgp
-    record('BGP','global',b,[b.asn,b.routerId,b.maximumPaths,b.networks.map(prefixKey).sort()])
+    record('BGP','global',b,[b.asn,b.routerId,b.maximumPaths,b.networks.map(prefixKey).sort(),b.ecmpLimit??b.maximumPaths])
+    // A Junos local-address and a source-interface command can select the
+    // same address. Never infer a primary from multiple IPv4 addresses.
+    const sources=new Map<string,string>()
+    for (const port of model.ports) {
+      if (port.vrf!==undefined || port.shutdown) continue
+      const v4=port.addresses.filter(s=>prefix(s)?.bits===32)
+      if (v4.length===1) sources.set(port.name,v4[0].split('/')[0])
+    }
     for (const peer of b.peers) {
       // Adapters resolve group inheritance before building effective peers.
-      record('BGP_PEER',hostKey(peer.ip),peer,[peer.remoteAs,peer.in,peer.out,peer.updateSource,peer.community,!!peer.shutdown])
+      const local=peer.updateSource
+      record('BGP_PEER',hostKey(peer.ip),peer,[peer.remoteAs,peer.in,peer.out,local && (sources.get(local)??local),peer.community,!!peer.shutdown])
     }
   }
   for (const fact of all.values()) if (fact.kind === 'STATIC_ROUTE') {
@@ -373,7 +451,7 @@ function facts(model:Model, issue?:Issue): Map<string,Fact> {
 const guidance:Record<string,string> = {
   VRF:'Check the set of defined routing tables.',
   VRF_BINDING:'An interface changed routing tables. Restore VRF isolation.',
-  STATIC_ROUTE:'Check the static route, next hop, distance and routing table.',
+  STATIC_ROUTE:'Check the routing table, destination, next hop, egress, distance, tag and route name.',
   ACL_BINDING:'Restore the correct ingress and egress filters on the mapped port.',
   ACL:'Review ordered ACL actions, protocols, source and destination ranges and ports.',
   PREFIX_LIST:'Review the prefix list order, exact networks and accepted length bounds.',
@@ -391,7 +469,7 @@ const fields:Record<string,string[]> = {
   OSPF_INTERFACE:['area','passive'],
   POLICY:['action','prefix-list','local-preference','metric'],
   OSPF:['router-id','redistribute'],
-  BGP:['asn','router-id','maximum-paths','network'],
+  BGP:['asn','router-id','maximum-paths','network','maximum-paths'],
   BGP_PEER:['remote-as','in','out','update-source','send-community','shutdown']
 }
 
@@ -425,8 +503,36 @@ export function compareRouting(mapped:Model, reparsed:Model, findings:Finding[],
       message:'Invalid target' + suffix + '. ' + message})
   }
   validateFilters(reparsed,targetIssue)
-  const source = facts(mapped)
-  const target = facts(reparsed,targetIssue)
+  const omitted=new Set(findings.filter(f=>f.code==='ROUTE_LABEL_OMITTED' && f.severity==='warning' &&
+    mapped.os!==reparsed.os && ['frr','junos'].includes(reparsed.os)).flatMap(f=>f.lines))
+  const source = facts(mapped,reparsed.os,omitted)
+  const target = facts(reparsed,reparsed.os,new Set(),targetIssue)
+  if (mapped.os==='eos' && reparsed.os==='eos') {
+    const tables=new Map(reparsed.vrfs.map(v=>[v.name,v]))
+    for (const v of mapped.vrfs) {
+      const out=tables.get(v.name)
+      if (out && (v.ipRouting!==out.ipRouting || v.ipv6Routing!==out.ipv6Routing)) {
+        findings.push({severity:'error',code:'COMPARE_VRF_FORWARDING',lines:v.lines,
+          message:'Check changes to IPv4 or IPv6 forwarding in the named routing table.'})
+      }
+    }
+  }
+  if (mapped.os==='junos' || reparsed.os==='junos') {
+    const ecmp=equalCostPaths(mapped)
+    const mode=(m:Model)=>m.os==='junos'?m.staticEcmp??'single':'per-flow'
+    if ((ecmp || mapped.staticEcmp==='per-flow') && mode(mapped)!==mode(reparsed)) {
+      findings.push({severity:'error',code:'COMPARE_STATIC_ECMP',lines:mapped.staticEcmpLines??ecmp?.lines??[],
+        message:'The installed static path selection would change. Check the forwarding-table load balancing policy.'})
+    }
+  }
+  if (mapped.bgp && reparsed.bgp && (mapped.bgp.distance || reparsed.bgp.distance ||
+      (supportsDistance(mapped.os) && supportsDistance(reparsed.os)))) {
+    const actual=bgpDistance(reparsed)
+    if (bgpDistance(mapped).some((d,i)=>d!==actual[i])) {
+      findings.push({severity:'error',code:'COMPARE_BGP_DISTANCE',...locateSource('BGP_DISTANCE',mapped.bgp),
+        message:'BGP route preferences changed. Preserve the external, internal and local administrative distances.'})
+    }
+  }
   for (const key of new Set([...source.keys(), ...target.keys()])) {
     const before = source.get(key)
     const after = target.get(key)

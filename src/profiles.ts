@@ -9,7 +9,11 @@ export const profiles: Record<OS, {label:string; models:string[]; versions:strin
   nxos:{label:'Cisco NX-OS',models:['N9K-C93180YC-EX'],versions:['10.x','9.x']},
   frr:{label:'FRRouting',models:['Linux'],versions:['10.x','9.x','8.x']}
 }
-export const directions:Record<OS,OS[]> = {
-  iosxe:['eos','junos'], eos:['iosxe','junos','nxos','frr'], ios:['eos'],
-  junos:['eos','iosxe'], nxos:['eos'], frr:['eos']
-}
+
+// Keep the default cross-vendor suggestion first. A same-OS migration uses
+// the normal mapping, rendering, reparse and comparison path as well.
+const platforms=Object.keys(profiles) as OS[]
+export const directions=Object.fromEntries(platforms.map(source=>{
+  const first=source==='eos'?'iosxe':'eos'
+  return [source,[first,...platforms.filter(os=>os!==first)]]
+})) as Record<OS,OS[]>

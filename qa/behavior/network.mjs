@@ -52,7 +52,9 @@ export function parse(text,dialect){
   const eos=dialect==='eos'
   const n={ports:new Map(),routes:[],acl:new Map(),prefix:new Map(),policies:new Map(),vrfs:new Set(),enabledVrfs:new Set(),vlans:new Set(),features:new Set(),
     peers:new Map(),networks:[],ospf:[],services:[],ignored:[],maxPaths:null,
-    v4:!eos,v6:dialect==='junos',defaultIPv4:true}
+    v4:!eos,v6:dialect==='junos',defaultIPv4:true,
+    // Controlled lab defaults only. The three fields are external, internal and local.
+    bgpDistances:eos?[200,200,200]:[20,200,200],distanceLine:null}
   function port(name){
     name=name.replace(/^port-channel/i,'Port-Channel').replace(/^vlan/i,'Vlan').replace(/^loopback/i,'Loopback')
     if(dialect==='junos')name=name.replace(/\.0$/,'')
@@ -137,6 +139,15 @@ export function parse(text,dialect){
     if(area&&(m=s.match(/^network (\S+) (\S+) area (\S+)$/))){n.ospf.push(m.slice(1));continue}
     if((m=s.match(/^router bgp (\d+)$/))){bgp=true;n.local=Number(m[1]);p=area=acl=policy=svc=null;continue}
     if(bgp){
+      if((m=s.match(/^distance bgp (\d{1,3}) (\d{1,3}) (\d{1,3})$/))){
+        assert(['ios','iosxe','eos','frr'].includes(dialect),'Unmodeled distance dialect')
+        assert.equal(n.distanceLine,null,'Ambiguous duplicate BGP distance')
+        const values=m.slice(1).map(Number)
+        assert(values.every(d=>d>=1&&d<=255),'BGP distance outside supported range')
+        n.bgpDistances=values
+        n.distanceLine=ix+1
+        continue
+      }
       if(dialect==='frr'&&s==='bgp network import-check'){n.checkOrigins=true;continue}
       if(dialect==='frr'&&s==='bgp ebgp-requires-policy'){n.requirePolicy=true;continue}
       if(dialect==='frr'&&(m=s.match(/^no neighbor (\S+) send-community all$/))){assert(n.peers.has(m[1]));n.peers.get(m[1]).extended=false;continue}

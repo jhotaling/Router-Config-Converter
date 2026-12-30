@@ -1,10 +1,13 @@
 import type { Emit, Finding, InputLine, Model, Options, ParseContext, Port, Ref, Route } from '../../types.ts'
 import { getPort, maskToLength, expandVlans, compressVlans } from '../../common.ts'
 import { origin } from '../../services/location.ts'
+import { aclEntry, bindAcl, emitAcls, routerPort } from './acl.ts'
+import { emitBgp, emitPolicies, routingReader } from './bgp.ts'
+import { areaNumber } from '../../routing/ip.ts'
 
 type Vlan = Model['vlans'][number]
 type Vrf = Model['vrfs'][number]
-type Scope = { port?: Port; vlans?: Vlan[]; vrf?: Vrf; indent?:number }
+type Scope = { port?: Port; vlans?: Vlan[]; vrf?: Vrf; indent?:number; acl?:{name:string;header:number}; ospf?:boolean }
 type Problem = (line:number, code:string, message:string) => void
 
 // The names in the shared model retain EOS-style logical interface casing.
@@ -35,17 +38,43 @@ function vlanList(s:string): number[] | undefined {
 }
 
 function parseStatic(line:string, n:number, vrf:Vrf|undefined, m:Model, issue:Problem):boolean {
-  const a = /^(ip|ipv6) route ([\da-f:.]+)(?:\/(\d{1,3})| ([\d.]+)) ([\da-f:.]+)(?: (\d{1,3}))?$/i.exec(line)
+  const a = /^(ip|ipv6) route ([\da-f:.]+)(?:\/(\d{1,3})| ([\d.]+)) (.+)$/i.exec(line)
   if (!a) return false
   const v6 = a[1].toLowerCase()==='ipv6'
   const len = a[3] ? Number(a[3]) : maskToLength(a[4])
-  if (len<0 || len>(v6?128:32) || a[2].includes(':')!==v6 || a[5].includes(':')!==v6 || (a[6] && (+a[6]>255 || +a[6]<1))) {
-    issue(n,'NX_ROUTE','Invalid static route family, prefix length, or preference.')
+  const invalid=()=>{
+    issue(n,'NX_ROUTE','Check the static route family, network, next hop, outgoing interface, name, tag and preference.')
     return true
   }
-  const route:Route = {prefix:a[2]+'/'+len,nextHop:a[5],lines:[n]}
+  if (len<0 || len>(v6?128:32) || a[2].includes(':')!==v6 || (v6&&a[4])) return invalid()
+  const route:Route = {prefix:a[2]+'/'+len,nextHop:'',lines:[n]}
   if (vrf) route.vrf = vrf.name
-  if (a[6]) route.distance=+a[6]
+  const fields=a[5].split(' ')
+  function takeEgress() {
+    const token=fields[0]
+    if (!token) return
+    const separated=/^(?:eth(?:ernet)?|po(?:rt-channel)?|vlan|null)$/i.test(token)
+    const name=separated?token+fields[1]:token
+    const port=portName(name)
+    if (/^null0$/i.test(name)) route.egress='Null0'
+    else if (port && ['physical','svi','bundle'].includes(port[1])) route.egress=port[0]
+    else return
+    fields.splice(0,separated?2:1)
+  }
+  takeEgress()
+  if (/^[\da-f:.]+$/i.test(fields[0]??'') && /[.:]/.test(fields[0])) {
+    route.nextHop=fields.shift()!
+    if (route.nextHop.includes(':')!==v6 || route.egress==='Null0') return invalid()
+    if (!route.egress && v6) takeEgress()
+  }
+  if (!route.nextHop && !route.egress) return invalid()
+  while (fields.length) {
+    const option=fields.shift()!.toLowerCase()
+    if (option==='name' && !route.label && /^[\w.-]{1,32}$/.test(fields[0]??'')) route.label=fields.shift()
+    else if (option==='tag' && route.tag===undefined && /^\d{1,10}$/.test(fields[0]??'') && +fields[0]<=4294967295) route.tag=Number(fields.shift())
+    else if (/^\d{1,3}$/.test(option) && +option>=1 && +option<=255 && route.distance===undefined) route.distance=+option
+    else return invalid()
+  }
   m.routes.push(route)
   return true
 }
@@ -60,14 +89,16 @@ function portSetting(line:string, port:Port, n:number, issue:Problem):boolean {
     if (port.addresses.length && a[1]!==port.vrf) issue(n,'NX_VRF_ORDER','Selecting a VRF after addressing may clear the addresses. Place VRF membership first.')
     port.vrf=a[1]
   }
-  else if ((a=/^(ip|ipv6) address ([\da-f:.]+)(?:\/(\d{1,3})| ([\d.]+))$/i.exec(line))) {
+  else if ((a=/^(ip|ipv6) address ([\da-f:.]+)(?:\/(\d{1,3})| ([\d.]+))( secondary)?$/i.exec(line))) {
     const v6 = a[1].toLowerCase()==='ipv6'
     const len = a[3] ? Number(a[3]) : maskToLength(a[4])
     if (len<0 || len>(v6?128:32) || a[2].includes(':')!==v6) issue(n,'NX_ADDRESS','Verify address family and subnet mask.')
     else {
       const addr = a[2]+'/'+len
-      if (port.addresses.some(x=>x.includes(':')===v6 && !v6 && x!==addr)) issue(n,'NX_SECONDARY','An additional IPv4 address requires explicit secondary semantics.')
-      if (!port.addresses.includes(addr)) port.addresses.push(addr)
+      const primary=port.addresses.find(x=>!x.includes(':'))
+      if (a[5] && (v6 || !primary || primary===addr)) issue(n,'NX_SECONDARY','A secondary address requires a distinct primary IPv4 address first.')
+      else if (!a[5] && !v6 && primary && primary!==addr) issue(n,'NX_SECONDARY','An additional IPv4 address requires explicit secondary semantics.')
+      else if (!port.addresses.includes(addr)) port.addresses.push(addr)
     }
   }
   else if (/^no (?:ip|ipv6) address$/i.test(line)) port.addresses=port.addresses.filter(x=>x.includes(':')!==(lower==='no ipv6 address'))
@@ -169,6 +200,12 @@ export function parse(ctx:ParseContext) {
   const bareSwitchports=new Set<Port>()
   const vlanMap=new Map<number,Vlan>()
   const vrfMap=new Map<string,Vrf>()
+  const aclSequences=new Map<string,number>()
+  const aclSlots=new Set<string>()
+  const aclHeaders=new Map<number,string>()
+  const ospfPorts=new Map<Port,{process:string;line:number}>()
+  const routing=routingReader(ctx,s=>portName(s)?.[0])
+  let passiveDefault=false
   let scope:Scope={}
   // The selected 93180YC-EX profile starts with routed Ethernet ports.
   let defaultMode:Port['mode']='routed'
@@ -180,6 +217,7 @@ export function parse(ctx:ParseContext) {
     const line=/^description\s/i.test(text)?text.trim():text.trim().replace(/\s+/g,' ')
     const lower=line.toLowerCase()
     let a:RegExpExecArray|null
+    if (routing.consume(line,n,indent)) {scope={};continue}
     if (/^(?:!.*|end|exit|configure terminal)$/i.test(line)) {
       scope={};omit(n,'CLI mode boundary');continue
     }
@@ -190,6 +228,49 @@ export function parse(ctx:ParseContext) {
       issue(n,'NX_VPC','vPC needs a separate two-switch design including peer link, keepalive and failover. Automatic conversion is blocked.')
       scope={}
       continue
+    }
+    if (scope.acl && (indent>(scope.indent??0) || /^(?:\d+ )?(?:permit|deny|remark) /i.test(line))) {
+      const {name,header}=scope.acl
+      const previous=aclSequences.get(name)??0
+      const remark=/^(?:(\d+) )?remark /i.exec(line)
+      const term=remark?undefined:aclEntry(name,header,n,line,previous)
+      if (!term && !remark) {
+        issue(n,'NX_ACL_TERM','Only complete IPv4 permit or deny terms with supported address and destination-port matches can be translated.')
+        continue
+      }
+      // A remark occupies a numbered position even if only the actual filter
+      // rules are emitted. Preserve ordering when later rules mix auto and explicit IDs.
+      const seq=term?.seq??(remark?.[1]?+remark[1]:previous+10)
+      const slot=name+':'+seq
+      if (seq<1 || seq>4294967295 || aclSlots.has(slot)) {
+        issue(n,'NX_ACL_SEQUENCE','Each ACL entry, including a remark, needs a unique sequence number from 1 to 4294967295.')
+        continue
+      }
+      aclSlots.add(slot)
+      aclSequences.set(name,Math.max(previous,seq))
+      if (!term) {omit(n,'ACL remark omitted. Review its documentation separately.','setting');continue}
+      m.acls.push(term)
+      aclHeaders.delete(header)
+      mark(n,name);continue
+    }
+    if ((a=/^ip access-list ([\w.-]{1,64})$/i.exec(line))) {
+      scope={acl:{name:a[1],header:n},indent}
+      aclHeaders.set(n,a[1])
+      mark(n,a[1]);continue
+    }
+    if ((a=/^router ospf ([1-9]\d{0,4})$/i.exec(line))) {
+      if (+a[1]>65535 || (m.ospf && m.ospf.process!==a[1])) {
+        scope={};issue(n,'NX_OSPF_PROCESS','Use a single numeric OSPFv2 process ID from 1 to 65535.');continue
+      }
+      m.ospf??={process:a[1],networks:[],lines:[]}
+      m.ospf.lines.push(n);scope={ospf:true,indent}
+      mark(n,'OSPF');continue
+    }
+    if (scope.ospf && m.ospf && (indent>(scope.indent??0) || /^(?:router-id |(?:no )?passive-interface )/i.test(line))) {
+      if ((a=/^router-id ([\d.]+)$/i.exec(line))) m.ospf.routerId=a[1]
+      else if (/^(no )?passive-interface default$/i.test(line)) passiveDefault=!lower.startsWith('no ')
+      else {issue(n,'NX_OSPF_SCOPE','This OSPFv2 command requires separate validation. Check the routing table, redistribution and process defaults.');continue}
+      m.ospf.lines.push(n);mark(n,'OSPF');continue
     }
     if ((a=/^interface (.+)$/i.exec(line))) {
       const ref=portName(a[1]);scope={}
@@ -218,7 +299,7 @@ export function parse(ctx:ParseContext) {
     if ((a=/^(?:hostname|switchname) ([\w.-]+)$/i.exec(line))) {
       scope={};m.hostname=a[1];m.hostnameLines.push(n);mark(n,'hostname');continue
     }
-    if ((a=/^feature (lacp|interface-vlan)$/i.exec(line))) {
+    if ((a=/^feature (lacp|interface-vlan|ospf)$/i.exec(line))) {
       scope={}
       const id=a[1].toLowerCase()
       const previous=features.get(id)
@@ -243,7 +324,20 @@ export function parse(ctx:ParseContext) {
       if (!nested) scope={}
       mark(n,nested?.name??'Static routes');continue
     }
-    if (scope.port && portSetting(line,scope.port,n,issue)) {
+    if (scope.port && (a=/^ip router ospf ([1-9]\d{0,4}) area ([\d.]+)$/i.exec(line))) {
+      const p=scope.port
+      if (areaNumber(a[2])===undefined || (p.ospfArea!==undefined && (areaNumber(p.ospfArea)!==areaNumber(a[2])||ospfPorts.get(p)?.process!==a[1]))) {
+        issue(n,'NX_OSPF_AREA','Check the OSPF area and resolve conflicting area or process assignments.');continue
+      }
+      p.ospfArea=a[2]
+      ospfPorts.set(p,{process:a[1],line:n})
+      p.lines.push(n);mark(n,p.name);continue
+    }
+    if (scope.port && /^(no )?ip ospf passive-interface$/i.test(line)) {
+      scope.port.passive=!lower.startsWith('no ')
+      scope.port.lines.push(n);mark(n,scope.port.name);continue
+    }
+    if (scope.port && (bindAcl(ctx,scope.port,n,line) || portSetting(line,scope.port,n,issue))) {
       if (/^(no )?shut(?:down)?$/i.test(line)) explicitState.add(scope.port)
       if (lower==='switchport') bareSwitchports.add(scope.port)
       else if (/^(?:no switchport|switchport mode )/.test(lower)) bareSwitchports.delete(scope.port)
@@ -266,6 +360,14 @@ export function parse(ctx:ParseContext) {
   }
   const bundles=new Map(m.ports.filter(p=>p.kind==='bundle').map(p=>[Number(p.name.slice(12)),p]))
   const usedFeatures=new Set<string>()
+  routing.finish()
+  for(const n of aclHeaders.keys()) issue(n,'NX_ACL_EMPTY','An empty access list cannot be safely activated or omitted.')
+  if (m.ospf) {
+    const feature=features.get('ospf')
+    if (feature) {usedFeatures.add('ospf');m.ospf.lines.push(feature)}
+    else issue(m.ospf.lines[0],'NX_OSPF_FEATURE','Confirm feature ospf is enabled before translating OSPFv2.')
+    if (!ospfPorts.size) issue(m.ospf.lines[0],'NX_OSPF_EMPTY','No interface participates in the selected OSPFv2 process.')
+  }
   for (const p of m.ports) {
     const parent=p.bundle!==undefined?bundles.get(p.bundle):undefined
     // A bare "switchport" selects L2 without explicitly requiring access mode.
@@ -276,6 +378,19 @@ export function parse(ctx:ParseContext) {
     if (!explicitState.has(p) && (p.kind==='physical'||p.kind==='svi')) {
       p.shutdown=p.kind==='svi'||(p.mode??parent?.mode??defaultMode)==='routed'||defaultShut
       issue(p.lines[0],'NX_DEFAULT_STATE','No explicit admin state. Check the Nexus system defaults before lab testing.','info')
+    }
+    const membership=ospfPorts.get(p)
+    if (membership) {
+      if (membership.process!==m.ospf?.process || p.vrf || (!routerPort(p)&&p.kind!=='loopback')) {
+        issue(membership.line,'NX_OSPF_INTERFACE','OSPFv2 requires the declared process and a default-table routed interface.')
+      }
+      p.passive??=passiveDefault
+    } else if (p.passive!==undefined) {
+      issue(origin(p,ctx.lines,/^(no )?ip ospf passive-interface$/i).primaryLine??p.lines[0],
+        'NX_OSPF_PASSIVE','Confirm the associated OSPF area before translating this passive state.')
+    }
+    if ((p.aclIn||p.aclOut) && !routerPort(p)) {
+      for(const binding of scopedLines(p,ctx.lines,/^ip\s+access-group\s/i)) issue(binding,'NX_ACL_PORT','Preserve IPv4 router filters only on supported routed interfaces. Check port ACL semantics separately.')
     }
     const required=p.kind==='svi'?'interface-vlan':p.lacp && p.lacp!=='on'?'lacp':undefined
     if (required) {
@@ -304,23 +419,13 @@ export function render(m:Model,emit:Emit,_options:Options,findings:Finding[],inp
     const refs=[...new Set(lines)].sort((a,b)=>a-b)
     findings.push({severity:'error',lines:refs,code,message,object})
   }
-  const unsupported=(rules:(Ref&{name:string})[],code:string,label:string)=>{
-    const scopes=new Map<string,number[]>()
-    for(const rule of rules) {
-      const group=scopes.get(rule.name)??[]
-      for(const n of rule.lines)group.push(n)
-      scopes.set(rule.name,group)
-    }
-    for(const [name,lines] of scopes) block(lines,code,label+' requires separate NX-OS translation. Review every term and its references.',name)
-  }
   validate(m,fail,input)
-  if(m.bgp) block([...m.bgp.lines,...m.bgp.peers.flatMap(peer=>peer.lines)],'NX_BGP',
-    'BGP translation is unavailable in this NX-OS profile. Review the process, peers, advertised routes and policies.','BGP')
-  if(m.ospf) block(m.ospf.lines,'NX_OSPF',
-    'OSPF translation is unavailable in this NX-OS profile. Review areas, neighbor formation and redistribution.','OSPF')
-  unsupported(m.acls,'NX_ACL','This access list')
-  unsupported(m.prefixes,'NX_PREFIX','This prefix list')
-  unsupported(m.policies,'NX_ROUTING_POLICY','This route map')
+  const ospf=m.ospf
+  const ospfPorts=m.ports.filter(p=>p.ospfArea!==undefined)
+  const supportedOspf=ospf && !ospf.redistributeConnected && /^[1-9]\d{0,4}$/.test(ospf.process) &&
+    +ospf.process<=65535 && ospfPorts.length>0
+  if (ospf&&!supportedOspf) block(ospf.lines,'NX_OSPF',
+    'This NX-OS profile requires a single numeric OSPFv2 process with active area assignments and no redistribution.','OSPF')
   for(const ipv6 of [false,true]) {
     if ((ipv6?m.ipv6Routing:m.ipRouting)!==false) continue
     const routes=m.routes.filter(r=>!r.vrf&&r.prefix.includes(':')===ipv6)
@@ -333,6 +438,18 @@ export function render(m:Model,emit:Emit,_options:Options,findings:Finding[],inp
     block(refs,'NX_FORWARDING','Verify '+(ipv6?'IPv6':'IPv4')+' forwarding on the source. The destination must not enable unintended routing.')
   }
   if (m.hostname) emit('hostname '+m.hostname,m.hostnameLines)
+  if (m.bgp) emit('feature bgp',[m.bgp.lines[0]],'Enable BGP before configuring the routing process.')
+  emitPolicies(m,emit,findings)
+  const acls=emitAcls(m,emit,findings)
+  if (ospf && supportedOspf) {
+    const process=scopedLines(ospf,input,/^(?:feature ospf|router ospf\s)/i)
+    emit('feature ospf',process,'Enable OSPFv2 before declaring the routing process.')
+    emit('router ospf '+ospf.process,process)
+    if (ospf.routerId) emit('  router-id '+ospf.routerId,scopedLines(ospf,input,/^router-id\s/i))
+    emit('exit',process)
+    if (m.os!=='nxos') findings.push({code:'NX_OSPF_COST',severity:'warning',lines:process,
+      message:'Verify OSPF reference bandwidth, link costs, router ID and designated-router election against the original lab before relying on path selection.'})
+  }
   const lacp=m.ports.filter(p=>p.lacp && p.lacp!=='on')
   if (lacp.length) emit('feature lacp',lacp.flatMap(p=>scopedLines(p,input,/^channel-group\s/i)),'Enable LACP before adding members.')
   const svis=m.ports.filter(p=>p.kind==='svi')
@@ -356,17 +473,23 @@ export function render(m:Model,emit:Emit,_options:Options,findings:Finding[],inp
     if (incompatible) block(p.lines,'NX_INTERFACE','Map this unsupported interface type to a compatible target.',p.name)
     for(const service of p.services) block(service.lines.length?service.lines:p.lines,'NX_INTERFACE',
       'This Ethernet service needs separate verification on the NX-OS target.',p.name)
-    if(p.aclIn) block(scopedLines(p,input,/^ip\s+access-group\s+\S+\s+in$/i),'NX_INTERFACE',
-      'The inbound access list binding cannot be translated to this NX-OS profile.',p.name)
-    if(p.aclOut) block(scopedLines(p,input,/^ip\s+access-group\s+\S+\s+out$/i),'NX_INTERFACE',
-      'The outbound access list binding cannot be translated to this NX-OS profile.',p.name)
-    if(p.ospfArea!==undefined) block(scopedLines(p,input,/^ip\s+ospf\s+area\s/i),'NX_INTERFACE',
-      'The interface OSPF area requires separate NX-OS configuration.',p.name)
+    let incomplete=false
+    for (const [binding,re] of [[p.aclIn,/^ip\s+access-group\s+\S+\s+in$/i],[p.aclOut,/^ip\s+access-group\s+\S+\s+out$/i]] as const) {
+      if (binding && (!routerPort(p)||!acls.has(binding))) {
+        incomplete=true
+        block(scopedLines(p,input,re),'NX_INTERFACE','This IPv4 filter needs a fully translated access list and a compatible routed interface.',p.name)
+      }
+    }
+    const areaRefs=scopedLines(p,input,/^ip\s+(?:router\s+)?ospf\s+(?:\S+\s+)?area\s/i)
+    if (p.ospfArea!==undefined && (!supportedOspf || p.vrf || (!routerPort(p)&&p.kind!=='loopback'))) {
+      incomplete=true
+      block(areaRefs,'NX_INTERFACE','The interface OSPF area requires a supported process in the default routing table.',p.name)
+    }
     const badSpeed=!!p.speed&&!/^(?:auto|\d+)$/i.test(p.speed)
     if (badSpeed) block(scopedLines(p,input,/^speed\s/i),'NX_SPEED','Verify this vendor-specific speed setting and negotiate a compatible link.',p.name)
-    const secondary=p.addresses.filter(a=>!a.includes(':')).length>1
-    if (secondary) block(scopedLines(p,input,/^ip\s+address\s/i),'NX_SECONDARY','Verify secondary addressing before exporting to NX-OS.',p.name)
-    if(incompatible || p.services.length || p.aclIn || p.aclOut || p.ospfArea!==undefined || badSpeed || secondary)continue
+    const secondary=p.addresses.filter(a=>!a.includes(':')).length>1 && !['ios','iosxe','nxos','eos'].includes(m.os)
+    if (secondary) block(scopedLines(p,input,/^ip\s+address\s/i),'NX_SECONDARY','Verify primary and secondary address selection before exporting to NX-OS.',p.name)
+    if(incompatible || p.services.length || incomplete || badSpeed || secondary)continue
     emit('interface '+p.name,p.lines)
     if (p.description) emit('  description '+p.description,p.lines)
     if (p.kind==='physical'||p.kind==='bundle') {
@@ -385,14 +508,42 @@ export function render(m:Model,emit:Emit,_options:Options,findings:Finding[],inp
     if (p.speed) emit('  speed '+p.speed,p.lines)
     if (p.mtu!==undefined) emit('  mtu '+p.mtu,p.lines)
     if (p.vrf) emit('  vrf member '+p.vrf,p.lines)
-    for (const addr of p.addresses) emit('  '+(addr.includes(':')?'ipv6':'ip')+' address '+addr,p.lines)
+    let v4=0
+    for (const addr of p.addresses) {
+      const ipv6=addr.includes(':')
+      emit('  '+(ipv6?'ipv6':'ip')+' address '+addr+(!ipv6&&v4++?' secondary':''),p.lines)
+    }
+    if (p.aclIn) emit('  ip access-group '+p.aclIn+' in',scopedLines(p,input,/^ip\s+access-group\s+\S+\s+in$/i))
+    if (p.aclOut) emit('  ip access-group '+p.aclOut+' out',scopedLines(p,input,/^ip\s+access-group\s+\S+\s+out$/i))
+    if (ospf && p.ospfArea!==undefined) {
+      const selectors=ospf.networks.length?scopedLines(ospf,input,/^network\s/i):[]
+      emit('  ip router ospf '+ospf.process+' area '+p.ospfArea,[...areaRefs,...selectors],
+        'Set the effective OSPFv2 area explicitly on this routed interface.')
+      if (p.passive) emit('  ip ospf passive-interface',scopedLines(p,input,/^(?:ip ospf passive-interface|passive-interface\s)/i))
+    }
     if (p.bundle!==undefined) emit('  channel-group '+p.bundle+' mode '+(p.lacp??'on'),p.lines)
     emit('  '+(p.shutdown?'shutdown':'no shutdown'),p.lines)
     emit('exit',p.lines)
   }
   for (const r of m.routes) {
+    const ipv6=r.prefix.includes(':')
+    if ((r.egress && r.egress!=='Null0' && !['physical','bundle','svi'].includes(portName(r.egress)?.[1]??'')) ||
+        (!r.nextHop&&!r.egress) || (r.nextHop&&r.egress==='Null0') ||
+        (r.label!==undefined&&!/^[\w.-]{1,32}$/.test(r.label)) ||
+        (r.tag!==undefined&&(!Number.isInteger(r.tag)||r.tag<0||r.tag>4294967295))) {
+      block(r.lines,'NX_ROUTE','Review the NX-OS egress, next hop, label or route tag before exporting.')
+      continue
+    }
+    const fields=[ipv6?'ipv6':'ip','route',r.prefix]
+    if (r.egress&&!ipv6) fields.push(r.egress)
+    if (r.nextHop) fields.push(r.nextHop)
+    if (r.egress&&ipv6) fields.push(r.egress)
+    if (r.label) fields.push('name',r.label)
+    if (r.tag!==undefined) fields.push('tag',String(r.tag))
+    if (r.distance!==undefined) fields.push(String(r.distance))
     if (r.vrf) emit('vrf context '+r.vrf,r.lines)
-    emit((r.vrf?'  ':'')+(r.prefix.includes(':')?'ipv6':'ip')+' route '+r.prefix+' '+r.nextHop+(r.distance!==undefined?' '+r.distance:''),r.lines)
+    emit((r.vrf?'  ':'')+fields.join(' '),r.lines)
     if (r.vrf) emit('exit',r.lines)
   }
+  emitBgp(m,emit,findings,input)
 }

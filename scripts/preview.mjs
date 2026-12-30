@@ -53,6 +53,7 @@ try{
   const test=['version 17.1','interface GigabitEthernet0/0/1',' ip address 192.0.2.1 255.255.255.0','!',
     ...Array(1001).fill('unrecognized-command QA_MASKED'),'end']
   await upload(Buffer.from(test.join('\r\n')))
+  await page.locator('#confirm-source').click()
   await page.locator('#issues [data-issue-page="1"]').waitFor()
   assert.ok(await page.locator('#import-error').isHidden())
   for(const view of ['compare','warning']){

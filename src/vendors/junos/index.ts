@@ -3,12 +3,13 @@ import {getPort} from '../../common.ts'
 import {statements} from './syntax.ts'
 import type {Leaf} from './syntax.ts'
 import {parseBgp,renderBgp,identifier} from './policy.ts'
+import {parseForwarding,parseStatic,renderStatic} from './static.ts'
+import {parseFilters,renderFilters} from './filters.ts'
 
 const physical=/^(?:ge|xe|et|fe)-\d+\/\d+\/\d+(?::\d+)?$/
 const management=/^(?:em|fxp|me)\d+$/
 const address=/^[\da-fA-F.:]+\/\d{1,3}$/
 const ipv4=/^(?:\d{1,3}\.){3}\d{1,3}$/
-const ip=/^[a-fA-F\d.:]+$/
 const base=(name:string)=>name.replace(/\.0$/,'')
 function areaId(value:string):number {
   if (/^\d+$/.test(value) && Number(value)<=4294967295) return Number(value)
@@ -35,6 +36,8 @@ export function parse(input:ParseContext):void {
   const instances=new Map<string,{declared:boolean;lines:number[]}>()
   const bindings:{name:string;vrf?:string;area?:string;passive?:boolean;leaf:Leaf}[]=[]
   const policies:Leaf[]=[]
+  const routes:Leaf[]=[]
+  const filters:Leaf[]=[]
   let routerId:string|undefined
   const routerLines:number[]=[]
   const unsupported=(n:number,why:string)=>ctx.issue(n,'JUNOS_UNSUPPORTED',why)
@@ -71,6 +74,14 @@ export function parse(input:ParseContext):void {
         if (value==='inet6') model.ipv6Routing=true
         if (detail==='address' && rest.length===4 && address.test(prefix) && prefix.includes(':')===(value==='inet6')) {
           if (!port.addresses.includes(prefix)) port.addresses.push(prefix)
+        } else if (value==='inet' && detail==='filter' && rest.length===5 && (prefix==='input' || prefix==='output') && identifier(rest[4])) {
+          if (port.kind!=='physical') {
+            unsupported(n,'A Junos control-plane or management filter needs a separately verified attachment point.')
+            continue
+          }
+          const direction=prefix==='input'?'aclIn':'aclOut'
+          if (port[direction] && port[direction]!==rest[4]) ctx.issue(n,'JUNOS_FILTER','Conflicting filters are bound in the same direction.')
+          port[direction]=rest[4]
         } else if (rest.length!==2) {
           unsupported(n,'Verify interface address family, filter, MTU or address modifiers before converting this unit.')
           continue
@@ -80,12 +91,14 @@ export function parse(input:ParseContext):void {
         continue
       }
       ctx.mark(n,a)
+    } else if (top==='firewall') {
+      filters.push(leaf)
     } else if (top==='routing-options' && a==='router-id' && words.length===3 && ipv4.test(b)) {
       if (routerId && routerId!==b) ctx.issue(n,'JUNOS_OVERRIDE','Conflicting router IDs.')
       routerId=b
       routerLines.push(...lines)
       ctx.mark(n,'Router ID')
-    } else if ((top==='routing-options' && a==='autonomous-system') || top==='policy-options' || (top==='protocols' && a==='bgp')) {
+    } else if ((top==='routing-options' && (a==='autonomous-system'||a==='forwarding-table')) || top==='policy-options' || (top==='protocols' && a==='bgp')) {
       policies.push(leaf)
     } else if (top==='protocols' && a==='ospf' && b==='area' && words[4]==='interface' &&
       (words.length===6 || words.length===7 && words[6]==='passive') && areaId(words[3])>=0) {
@@ -102,9 +115,10 @@ export function parse(input:ParseContext):void {
           instances.set(vrf,instance)
           model.vrfs.push({name:vrf,lines:instance.lines})
         }
-        instance.lines.push(...lines)
+        if (!instance.lines.length) instance.lines.push(...lines)
         if (b==='instance-type' && words.length===4 && words[3]==='virtual-router') {
           instance.declared=true
+          instance.lines.splice(0,instance.lines.length,...lines)
           ctx.mark(n,vrf)
           continue
         }
@@ -118,19 +132,7 @@ export function parse(input:ParseContext):void {
           continue
         }
       }
-      const start=vrf?3:1
-      const rib=words[start]==='rib'?words[start+1]:undefined
-      const [key,route,prefix,next,nextHop,...extra]=words.slice(start+(rib?2:0))
-      const isV6=prefix?.includes(':')
-      const expectedRib=(vrf?vrf+'.':'')+(isV6?'inet6.0':'inet.0')
-      if (key!=='static' || route!=='route' || !address.test(prefix) || next!=='next-hop' || !ip.test(nextHop) ||
-        nextHop.includes(':')!==isV6 || extra.length || (rib || isV6) && rib!==expectedRib) {
-        unsupported(n,'Only unqualified next-hop static routes in the matching IPv4 or IPv6 routing table are supported.')
-        continue
-      }
-      if (isV6) model.ipv6Routing=true
-      model.routes.push({prefix,nextHop,vrf,lines})
-      ctx.mark(n,'Static route')
+      routes.push(leaf)
     } else {
       unsupported(n,'Unrecognized Junos configuration path. Review this statement before export.')
     }
@@ -163,7 +165,9 @@ export function parse(input:ParseContext):void {
     model.ospf.routerId=routerId
     model.ospf.lines.push(...routerLines)
   }
-  parseBgp(ctx,policies,routerId,routerLines)
+  parseStatic(ctx,routes)
+  parseFilters(ctx,filters)
+  parseBgp(ctx,parseForwarding(ctx,policies),routerId,routerLines)
   if (routerId && !model.ospf && !model.bgp) {
     ctx.issue(routerLines.at(-1)!,'JUNOS_ROUTER_ID','A standalone router ID has no supported routing process. Review it before migrating.','warning')
   }
@@ -175,9 +179,11 @@ export function render(m:Model,emit:Emit,_options:Options,findings:Finding[],inp
     const exact=match(lines,pattern)
     return exact.length?exact:lines
   }
+  const blockers=new Map<string,Set<number>>()
   const block=(scope:number[],message:string,pattern?:RegExp)=>{
-    const lines=pattern?refs(scope,pattern):scope
-    findings.push({lines,message,severity:'error',code:'JUNOS_TARGET',primaryLine:lines.length===1?lines[0]:undefined})
+    const related=blockers.get(message)??new Set<number>()
+    for (const n of pattern?refs(scope,pattern):scope) related.add(n)
+    blockers.set(message,related)
   }
   if (m.hostname && identifier(m.hostname)) emit('set system host-name '+m.hostname,m.hostnameLines)
   else if (m.hostname) block(m.hostnameLines,'Rename the hostname for Junos.')
@@ -186,18 +192,28 @@ export function render(m:Model,emit:Emit,_options:Options,findings:Finding[],inp
     if ((v6?m.ipv6Routing:m.ipRouting)!==false) continue
     const disabled=v6?/^no\s+ipv6\s+unicast-routing$/i:/^no\s+ip\s+routing$/i
     const setting=input.findLast(l=>!l.skip && disabled.test(l.text))
-    const related=m.ports.filter(p=>p.addresses.some(a=>a.includes(':')===v6)).flatMap(p=>p.lines)
-    if (v6 && !related.length && !m.routes.some(r=>r.prefix.includes(':'))) {
+    const affected=(item:{vrf?:string})=>m.os!=='eos' || !item.vrf
+    const related=m.ports.filter(p=>affected(p) && p.addresses.some(a=>a.includes(':')===v6)).flatMap(p=>p.lines)
+    if (!related.length && !m.routes.some(r=>affected(r) && r.prefix.includes(':')===v6) && (v6 || !m.ospf && !m.bgp)) {
       if (setting) findings.push({code:'OMITTED_SETTING',severity:'warning',lines:[setting.n],primaryLine:setting.n,
-        message:'The IPv6 forwarding disable command has no direct Junos equivalent. Keep IPv6 absent until isolation is verified.'})
+        message:'The global '+family+' forwarding disable command has no direct Junos equivalent. Keep this address family out of the default table until isolation is verified.'})
       continue
     }
     const fallback=refs(related,v6?/^ipv6\s+address\b/i:/^ip\s+address\b/i)
     block(setting?[setting.n]:fallback,'Disabled '+family+' forwarding needs an explicit Junos isolation plan.')
   }
-  for (const rule of m.acls) block(rule.lines,'Translate and validate the ordered IP ACL as a Junos firewall filter before enabling these interfaces.',/^(?:(?:\d+|access-list\s+\d+)\s+)?(?:permit|deny)\b/i)
+  renderFilters(m,emit,block)
   for (const vlan of m.vlans) block(vlan.lines,'VLANs require a separate bridge-domain design on this MX profile.')
   for (const vrf of m.vrfs) {
+    for (const v6 of [false,true]) {
+      if ((v6?vrf.ipv6Routing:vrf.ipRouting)!==false) continue
+      const disabled=refs(vrf.lines,v6?/^no\s+ipv6\s+unicast-routing\s+vrf\b/i:/^no\s+ip\s+routing\s+vrf\b/i)
+      if (m.ports.some(p=>p.vrf===vrf.name && p.addresses.some(a=>a.includes(':')===v6)) ||
+          m.routes.some(r=>r.vrf===vrf.name && r.prefix.includes(':')===v6)) {
+        block(disabled,'Do not enable forwarding on a disabled source routing table. Verify the affected instance and address family.')
+      } else findings.push({code:'OMITTED_SETTING',severity:'warning',lines:disabled,
+        message:'This disabled VRF address family is unused. Keep it unconfigured on the Junos target.'})
+    }
     if (!identifier(vrf.name)) block(vrf.lines,'Routing instance name is invalid on the target.')
     else emit('set routing-instances '+vrf.name+' instance-type virtual-router',vrf.lines,'Isolate this VRF without MPLS VPN import or export')
   }
@@ -219,9 +235,9 @@ export function render(m:Model,emit:Emit,_options:Options,findings:Finding[],inp
     }
     const lines=p.lines.filter(n=>!omitted.has(n))
     if (!(physical.test(name) || name==='lo0') || !['physical','loopback'].includes(p.kind) || p.unit && p.unit!==0 ||
-        p.bundle!=null || p.lacp || p.mode && p.mode!=='routed' || p.services.length || p.aclIn || p.aclOut) {
-      block(lines,'Only unfiltered routed physical interfaces and lo0 unit 0 can be emitted for this Junos target.',
-        /^(?:ip\s+access-group|channel-group|switchport|service\s+instance)\b/i)
+        p.bundle!=null || p.lacp || p.mode && p.mode!=='routed' || p.services.length) {
+      block(lines,'Only routed physical interfaces and lo0 unit 0 can be emitted for this Junos target.',
+        /^(?:channel-group|switchport|service\s+instance)\b/i)
       continue
     }
     if (p.mtu!=null) block(lines,'Compare link and protocol MTU before migrating an explicit MTU setting.',/^mtu\s+/i)
@@ -251,6 +267,13 @@ export function render(m:Model,emit:Emit,_options:Options,findings:Finding[],inp
       if (!address.test(a)) block(exact??lines,'Check the interface prefix before emitting Junos syntax.')
       else emit(root+'unit 0 family '+(a.includes(':')?'inet6':'inet')+' address '+a,exact?[...headers,...modeRefs,...exact]:lines)
     }
+    for (const [direction,filter] of [['input',p.aclIn],['output',p.aclOut]] as const) {
+      if (!filter) continue
+      const source=bySetting(direction==='input'?/^ip\s+access-group\s+\S+\s+in$/i:/^ip\s+access-group\s+\S+\s+out$/i)
+      if (!identifier(filter) || p.kind!=='physical' || !p.addresses.some(a=>!a.includes(':'))) {
+        block(source,'Bind a named IPv4 filter to a routed IPv4 data link. Loopback control-plane filters require a separate design.')
+      } else emit(root+'unit 0 family inet filter '+direction+' '+filter,source,'Keep the IPv4 filter on the same traffic direction')
+    }
     if (p.vrf) {
       if (!identifier(p.vrf) || !m.vrfs.some(v=>v.name===p.vrf)) block(lines,'Define a valid routing instance before assigning its interface.',/^(?:ip\s+)?vrf\s+/i)
       else if (p.shutdown) block(lines,'Review disabled routing-instance members and their dependencies on the target release.',/^shut(?:down)?$/i)
@@ -265,17 +288,7 @@ export function render(m:Model,emit:Emit,_options:Options,findings:Finding[],inp
       }
     }
   }
-  for (const route of m.routes) {
-    const {lines,vrf,prefix,nextHop}=route
-    if (route.distance!=null || !address.test(prefix) || !ip.test(nextHop) || nextHop.includes(':')!==prefix.includes(':') ||
-        vrf && (!identifier(vrf) || !m.vrfs.some(v=>v.name===vrf))) {
-      block(lines,'Review static route preference, next-hop family or missing routing instance.')
-      continue
-    }
-    const scope=vrf?'routing-instances '+vrf+' ':''
-    const table=prefix.includes(':')?'rib '+(vrf?vrf+'.':'')+'inet6.0 ':''
-    emit('set '+scope+'routing-options '+table+'static route '+prefix+' next-hop '+nextHop,lines)
-  }
+  renderStatic(m,emit,findings)
   const rid=m.ospf?.routerId ?? m.bgp?.routerId
   if (rid) {
     const lines=[...m.ospf?.lines??[],...m.bgp?.lines??[]]
@@ -287,4 +300,8 @@ export function render(m:Model,emit:Emit,_options:Options,findings:Finding[],inp
   if (m.ospf && !ospfCommands.length) block(m.ospf.lines,'Resolve the OSPF network statements to at least one interface.',/^network\s+/i)
   for (const {command,lines} of ospfCommands) emit(command,lines)
   renderBgp(m,emit,block)
+  for (const [message,related] of blockers) {
+    const lines=[...related]
+    findings.push({lines,message,severity:'error',code:'JUNOS_TARGET',primaryLine:lines.length===1?lines[0]:undefined})
+  }
 }

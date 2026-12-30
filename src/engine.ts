@@ -13,11 +13,11 @@ import * as nxos from './vendors/nxos/index.ts'
 import * as frr from './vendors/frr/index.ts'
 
 const adapters:Record<OS,Adapter>={ios:cisco,iosxe:cisco,eos,junos,nxos,frr}
-export const version='0.1.1'
+export const version='0.2.0'
 const supported=(value:unknown):value is OS=>typeof value==='string' && Object.hasOwn(adapters,value)
 const error=(code:string,message:string,lines:number[]=[]):Finding=>({code,message,severity:'error',lines})
 
-function parse(os:OS,input:ReturnType<typeof prepare>){
+function parse(os:OS,input:ReturnType<typeof prepare>,target:OS){
   const model=emptyModel(os), findings:Finding[]=[...input.findings]
   const statements:Statement[]=input.lines.map(l=>({
     line:l.n,text:l.skip?l.text:'[unrecognized statement hidden]',
@@ -25,7 +25,7 @@ function parse(os:OS,input:ReturnType<typeof prepare>){
     reason:l.skip?'Non-configuration line or protected text':'No rule matched this statement.'
   }))
   const ctx:ParseContext={
-    os,model,lines:input.lines,
+    os,target,model,lines:input.lines,
     mark(n,object,reason){
       const row=statements[n-1], l=input.lines[n-1]
       if(!row||l.skip||row.status==='unsupported') return
@@ -82,18 +82,22 @@ function compareInterfaces(a:Model,b:Model,findings:Finding[]){
     if(differences.length) findings.push(error('PORT_DRIFT','Re-reading '+p.name+' changed '+differences.join(', ')+'.',p.lines))
   }
   if(byName.size||b.ports.length!==a.ports.length) findings.push(error('PORT_SET','Target interface count or identity changed. Review the port map.',a.ports.map(p=>p.lines[0])))
-  const globalOnly=b.os==='eos'
-  const v6=a.routes.some(r=>(!globalOnly||!r.vrf)&&r.prefix.includes(':'))||a.ports.some(p=>(!globalOnly||!p.vrf)&&p.addresses.some(ip=>ip.includes(':')))
-  const v4=a.routes.some(r=>(!globalOnly||!r.vrf)&&!r.prefix.includes(':'))||a.ports.some(p=>(!globalOnly||!p.vrf)&&p.addresses.some(ip=>ip.includes('.')))
+  const hasFamily=(os:OS,v6:boolean)=>a.routes.some(r=>(os!=='eos'||!r.vrf)&&r.prefix.includes(':')===v6)
+    ||a.ports.some(p=>(os!=='eos'||!p.vrf)&&p.addresses.some(ip=>ip.includes(':')===v6))
+  const v6=hasFamily(b.os,true),v4=hasFamily(b.os,false)
   const refs=(ipv6:boolean)=>[
     ...a.routes.filter(r=>r.prefix.includes(':')===ipv6).flatMap(r=>r.lines),
     ...a.ports.filter(p=>p.addresses.some(ip=>ip.includes(':')===ipv6)).flatMap(p=>p.lines),
     ...(!ipv6?[...(a.bgp?.lines??[]),...(a.ospf?.lines??[])]:[])
   ]
   if(b.os==='eos' && (v4||a.bgp||a.ospf) && b.ipRouting!==true) findings.push(error('FORWARDING_V4','EOS IPv4 routing has not been enabled.',refs(false)))
-  if((b.os==='eos'||b.os==='iosxe') && v6 && b.ipv6Routing!==true) findings.push(error('FORWARDING_V6','IPv6 routing has not been enabled.',refs(true)))
-  if(a.ipRouting===false&&b.ipRouting!==false&&v4) findings.push(error('FORWARDING_CHANGED','Source IPv4 routing was disabled.',refs(false)))
-  if(a.ipv6Routing===false&&b.ipv6Routing!==false&&v6) findings.push(error('FORWARDING_CHANGED','Source IPv6 routing was disabled.',refs(true)))
+  if((b.os==='iosxe'||b.os==='ios')&&b.ipRouting===false&&
+     (a.routes.some(r=>!r.prefix.includes(':'))||a.bgp||a.ospf||
+      a.ports.some(p=>!p.shutdown&&p.kind!=='loopback'&&p.addresses.some(ip=>!ip.includes(':')))))
+    findings.push(error('FORWARDING_V4','Cisco IPv4 forwarding is disabled for a routed service.',refs(false)))
+  if((b.os==='eos'||b.os==='iosxe'||b.os==='ios') && v6 && b.ipv6Routing!==true) findings.push(error('FORWARDING_V6','IPv6 routing has not been enabled.',refs(true)))
+  if(a.ipRouting===false&&b.ipRouting!==false&&hasFamily(a.os,false)) findings.push(error('FORWARDING_CHANGED','Source IPv4 routing was disabled.',refs(false)))
+  if(a.ipv6Routing===false&&b.ipv6Routing!==false&&hasFamily(a.os,true)) findings.push(error('FORWARDING_CHANGED','Source IPv6 routing was disabled.',refs(true)))
 }
 
 function resolveOptions(opt:Options,detection:Detection,problems:Finding[]){
@@ -111,8 +115,9 @@ function resolveOptions(opt:Options,detection:Detection,problems:Finding[]){
   const result:Options={source,target,fragment:opt.fragment===true,confirmed:opt.confirmed===true}
   for(const side of ['source','target'] as const){
     const profile=profiles[side==='source'?source:target]
-    const model=opt[`${side}Model`]||profile.models[0]
-    const release=opt[`${side}Version`]||profile.versions[0]
+    const detected=side==='source'&&detection.os===source?detection:undefined
+    const model=opt[`${side}Model`]||detected?.model||profile.models[0]
+    const release=opt[`${side}Version`]||detected?.version||profile.versions[0]
     if(!profile.models.includes(model)||!profile.versions.includes(release)){
       problems.push(error('UNSUPPORTED_PROFILE','Select a supported '+side+' model and release template.'))
     }else{
@@ -140,7 +145,7 @@ export function convert(raw:string,opt:Options):Result{
   const problems:Finding[]=[]
   const options=resolveOptions(opt,detection,problems)
   const {source,target}=options
-  const {model:before,findings,statements}=parse(source,input)
+  const {model:before,findings,statements}=parse(source,input,target)
   if(!input.lines.length){
     return {version,status:'blocked',options,detection,before,after:emptyModel(target),mappings:[],statements,output:[],findings,candidate:null}
   }
@@ -181,7 +186,7 @@ export function convert(raw:string,opt:Options):Result{
     if(!failed()){
       indexTrace(statements,output,mappings)
       const native=output.map(o=>o.text).join('\n')+'\n'
-      const check=parse(target,prepare(native))
+      const check=parse(target,prepare(native),target)
       after=check.model
       for(const f of check.findings.filter(f=>f.severity==='error')){
         const lines=[...new Set(f.lines.flatMap(n=>output[n-1]?.lines??[]))]

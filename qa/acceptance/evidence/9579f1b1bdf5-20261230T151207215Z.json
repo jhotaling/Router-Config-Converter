@@ -1,0 +1,2196 @@
+{
+  "version": "0.2.0",
+  "buildId": "9579f1b1bdf5da5b38f2d56defc125805c1168eb26b4ffc9424a142e66c6b24e",
+  "hashes": {
+    "RouteShift.html": "0f30fd6dc375e0f888295a949d1643e4299149869cea7f82c466117ad68e5548",
+    "routeshift.mjs": "b1192fa7856baa6cc099b2f4a106aba6fbfa07e18bb5139bd9fef6b8a4ab3f81"
+  },
+  "created": "2026-12-30T15:12:07.215Z",
+  "node": "v26.10.0",
+  "command": "node qa/acceptance/run.mjs ",
+  "limits": "Offline UI and emitted text validation for generated examples. No vendor-native parser, live packets or hardware.",
+  "matrix": [
+    [
+      "iosxe",
+      "ASR-920-24SZ-IM",
+      "17.x"
+    ],
+    [
+      "iosxe",
+      "ASR-920-24SZ-IM",
+      "16.x"
+    ],
+    [
+      "iosxe",
+      "ISR 4331",
+      "17.x"
+    ],
+    [
+      "iosxe",
+      "ISR 4331",
+      "16.x"
+    ],
+    [
+      "eos",
+      "7020SR-24C2",
+      "4.x"
+    ],
+    [
+      "eos",
+      "7020SR-24C2",
+      "4.21.1.1F"
+    ],
+    [
+      "eos",
+      "vEOS",
+      "4.x"
+    ],
+    [
+      "eos",
+      "vEOS",
+      "4.21.1.1F"
+    ],
+    [
+      "ios",
+      "IOSv",
+      "15.x"
+    ],
+    [
+      "ios",
+      "IOSv",
+      "15.7"
+    ],
+    [
+      "ios",
+      "IOSv",
+      "15.2"
+    ],
+    [
+      "junos",
+      "vMX",
+      "22.x"
+    ],
+    [
+      "junos",
+      "vMX",
+      "21.x"
+    ],
+    [
+      "junos",
+      "vMX",
+      "23.x"
+    ],
+    [
+      "junos",
+      "vMX",
+      "24.x"
+    ],
+    [
+      "nxos",
+      "N9K-C93180YC-EX",
+      "10.x"
+    ],
+    [
+      "nxos",
+      "N9K-C93180YC-EX",
+      "9.x"
+    ],
+    [
+      "frr",
+      "Linux",
+      "10.x"
+    ],
+    [
+      "frr",
+      "Linux",
+      "9.x"
+    ],
+    [
+      "frr",
+      "Linux",
+      "8.x"
+    ]
+  ],
+  "rubric": [
+    "active source",
+    "CLI below 5 errors",
+    "export",
+    "accounting",
+    "native shape and host",
+    "links",
+    "routing domains",
+    "routes",
+    "additional settings and negative controls",
+    "browser parity"
+  ],
+  "results": [
+    {
+      "id": "X01",
+      "name": "X01-iosxe-edge.cfg",
+      "source": [
+        "iosxe",
+        "ASR-920-24SZ-IM",
+        "17.x"
+      ],
+      "inputSHA256": "1f15c64e509c5d815776d99f5dce18ee661bf66b62377c8701c4b1afcfb718d6",
+      "facts": {
+        "hostname": "METRO-EDGE",
+        "active": 843,
+        "interfaces": 3,
+        "addresses": 4,
+        "vrfs": [],
+        "routes": 827,
+        "ipv6": 331,
+        "equalCost": 0,
+        "floating": 0,
+        "acl": 0,
+        "bgpNetworks": 0,
+        "prefixRules": 0,
+        "localAS": null,
+        "vlans": 0,
+        "passive": 0,
+        "ospf": 0,
+        "bundleMembers": 0
+      },
+      "profileRuns": [
+        {
+          "to": [
+            "iosxe",
+            "ASR-920-24SZ-IM",
+            "17.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "GigabitEthernet0/0/1": "GigabitEthernet0/0/1",
+            "GigabitEthernet0/0/2": "GigabitEthernet0/0/2"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [],
+          "auditSHA256": "0bde6ff4ebca8054d8f9362af0c7dbb0a44bafbd1d2509950ff2bcc146622dd5",
+          "sha256": "40318fea70c1b92902c3abc73f28fd37bc3635d26b1b65956f2f58593129c449",
+          "negativeControls": [
+            "drop last route",
+            "change description"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "iosxe",
+            "ASR-920-24SZ-IM",
+            "16.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "GigabitEthernet0/0/1": "GigabitEthernet0/0/1",
+            "GigabitEthernet0/0/2": "GigabitEthernet0/0/2"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [],
+          "auditSHA256": "e2b5e83c5db01c91caf9d025385c9831062a1b8dfc50e4e13aca3ea99b8cb97a",
+          "sha256": "40318fea70c1b92902c3abc73f28fd37bc3635d26b1b65956f2f58593129c449",
+          "negativeControls": [
+            "drop last route",
+            "change description"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "iosxe",
+            "ISR 4331",
+            "17.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "GigabitEthernet0/0/1": "GigabitEthernet0/0/1",
+            "GigabitEthernet0/0/2": "GigabitEthernet0/0/2"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [],
+          "auditSHA256": "2bb99f11f0c8bb84498016ed684eb3a6a9b3600fd275f2ff8dd6e3010f8742e5",
+          "sha256": "40318fea70c1b92902c3abc73f28fd37bc3635d26b1b65956f2f58593129c449",
+          "negativeControls": [
+            "drop last route",
+            "change description"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "iosxe",
+            "ISR 4331",
+            "16.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "GigabitEthernet0/0/1": "GigabitEthernet0/0/1",
+            "GigabitEthernet0/0/2": "GigabitEthernet0/0/2"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [],
+          "auditSHA256": "82f8c90a17880af183895758417f8047d854b6765277a141976bf0fb7d941f14",
+          "sha256": "40318fea70c1b92902c3abc73f28fd37bc3635d26b1b65956f2f58593129c449",
+          "negativeControls": [
+            "drop last route",
+            "change description"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "eos",
+            "7020SR-24C2",
+            "4.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "GigabitEthernet0/0/1": "Ethernet1",
+            "GigabitEthernet0/0/2": "Ethernet2"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [],
+          "auditSHA256": "56e38ed69564ffdd4e62523d1f25561270a6a12276d86a221b066a2a9eb94f08",
+          "sha256": "ee436bde8a48baf13f704761b99315f4b2f9044423960d4cb037def21a3b42c8",
+          "negativeControls": [
+            "drop last route",
+            "change description"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "eos",
+            "7020SR-24C2",
+            "4.21.1.1F"
+          ],
+          "exit": 0,
+          "mapping": {
+            "GigabitEthernet0/0/1": "Ethernet1",
+            "GigabitEthernet0/0/2": "Ethernet2"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [],
+          "auditSHA256": "8d235e31bf1d4be6aeb5580903c778ae16db77000a44ee5ae473399e50c9ae5e",
+          "sha256": "ee436bde8a48baf13f704761b99315f4b2f9044423960d4cb037def21a3b42c8",
+          "negativeControls": [
+            "drop last route",
+            "change description"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "eos",
+            "vEOS",
+            "4.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "GigabitEthernet0/0/1": "Ethernet1",
+            "GigabitEthernet0/0/2": "Ethernet2"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [],
+          "auditSHA256": "1768567e6016a3f3a68d96c02919bc7320a85f8d3a7731b4d1ddab740c24f7c9",
+          "sha256": "ee436bde8a48baf13f704761b99315f4b2f9044423960d4cb037def21a3b42c8",
+          "negativeControls": [
+            "drop last route",
+            "change description"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "eos",
+            "vEOS",
+            "4.21.1.1F"
+          ],
+          "exit": 0,
+          "mapping": {
+            "GigabitEthernet0/0/1": "Ethernet1",
+            "GigabitEthernet0/0/2": "Ethernet2"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [],
+          "auditSHA256": "ced6fce57625eb281e30bdb268ca62936d40881b80dd74cae504e57b4654102a",
+          "sha256": "ee436bde8a48baf13f704761b99315f4b2f9044423960d4cb037def21a3b42c8",
+          "negativeControls": [
+            "drop last route",
+            "change description"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "ios",
+            "IOSv",
+            "15.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "GigabitEthernet0/0/1": "GigabitEthernet0/0",
+            "GigabitEthernet0/0/2": "GigabitEthernet0/1"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [],
+          "auditSHA256": "e657defe34d6d9830a9e1f1ec9f53aa2a28a197142735eae2d68e7572d2d69e2",
+          "sha256": "2d12c69e907a501ad21f1480272e428afd2330fa948d323bf812b9f50f933336",
+          "negativeControls": [
+            "drop last route",
+            "change description"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "ios",
+            "IOSv",
+            "15.7"
+          ],
+          "exit": 0,
+          "mapping": {
+            "GigabitEthernet0/0/1": "GigabitEthernet0/0",
+            "GigabitEthernet0/0/2": "GigabitEthernet0/1"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [],
+          "auditSHA256": "a72685be58a82ce677a86fa8b3699eba2f85107d7bffc71f1f97c7147d4a12e7",
+          "sha256": "2d12c69e907a501ad21f1480272e428afd2330fa948d323bf812b9f50f933336",
+          "negativeControls": [
+            "drop last route",
+            "change description"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "ios",
+            "IOSv",
+            "15.2"
+          ],
+          "exit": 0,
+          "mapping": {
+            "GigabitEthernet0/0/1": "GigabitEthernet0/0",
+            "GigabitEthernet0/0/2": "GigabitEthernet0/1"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [],
+          "auditSHA256": "04ee4a2904f11efb12d26d14ac8baaffb88932bab29277532ed664b328687527",
+          "sha256": "2d12c69e907a501ad21f1480272e428afd2330fa948d323bf812b9f50f933336",
+          "negativeControls": [
+            "drop last route",
+            "change description"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "junos",
+            "vMX",
+            "22.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "GigabitEthernet0/0/1": "ge-0/0/0",
+            "GigabitEthernet0/0/2": "ge-0/0/1"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [
+            "NO_DIRECT_OUTPUT"
+          ],
+          "auditSHA256": "57136d80c55e0c41d60ed0a35cc9600a41f111608c9fd8f1f2ef1c52c87b7a78",
+          "sha256": "4b30a92d1e54d7ea1651f6389c525b7fb5a1f5b026407a948aebdebf1fb84b20",
+          "negativeControls": [
+            "drop last route",
+            "change description"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "junos",
+            "vMX",
+            "21.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "GigabitEthernet0/0/1": "ge-0/0/0",
+            "GigabitEthernet0/0/2": "ge-0/0/1"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [
+            "NO_DIRECT_OUTPUT"
+          ],
+          "auditSHA256": "da677f85999d636df171d1c9632ccc7ce6e81d3ff4754c3c2dc685cb5b395e5b",
+          "sha256": "4b30a92d1e54d7ea1651f6389c525b7fb5a1f5b026407a948aebdebf1fb84b20",
+          "negativeControls": [
+            "drop last route",
+            "change description"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "junos",
+            "vMX",
+            "23.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "GigabitEthernet0/0/1": "ge-0/0/0",
+            "GigabitEthernet0/0/2": "ge-0/0/1"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [
+            "NO_DIRECT_OUTPUT"
+          ],
+          "auditSHA256": "a693f88410f623f15b8004a7644dd7a714efc6a6393b17b4afc2eecec8a1ea4d",
+          "sha256": "4b30a92d1e54d7ea1651f6389c525b7fb5a1f5b026407a948aebdebf1fb84b20",
+          "negativeControls": [
+            "drop last route",
+            "change description"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "junos",
+            "vMX",
+            "24.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "GigabitEthernet0/0/1": "ge-0/0/0",
+            "GigabitEthernet0/0/2": "ge-0/0/1"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [
+            "NO_DIRECT_OUTPUT"
+          ],
+          "auditSHA256": "a64824db5cdb95aed8fe2974ac2e2bf1f38dcfb75409ba72279e3023952fb8de",
+          "sha256": "4b30a92d1e54d7ea1651f6389c525b7fb5a1f5b026407a948aebdebf1fb84b20",
+          "negativeControls": [
+            "drop last route",
+            "change description"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "nxos",
+            "N9K-C93180YC-EX",
+            "10.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "GigabitEthernet0/0/1": "Ethernet1/1",
+            "GigabitEthernet0/0/2": "Ethernet1/2"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [
+            "NO_DIRECT_OUTPUT"
+          ],
+          "auditSHA256": "436e9f57aa7c2ec6a926c94c869c4db5a6b1dfdef353b854565c9e51cacaadb4",
+          "sha256": "c9eedbee4ba9a6761388f94dd27c9de2c24793c92ce9e460458667be17f6d948",
+          "negativeControls": [
+            "drop last route",
+            "change description"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "nxos",
+            "N9K-C93180YC-EX",
+            "9.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "GigabitEthernet0/0/1": "Ethernet1/1",
+            "GigabitEthernet0/0/2": "Ethernet1/2"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [
+            "NO_DIRECT_OUTPUT"
+          ],
+          "auditSHA256": "ad40d6ee05e1273feff3b64c34c3c2cfbfacf08420ba3546103d2f63b3c13900",
+          "sha256": "c9eedbee4ba9a6761388f94dd27c9de2c24793c92ce9e460458667be17f6d948",
+          "negativeControls": [
+            "drop last route",
+            "change description"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "frr",
+            "Linux",
+            "10.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "GigabitEthernet0/0/1": "eth0",
+            "GigabitEthernet0/0/2": "eth1"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [
+            "FRR_HOST_PREREQUISITES",
+            "NO_DIRECT_OUTPUT"
+          ],
+          "auditSHA256": "57ed3c985929e26fb47332bde5538d56ea3ede941b5f05217be09434517e85a7",
+          "sha256": "f9e82ecb6ffc48d78f81480ee378125955ca2ef62b5257c415c68792e25f37e0",
+          "negativeControls": [
+            "drop last route",
+            "change description"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "frr",
+            "Linux",
+            "9.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "GigabitEthernet0/0/1": "eth0",
+            "GigabitEthernet0/0/2": "eth1"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [
+            "FRR_HOST_PREREQUISITES",
+            "NO_DIRECT_OUTPUT"
+          ],
+          "auditSHA256": "98e855c316dd9bd2e2faa68045423e2f0fe804eb2a9169e076ffa46ac71e7352",
+          "sha256": "f9e82ecb6ffc48d78f81480ee378125955ca2ef62b5257c415c68792e25f37e0",
+          "negativeControls": [
+            "drop last route",
+            "change description"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "frr",
+            "Linux",
+            "8.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "GigabitEthernet0/0/1": "eth0",
+            "GigabitEthernet0/0/2": "eth1"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [
+            "FRR_HOST_PREREQUISITES",
+            "NO_DIRECT_OUTPUT"
+          ],
+          "auditSHA256": "e28581b50821e3c2045d29ab606802e9bc8ce5fce47db4fb7863444e0b38cb01",
+          "sha256": "f9e82ecb6ffc48d78f81480ee378125955ca2ef62b5257c415c68792e25f37e0",
+          "negativeControls": [
+            "drop last route",
+            "change description"
+          ],
+          "missing": []
+        }
+      ],
+      "accepted": 20,
+      "browser": [
+        {
+          "mode": "file",
+          "width": 1440,
+          "height": 960,
+          "colorScheme": "light",
+          "channel": "chrome",
+          "version": "159.0.8154.113",
+          "detected": [
+            "iosxe",
+            "ASR-920-24SZ-IM",
+            "17.x"
+          ],
+          "releaseIdentified": true,
+          "profileEdits": true,
+          "offline": true,
+          "themeSwitch": true,
+          "candidateParity": true,
+          "auditParity": true,
+          "extras": [
+            "Explicit EOS model and release",
+            "Cancel retains candidate",
+            "Ambiguous OS gate",
+            "Explicit ISR PID and release",
+            "Manual override applied"
+          ]
+        },
+        {
+          "mode": "paste",
+          "width": 320,
+          "height": 768,
+          "colorScheme": "dark",
+          "channel": "chrome",
+          "version": "159.0.8154.113",
+          "detected": [
+            "iosxe",
+            "ASR-920-24SZ-IM",
+            "17.x"
+          ],
+          "releaseIdentified": true,
+          "profileEdits": true,
+          "offline": true,
+          "themeSwitch": true,
+          "candidateParity": true,
+          "auditParity": true,
+          "extras": [
+            "Explicit EOS model and release",
+            "Cancel retains candidate",
+            "Ambiguous OS gate",
+            "Explicit ISR PID and release",
+            "Manual override applied"
+          ]
+        }
+      ],
+      "failures": [],
+      "missedCriteria": [],
+      "score": 10
+    },
+    {
+      "id": "X02",
+      "name": "X02-junos-regional.set",
+      "source": [
+        "junos",
+        "vMX",
+        "22.x"
+      ],
+      "inputSHA256": "67f32d83cb65784f2893393b59820cbbbc585d6a124109fec4853f19bf5410f0",
+      "facts": {
+        "hostname": "REGIONAL-A",
+        "active": 830,
+        "interfaces": 3,
+        "addresses": 6,
+        "vrfs": [
+          "CLINIC",
+          "FREIGHT"
+        ],
+        "routes": 816,
+        "ipv6": 408,
+        "equalCost": 0,
+        "floating": 0,
+        "acl": 0,
+        "bgpNetworks": 0,
+        "prefixRules": 0,
+        "localAS": null,
+        "vlans": 0,
+        "passive": 0,
+        "ospf": 0,
+        "bundleMembers": 0
+      },
+      "profileRuns": [
+        {
+          "to": [
+            "iosxe",
+            "ASR-920-24SZ-IM",
+            "17.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "ge-0/0/0": "GigabitEthernet0/0/0",
+            "ge-0/0/1": "GigabitEthernet0/0/1"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [],
+          "auditSHA256": "11e76b15d335b18c821e8df0c8ab3877b67e9958a53a0897edcdb33ab0699660",
+          "sha256": "65af87c19456e49bc009f036b844a1fda667f476ef70ee2678754fd11a6b0d94",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "rename tenant"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "iosxe",
+            "ASR-920-24SZ-IM",
+            "16.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "ge-0/0/0": "GigabitEthernet0/0/0",
+            "ge-0/0/1": "GigabitEthernet0/0/1"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [],
+          "auditSHA256": "073f5887e18b548ecc46da19660a51060c38cb1984f5b6a5a95b4e92e972b760",
+          "sha256": "65af87c19456e49bc009f036b844a1fda667f476ef70ee2678754fd11a6b0d94",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "rename tenant"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "iosxe",
+            "ISR 4331",
+            "17.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "ge-0/0/0": "GigabitEthernet0/0/0",
+            "ge-0/0/1": "GigabitEthernet0/0/1"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [],
+          "auditSHA256": "fbe7c0cd6a5b73b66c48f13921e23d178cf03235d23d7f4c2529553e70333418",
+          "sha256": "65af87c19456e49bc009f036b844a1fda667f476ef70ee2678754fd11a6b0d94",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "rename tenant"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "iosxe",
+            "ISR 4331",
+            "16.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "ge-0/0/0": "GigabitEthernet0/0/0",
+            "ge-0/0/1": "GigabitEthernet0/0/1"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [],
+          "auditSHA256": "1156b575c26e10d6280cf5456d55b36efbeedc2fad1ef2934e5f2f72b91eb1d2",
+          "sha256": "65af87c19456e49bc009f036b844a1fda667f476ef70ee2678754fd11a6b0d94",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "rename tenant"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "eos",
+            "7020SR-24C2",
+            "4.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "ge-0/0/0": "Ethernet1",
+            "ge-0/0/1": "Ethernet2"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [],
+          "auditSHA256": "11ee0fae36c23e91e2edddae8481b4298d052dcbfe5dfeea46ffee3b19123482",
+          "sha256": "f080ec31f7bcb7cf22dee43410deb5915da90c06f7b70abc5d7a0571425918d0",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "rename tenant"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "eos",
+            "7020SR-24C2",
+            "4.21.1.1F"
+          ],
+          "exit": 0,
+          "mapping": {
+            "ge-0/0/0": "Ethernet1",
+            "ge-0/0/1": "Ethernet2"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [],
+          "auditSHA256": "8c42c27db1467536ca3b7e40c3af7ef338bf8f4fb50881d5fe35523056851780",
+          "sha256": "f080ec31f7bcb7cf22dee43410deb5915da90c06f7b70abc5d7a0571425918d0",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "rename tenant"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "eos",
+            "vEOS",
+            "4.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "ge-0/0/0": "Ethernet1",
+            "ge-0/0/1": "Ethernet2"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [],
+          "auditSHA256": "77ef4419a83db5cab625c218cdb32c51dbdf78f5a7c157c595ca3165862cb6ca",
+          "sha256": "f080ec31f7bcb7cf22dee43410deb5915da90c06f7b70abc5d7a0571425918d0",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "rename tenant"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "eos",
+            "vEOS",
+            "4.21.1.1F"
+          ],
+          "exit": 0,
+          "mapping": {
+            "ge-0/0/0": "Ethernet1",
+            "ge-0/0/1": "Ethernet2"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [],
+          "auditSHA256": "2df01b8d4cdfc4e29a274d4408aa364fb376c7c89edebb98c4bbec23ff771e00",
+          "sha256": "f080ec31f7bcb7cf22dee43410deb5915da90c06f7b70abc5d7a0571425918d0",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "rename tenant"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "ios",
+            "IOSv",
+            "15.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "ge-0/0/0": "GigabitEthernet0/0",
+            "ge-0/0/1": "GigabitEthernet0/1"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [],
+          "auditSHA256": "1e76df613e75fc4adcc00a0c2f0deeedc377ec81b11d415e1a2ea064ac2a666a",
+          "sha256": "713d891ff2fdefa3e2f1946cd467e0a9fc893d100dcc837564a4e3d3045f08cc",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "rename tenant"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "ios",
+            "IOSv",
+            "15.7"
+          ],
+          "exit": 0,
+          "mapping": {
+            "ge-0/0/0": "GigabitEthernet0/0",
+            "ge-0/0/1": "GigabitEthernet0/1"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [],
+          "auditSHA256": "9a29c7bcc79153367e0c831c8f8f3bd140249ec9708b3cd60ce292f717f65938",
+          "sha256": "713d891ff2fdefa3e2f1946cd467e0a9fc893d100dcc837564a4e3d3045f08cc",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "rename tenant"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "ios",
+            "IOSv",
+            "15.2"
+          ],
+          "exit": 0,
+          "mapping": {
+            "ge-0/0/0": "GigabitEthernet0/0",
+            "ge-0/0/1": "GigabitEthernet0/1"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [],
+          "auditSHA256": "09604f045a36bfde4d9ebc2dd9a108cc04bed52326eaf1c9440b35bae5fba637",
+          "sha256": "713d891ff2fdefa3e2f1946cd467e0a9fc893d100dcc837564a4e3d3045f08cc",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "rename tenant"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "junos",
+            "vMX",
+            "22.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "ge-0/0/0": "ge-0/0/0",
+            "ge-0/0/1": "ge-0/0/1"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [],
+          "auditSHA256": "af09dc4ca49974ab10edfbe93f46f5d8553a8594d207ad632513ceac6f09f856",
+          "sha256": "a6efb7ceb68192676612f2d56f3e8df8ff68046a6c88625572fdb9b118fad184",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "rename tenant"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "junos",
+            "vMX",
+            "21.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "ge-0/0/0": "ge-0/0/0",
+            "ge-0/0/1": "ge-0/0/1"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [],
+          "auditSHA256": "2d3ec9c2d1ec0e12ac20beb3d7b858c4453d70c1425518918299baca10aab3a2",
+          "sha256": "a6efb7ceb68192676612f2d56f3e8df8ff68046a6c88625572fdb9b118fad184",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "rename tenant"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "junos",
+            "vMX",
+            "23.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "ge-0/0/0": "ge-0/0/0",
+            "ge-0/0/1": "ge-0/0/1"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [],
+          "auditSHA256": "a8c0df114e5dacd668606711c3490202a2d48487c35e81284982bec90a629341",
+          "sha256": "a6efb7ceb68192676612f2d56f3e8df8ff68046a6c88625572fdb9b118fad184",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "rename tenant"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "junos",
+            "vMX",
+            "24.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "ge-0/0/0": "ge-0/0/0",
+            "ge-0/0/1": "ge-0/0/1"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [],
+          "auditSHA256": "36dff3fb4d5d3cf09e923e4bc9626d245423c50cfe6943644bac6829d681a7bb",
+          "sha256": "a6efb7ceb68192676612f2d56f3e8df8ff68046a6c88625572fdb9b118fad184",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "rename tenant"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "nxos",
+            "N9K-C93180YC-EX",
+            "10.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "ge-0/0/0": "Ethernet1/1",
+            "ge-0/0/1": "Ethernet1/2"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [],
+          "auditSHA256": "26962f52246f77ff5cbbbd71639392bd18d5ed9fbd38c2686db6bf661ad1320d",
+          "sha256": "a10cd4007d25de9b1d4420c4f781050473ebc31ea1041feed2a83bd3f0a0c270",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "rename tenant"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "nxos",
+            "N9K-C93180YC-EX",
+            "9.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "ge-0/0/0": "Ethernet1/1",
+            "ge-0/0/1": "Ethernet1/2"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [],
+          "auditSHA256": "11a47b050eca0056b33abe9805e0a9508fc5b423c361f52f50a51cc219b565d2",
+          "sha256": "a10cd4007d25de9b1d4420c4f781050473ebc31ea1041feed2a83bd3f0a0c270",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "rename tenant"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "frr",
+            "Linux",
+            "10.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "ge-0/0/0": "eth0",
+            "ge-0/0/1": "eth1"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [
+            "FRR_HOST_PREREQUISITES"
+          ],
+          "auditSHA256": "df0d16b1c8ecccd43ce2faee1532aa15bcf292dc457a7bde3243784311be7255",
+          "sha256": "2b6e6ec3c28c3654f00ae8bf37a0e7bb31009b3dd40a9cb20b3be7785169bb55",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "rename tenant"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "frr",
+            "Linux",
+            "9.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "ge-0/0/0": "eth0",
+            "ge-0/0/1": "eth1"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [
+            "FRR_HOST_PREREQUISITES"
+          ],
+          "auditSHA256": "57e3713acdd3510023004451ee9f4c6bc96a233c09dfc847783f2c88f0d1479c",
+          "sha256": "2b6e6ec3c28c3654f00ae8bf37a0e7bb31009b3dd40a9cb20b3be7785169bb55",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "rename tenant"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "frr",
+            "Linux",
+            "8.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "ge-0/0/0": "eth0",
+            "ge-0/0/1": "eth1"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [
+            "FRR_HOST_PREREQUISITES"
+          ],
+          "auditSHA256": "075e628cca83739785294292ddabfcd12791bf17d96b754d9935995ef407f376",
+          "sha256": "2b6e6ec3c28c3654f00ae8bf37a0e7bb31009b3dd40a9cb20b3be7785169bb55",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "rename tenant"
+          ],
+          "missing": []
+        }
+      ],
+      "accepted": 20,
+      "browser": [
+        {
+          "mode": "file",
+          "width": 1440,
+          "height": 960,
+          "colorScheme": "light",
+          "channel": "chrome",
+          "version": "159.0.8154.113",
+          "detected": [
+            "junos",
+            "vMX",
+            "22.x"
+          ],
+          "releaseIdentified": false,
+          "profileEdits": true,
+          "offline": true,
+          "themeSwitch": true,
+          "candidateParity": true,
+          "auditParity": true,
+          "extras": []
+        },
+        {
+          "mode": "paste",
+          "width": 320,
+          "height": 768,
+          "colorScheme": "dark",
+          "channel": "chrome",
+          "version": "159.0.8154.113",
+          "detected": [
+            "junos",
+            "vMX",
+            "22.x"
+          ],
+          "releaseIdentified": false,
+          "profileEdits": true,
+          "offline": true,
+          "themeSwitch": true,
+          "candidateParity": true,
+          "auditParity": true,
+          "extras": []
+        }
+      ],
+      "failures": [],
+      "missedCriteria": [],
+      "score": 10
+    },
+    {
+      "id": "X03",
+      "name": "X03-eos-core.cfg",
+      "source": [
+        "eos",
+        "7020SR-24C2",
+        "4.x"
+      ],
+      "inputSHA256": "a5a325c83294f840660ca394952cb6fd395daf8d6e82fb72ce34cb90cfc69efd",
+      "facts": {
+        "hostname": "DUAL-CORE",
+        "active": 859,
+        "interfaces": 3,
+        "addresses": 6,
+        "vrfs": [],
+        "routes": 840,
+        "ipv6": 420,
+        "equalCost": 140,
+        "floating": 280,
+        "acl": 0,
+        "bgpNetworks": 0,
+        "prefixRules": 0,
+        "localAS": null,
+        "vlans": 0,
+        "passive": 0,
+        "ospf": 0,
+        "bundleMembers": 0
+      },
+      "profileRuns": [
+        {
+          "to": [
+            "iosxe",
+            "ASR-920-24SZ-IM",
+            "17.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "Ethernet1": "GigabitEthernet0/0/0",
+            "Ethernet2": "GigabitEthernet0/0/1"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [],
+          "auditSHA256": "ee700ed3292ba496eb9c482705eaf60e33540d0e980728286ec2c2668e7f3e47",
+          "sha256": "e6f39dd033e57e410472c60ad2fbe9d699869b7554cca3eff0aadc16d7da5a6f",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "alter fallback"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "iosxe",
+            "ASR-920-24SZ-IM",
+            "16.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "Ethernet1": "GigabitEthernet0/0/0",
+            "Ethernet2": "GigabitEthernet0/0/1"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [],
+          "auditSHA256": "e07d049dca32b612d854e1c777f897491aa1066e556002394323cc8f0c41e203",
+          "sha256": "e6f39dd033e57e410472c60ad2fbe9d699869b7554cca3eff0aadc16d7da5a6f",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "alter fallback"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "iosxe",
+            "ISR 4331",
+            "17.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "Ethernet1": "GigabitEthernet0/0/0",
+            "Ethernet2": "GigabitEthernet0/0/1"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [],
+          "auditSHA256": "a01f8500808063fbc72b8f2c14719092d29d19ffa66b67eacb74fc9ffd52efc5",
+          "sha256": "e6f39dd033e57e410472c60ad2fbe9d699869b7554cca3eff0aadc16d7da5a6f",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "alter fallback"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "iosxe",
+            "ISR 4331",
+            "16.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "Ethernet1": "GigabitEthernet0/0/0",
+            "Ethernet2": "GigabitEthernet0/0/1"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [],
+          "auditSHA256": "9e1586c65760c50a1cc5f10894861481fd4c6fe95a539df5c10fb4a6c30d2f7d",
+          "sha256": "e6f39dd033e57e410472c60ad2fbe9d699869b7554cca3eff0aadc16d7da5a6f",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "alter fallback"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "eos",
+            "7020SR-24C2",
+            "4.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "Ethernet1": "Ethernet1",
+            "Ethernet2": "Ethernet2"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [],
+          "auditSHA256": "4caf9cecf5157c859f58322be823ef61c537254985aff7287434980d1cbea2ee",
+          "sha256": "c4c13d6003b7f0b3c0e58c8eec1652607da1cb32ba130aa126d83a30da863bc3",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "alter fallback"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "eos",
+            "7020SR-24C2",
+            "4.21.1.1F"
+          ],
+          "exit": 0,
+          "mapping": {
+            "Ethernet1": "Ethernet1",
+            "Ethernet2": "Ethernet2"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [],
+          "auditSHA256": "9fd6f82172d05a006256ca2f15580d6a82937a72caa96489ebcae8f1462c11a4",
+          "sha256": "c4c13d6003b7f0b3c0e58c8eec1652607da1cb32ba130aa126d83a30da863bc3",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "alter fallback"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "eos",
+            "vEOS",
+            "4.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "Ethernet1": "Ethernet1",
+            "Ethernet2": "Ethernet2"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [],
+          "auditSHA256": "ec40a175bcdf551c9b11857f607b9bf13f24e5d89400f340d4965b885c10effd",
+          "sha256": "c4c13d6003b7f0b3c0e58c8eec1652607da1cb32ba130aa126d83a30da863bc3",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "alter fallback"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "eos",
+            "vEOS",
+            "4.21.1.1F"
+          ],
+          "exit": 0,
+          "mapping": {
+            "Ethernet1": "Ethernet1",
+            "Ethernet2": "Ethernet2"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [],
+          "auditSHA256": "f7c7e8dc33591255637e605e299aaafda3899f09506de83d63c8c629e1fa9444",
+          "sha256": "c4c13d6003b7f0b3c0e58c8eec1652607da1cb32ba130aa126d83a30da863bc3",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "alter fallback"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "ios",
+            "IOSv",
+            "15.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "Ethernet1": "GigabitEthernet0/0",
+            "Ethernet2": "GigabitEthernet0/1"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [],
+          "auditSHA256": "439698216d9b696fad6619fb2b296f33d83dc73625e9ed599544e5ccbe6c8288",
+          "sha256": "c542f868d026402765a67d3239d113294f5173443120a0c9c1818d2968dba203",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "alter fallback"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "ios",
+            "IOSv",
+            "15.7"
+          ],
+          "exit": 0,
+          "mapping": {
+            "Ethernet1": "GigabitEthernet0/0",
+            "Ethernet2": "GigabitEthernet0/1"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [],
+          "auditSHA256": "b4d1a96db79245695d10db6b99db201b3ee9549a25ef18d1fb9568125c42c220",
+          "sha256": "c542f868d026402765a67d3239d113294f5173443120a0c9c1818d2968dba203",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "alter fallback"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "ios",
+            "IOSv",
+            "15.2"
+          ],
+          "exit": 0,
+          "mapping": {
+            "Ethernet1": "GigabitEthernet0/0",
+            "Ethernet2": "GigabitEthernet0/1"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [],
+          "auditSHA256": "c9014c2dd37797a1b163a54f61afd16e4e4b7a3fda63560e7a8ca1a2bdea22f4",
+          "sha256": "c542f868d026402765a67d3239d113294f5173443120a0c9c1818d2968dba203",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "alter fallback"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "junos",
+            "vMX",
+            "22.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "Ethernet1": "ge-0/0/0",
+            "Ethernet2": "ge-0/0/1"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 1,
+          "diagnostics": [
+            "JUNOS_ECMP_LAB",
+            "NO_DIRECT_OUTPUT"
+          ],
+          "auditSHA256": "c042e427386ac7ba13853d4ad944a256f75e7a42eb851fbafda506a2ea83c6d3",
+          "sha256": "c0ec83b5a342749d4209b2a0d64ed225740a02894fbe210530e2dbd551b70f72",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "alter fallback",
+            "remove ECMP activation"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "junos",
+            "vMX",
+            "21.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "Ethernet1": "ge-0/0/0",
+            "Ethernet2": "ge-0/0/1"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 1,
+          "diagnostics": [
+            "JUNOS_ECMP_LAB",
+            "NO_DIRECT_OUTPUT"
+          ],
+          "auditSHA256": "38493535fe052e4210819f03234eb0e247a041ffbadd463758cb4af90727ffc5",
+          "sha256": "c0ec83b5a342749d4209b2a0d64ed225740a02894fbe210530e2dbd551b70f72",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "alter fallback",
+            "remove ECMP activation"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "junos",
+            "vMX",
+            "23.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "Ethernet1": "ge-0/0/0",
+            "Ethernet2": "ge-0/0/1"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 1,
+          "diagnostics": [
+            "JUNOS_ECMP_LAB",
+            "NO_DIRECT_OUTPUT"
+          ],
+          "auditSHA256": "cf30bb8573e816cf78bbda1921728bc31474ca71e3cb6d0f93bde7f23054f3b4",
+          "sha256": "c0ec83b5a342749d4209b2a0d64ed225740a02894fbe210530e2dbd551b70f72",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "alter fallback",
+            "remove ECMP activation"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "junos",
+            "vMX",
+            "24.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "Ethernet1": "ge-0/0/0",
+            "Ethernet2": "ge-0/0/1"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 1,
+          "diagnostics": [
+            "JUNOS_ECMP_LAB",
+            "NO_DIRECT_OUTPUT"
+          ],
+          "auditSHA256": "4f4a0c25486df38e6075d89ee0171e828c546c6fa06442e04f00d917a519acdd",
+          "sha256": "c0ec83b5a342749d4209b2a0d64ed225740a02894fbe210530e2dbd551b70f72",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "alter fallback",
+            "remove ECMP activation"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "nxos",
+            "N9K-C93180YC-EX",
+            "10.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "Ethernet1": "Ethernet1/1",
+            "Ethernet2": "Ethernet1/2"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [
+            "NO_DIRECT_OUTPUT"
+          ],
+          "auditSHA256": "0f9171169e3d1098fdb61f94072e92c5078b3a66adef502e7a3ff0a8ae29dc0f",
+          "sha256": "6872963f491a6a425d101b67712378b643ba6140eb8ff18cadb3d2d113b44867",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "alter fallback"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "nxos",
+            "N9K-C93180YC-EX",
+            "9.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "Ethernet1": "Ethernet1/1",
+            "Ethernet2": "Ethernet1/2"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [
+            "NO_DIRECT_OUTPUT"
+          ],
+          "auditSHA256": "1697a4948c69ee33d7f16c2a3a38d31dad2fd3b7026a14d56f548a4627fce600",
+          "sha256": "6872963f491a6a425d101b67712378b643ba6140eb8ff18cadb3d2d113b44867",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "alter fallback"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "frr",
+            "Linux",
+            "10.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "Ethernet1": "eth0",
+            "Ethernet2": "eth1"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [
+            "FRR_HOST_PREREQUISITES",
+            "NO_DIRECT_OUTPUT"
+          ],
+          "auditSHA256": "08e33bea82f0127bbdc0a28b78189e346c6d9eb76f7449c4e5010a3562c3151d",
+          "sha256": "7044bb904bb0ef5af6b1862a6b97e292cd2b2b9fbe07f510ddb424d1d60bc974",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "alter fallback"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "frr",
+            "Linux",
+            "9.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "Ethernet1": "eth0",
+            "Ethernet2": "eth1"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [
+            "FRR_HOST_PREREQUISITES",
+            "NO_DIRECT_OUTPUT"
+          ],
+          "auditSHA256": "a70d864311c488773f280beb9dcb910bca5c0fca3c7194eb0dad8774c13702bd",
+          "sha256": "7044bb904bb0ef5af6b1862a6b97e292cd2b2b9fbe07f510ddb424d1d60bc974",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "alter fallback"
+          ],
+          "missing": []
+        },
+        {
+          "to": [
+            "frr",
+            "Linux",
+            "8.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "Ethernet1": "eth0",
+            "Ethernet2": "eth1"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [
+            "FRR_HOST_PREREQUISITES",
+            "NO_DIRECT_OUTPUT"
+          ],
+          "auditSHA256": "4c64dc9830ae66e0facdc726f9ab16c8fb74759f2d43d4765397b1b07b7fa144",
+          "sha256": "7044bb904bb0ef5af6b1862a6b97e292cd2b2b9fbe07f510ddb424d1d60bc974",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "alter fallback"
+          ],
+          "missing": []
+        }
+      ],
+      "accepted": 20,
+      "browser": [
+        {
+          "mode": "file",
+          "width": 1440,
+          "height": 960,
+          "colorScheme": "light",
+          "channel": "chrome",
+          "version": "159.0.8154.113",
+          "detected": [
+            "eos",
+            "7020SR-24C2",
+            "4.x"
+          ],
+          "releaseIdentified": false,
+          "profileEdits": true,
+          "offline": true,
+          "themeSwitch": true,
+          "candidateParity": true,
+          "auditParity": true,
+          "extras": []
+        },
+        {
+          "mode": "paste",
+          "width": 320,
+          "height": 768,
+          "colorScheme": "dark",
+          "channel": "chrome",
+          "version": "159.0.8154.113",
+          "detected": [
+            "eos",
+            "7020SR-24C2",
+            "4.x"
+          ],
+          "releaseIdentified": false,
+          "profileEdits": true,
+          "offline": true,
+          "themeSwitch": true,
+          "candidateParity": true,
+          "auditParity": true,
+          "extras": []
+        }
+      ],
+      "failures": [],
+      "missedCriteria": [],
+      "score": 10
+    },
+    {
+      "id": "X04",
+      "name": "X04-iosxe-policy.cfg",
+      "source": [
+        "iosxe",
+        "ASR-920-24SZ-IM",
+        "17.x"
+      ],
+      "inputSHA256": "47b47f1a8fe4bee7939f32ec61dab1a6a6989a5c37240b58908af757cb06ef13",
+      "facts": {
+        "hostname": "BRANCH-EXCHANGE",
+        "active": 1149,
+        "interfaces": 3,
+        "addresses": 3,
+        "vrfs": [],
+        "routes": 160,
+        "ipv6": 0,
+        "equalCost": 0,
+        "floating": 0,
+        "acl": 481,
+        "bgpNetworks": 160,
+        "prefixRules": 320,
+        "localAS": 65010,
+        "vlans": 0,
+        "passive": 0,
+        "ospf": 0,
+        "bundleMembers": 0
+      },
+      "profileRuns": [
+        {
+          "to": [
+            "eos",
+            "7020SR-24C2",
+            "4.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "GigabitEthernet0/0/1": "Ethernet1",
+            "GigabitEthernet0/0/2": "Ethernet2"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [],
+          "auditSHA256": "896a2ca94ea45d8ec0ade0d46c1169a3c838679fae452450305a5d9f46c7d34c",
+          "sha256": "08caeef9e5fafab28345ec0008be0cd480facc53b15e2cc47f9300538e5e3f1a",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "widen filter",
+            "change policy metric",
+            "reverse import direction",
+            "change first prefix-list action",
+            "remove BGP preference"
+          ],
+          "missing": []
+        }
+      ],
+      "accepted": 1,
+      "browser": [
+        {
+          "mode": "file",
+          "width": 1440,
+          "height": 960,
+          "colorScheme": "light",
+          "channel": "chrome",
+          "version": "159.0.8154.113",
+          "detected": [
+            "iosxe",
+            "ASR-920-24SZ-IM",
+            "17.x"
+          ],
+          "releaseIdentified": true,
+          "profileEdits": true,
+          "offline": true,
+          "themeSwitch": true,
+          "candidateParity": true,
+          "auditParity": true,
+          "extras": []
+        },
+        {
+          "mode": "paste",
+          "width": 320,
+          "height": 768,
+          "colorScheme": "dark",
+          "channel": "chrome",
+          "version": "159.0.8154.113",
+          "detected": [
+            "iosxe",
+            "ASR-920-24SZ-IM",
+            "17.x"
+          ],
+          "releaseIdentified": true,
+          "profileEdits": true,
+          "offline": true,
+          "themeSwitch": true,
+          "candidateParity": true,
+          "auditParity": true,
+          "extras": []
+        }
+      ],
+      "failures": [],
+      "missedCriteria": [],
+      "score": 10
+    },
+    {
+      "id": "X05",
+      "name": "X05-nxos-campus.cfg",
+      "source": [
+        "nxos",
+        "N9K-C93180YC-EX",
+        "10.x"
+      ],
+      "inputSHA256": "c03a418a55119716476cc7bb5800c33836d2d6faf9de9920d2381a41849e5076",
+      "facts": {
+        "hostname": "CAMPUS-DIST",
+        "active": 935,
+        "interfaces": 116,
+        "addresses": 200,
+        "vrfs": [
+          "RESEARCH",
+          "OPERATIONS",
+          "TRAINING",
+          "VOICE"
+        ],
+        "routes": 8,
+        "ipv6": 4,
+        "equalCost": 0,
+        "floating": 0,
+        "acl": 0,
+        "bgpNetworks": 0,
+        "prefixRules": 0,
+        "localAS": null,
+        "vlans": 100,
+        "passive": 0,
+        "ospf": 0,
+        "bundleMembers": 8
+      },
+      "profileRuns": [
+        {
+          "to": [
+            "eos",
+            "7020SR-24C2",
+            "4.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "Ethernet1/1": "Ethernet1",
+            "Ethernet1/2": "Ethernet2",
+            "Ethernet1/9": "Ethernet3",
+            "Ethernet1/13": "Ethernet4",
+            "Ethernet1/3": "Ethernet5",
+            "Ethernet1/4": "Ethernet6",
+            "Ethernet1/10": "Ethernet7",
+            "Ethernet1/14": "Ethernet8",
+            "Ethernet1/5": "Ethernet9",
+            "Ethernet1/6": "Ethernet10",
+            "Ethernet1/11": "Ethernet11",
+            "Ethernet1/15": "Ethernet12",
+            "Ethernet1/7": "Ethernet13",
+            "Ethernet1/8": "Ethernet14",
+            "Ethernet1/12": "Ethernet15",
+            "Ethernet1/16": "Ethernet16"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [],
+          "auditSHA256": "81a5466416fa2bc1f610db050082f833d2d53a085f597ae7ab980f37eda21bc4",
+          "sha256": "fc5b0c85e6f716af636cec7fc744e64f37d02a7baa45db439f9afa8af64e4bc0",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "rename tenant",
+            "drop trunk member"
+          ],
+          "missing": []
+        }
+      ],
+      "accepted": 1,
+      "browser": [
+        {
+          "mode": "file",
+          "width": 1440,
+          "height": 960,
+          "colorScheme": "light",
+          "channel": "chrome",
+          "version": "159.0.8154.113",
+          "detected": [
+            "nxos",
+            "N9K-C93180YC-EX",
+            "10.x"
+          ],
+          "releaseIdentified": true,
+          "profileEdits": true,
+          "offline": true,
+          "themeSwitch": true,
+          "candidateParity": true,
+          "auditParity": true,
+          "extras": []
+        },
+        {
+          "mode": "paste",
+          "width": 320,
+          "height": 768,
+          "colorScheme": "dark",
+          "channel": "chrome",
+          "version": "159.0.8154.113",
+          "detected": [
+            "nxos",
+            "N9K-C93180YC-EX",
+            "10.x"
+          ],
+          "releaseIdentified": true,
+          "profileEdits": true,
+          "offline": true,
+          "themeSwitch": true,
+          "candidateParity": true,
+          "auditParity": true,
+          "extras": []
+        }
+      ],
+      "failures": [],
+      "missedCriteria": [],
+      "score": 10
+    },
+    {
+      "id": "X06",
+      "name": "X06-frr-fabric.cfg",
+      "source": [
+        "frr",
+        "Linux",
+        "10.x"
+      ],
+      "inputSHA256": "190d45100145019d5de809928b8a22ab5f36a2b673275dec1cfa287c984817f8",
+      "facts": {
+        "hostname": "FABRIC-BORDER",
+        "active": 1138,
+        "interfaces": 14,
+        "addresses": 14,
+        "vrfs": [],
+        "routes": 256,
+        "ipv6": 0,
+        "equalCost": 0,
+        "floating": 0,
+        "acl": 0,
+        "bgpNetworks": 256,
+        "prefixRules": 512,
+        "localAS": 65060,
+        "vlans": 0,
+        "passive": 6,
+        "ospf": 8,
+        "bundleMembers": 0
+      },
+      "profileRuns": [
+        {
+          "to": [
+            "eos",
+            "7020SR-24C2",
+            "4.x"
+          ],
+          "exit": 0,
+          "mapping": {
+            "eth0": "Ethernet1",
+            "eth1": "Ethernet2",
+            "eth2": "Ethernet3",
+            "eth3": "Ethernet4",
+            "eth4": "Ethernet5",
+            "eth5": "Ethernet6",
+            "eth6": "Ethernet7",
+            "eth7": "Ethernet8",
+            "eth8": "Ethernet9",
+            "eth9": "Ethernet10",
+            "eth10": "Ethernet11",
+            "eth11": "Ethernet12",
+            "eth12": "Ethernet13"
+          },
+          "status": "candidate ready for lab",
+          "errors": 0,
+          "warnings": 0,
+          "diagnostics": [
+            "FRR_HOST_STATE",
+            "NO_DIRECT_OUTPUT"
+          ],
+          "auditSHA256": "0788eaa5e568742a19ba1de55352949809b7bd617d8ed4433aae0611d220b140",
+          "sha256": "bfd4f2320eb15bffd31c10f9a6228202d8185ef7f09c415686d4dadc44d23f16",
+          "negativeControls": [
+            "drop last route",
+            "change description",
+            "change policy metric",
+            "reverse import direction",
+            "change first prefix-list action",
+            "remove BGP preference",
+            "move match under deny sequence",
+            "drop OSPF passive"
+          ],
+          "missing": []
+        }
+      ],
+      "accepted": 1,
+      "browser": [
+        {
+          "mode": "file",
+          "width": 1440,
+          "height": 960,
+          "colorScheme": "light",
+          "channel": "chrome",
+          "version": "159.0.8154.113",
+          "detected": [
+            "frr",
+            "Linux",
+            "10.x"
+          ],
+          "releaseIdentified": true,
+          "profileEdits": true,
+          "offline": true,
+          "themeSwitch": true,
+          "candidateParity": true,
+          "auditParity": true,
+          "extras": []
+        },
+        {
+          "mode": "paste",
+          "width": 320,
+          "height": 768,
+          "colorScheme": "dark",
+          "channel": "chrome",
+          "version": "159.0.8154.113",
+          "detected": [
+            "frr",
+            "Linux",
+            "10.x"
+          ],
+          "releaseIdentified": true,
+          "profileEdits": true,
+          "offline": true,
+          "themeSwitch": true,
+          "candidateParity": true,
+          "auditParity": true,
+          "extras": []
+        }
+      ],
+      "failures": [],
+      "missedCriteria": [],
+      "score": 10
+    }
+  ]
+}

@@ -1,4 +1,5 @@
-import type { ParseContext, Peer, Bgp, Emit, Finding } from '../../types.ts'
+import type { ParseContext, Peer, Bgp, Emit, Finding, InputLine, OS } from '../../types.ts'
+import { maskToLength } from '../../common.ts'
 
 interface Neighbor extends Partial<Peer> {
   lines:number[]
@@ -51,6 +52,9 @@ export class BgpReader {
     else if (/^(no )?bgp network import-check$/.test(s)) this.importCheck=!s.startsWith('no ')
     else if ((m=/^network ([\d.]+\/\d+)$/.exec(s))) {
       if (!b.networks.includes(m[1])) b.networks.push(m[1])
+    } else if ((m=/^distance bgp (\d+) (\d+) (\d+)$/.exec(s))) {
+      b.distance=[Number(m[1]),Number(m[2]),Number(m[3])]
+      if (b.distance.some(v=>v<1 || v>255)) ctx.issue(n,'FRR_BGP_DISTANCE','BGP distances must be in the range 1 through 255.')
     } else if ((m=/^maximum-paths (\d+)$/.exec(s))) b.maximumPaths=Number(m[1])
     else if ((m=/^(no )?neighbor ([\w.-]+) (.+)$/.exec(s))) {
       const [,no,name,statement]=m
@@ -112,7 +116,7 @@ export class BgpReader {
         continue
       }
       if (!(p.active??base?.active??this.defaultIpv4)) {
-        ctx.issue(n,'FRR_PEER_INACTIVE','An inactive IPv4 unicast neighbor must not be activated implicitly on EOS.')
+        ctx.issue(n,'FRR_PEER_INACTIVE','An inactive IPv4 unicast neighbor must not be activated implicitly on the target.')
       }
       const state={...base,...p}
       const peer:Peer={
@@ -140,8 +144,26 @@ export class BgpReader {
   }
 }
 
-export function renderBgp(b:Bgp,emit:Emit,findings:Finding[]) {
-  const add=(s:string)=>emit(s,b.lines,'IPv4 unicast BGP process')
+// Keep network provenance linear even when an address family has thousands
+// of origins. IOS may use a dotted mask where FRR and EOS use CIDR.
+function networkIndex(b:Bgp,input?:InputLine[]) {
+  const origins=new Map<string,number[]>()
+  const process:number[]=[]
+  for (const line of b.lines) {
+    const value=input?.[line-1]?.text??''
+    const m=/^network\s+([\d.]+)(?:\/(\d+)|\s+mask\s+([\d.]+))?$/i.exec(value)
+    if (!m) {process.push(line);continue}
+    const prefix=m[1]+(m[2]?'/'+m[2]:m[3]?'/'+maskToLength(m[3]):'')
+    if (!origins.has(prefix)) origins.set(prefix,[])
+    origins.get(prefix)!.push(line)
+  }
+  const fallback=process.length?process:b.lines.slice(0,1)
+  return {process:fallback,network:(prefix:string)=>origins.get(prefix)??origins.get(prefix.split('/')[0])??fallback.slice(0,1)}
+}
+
+export function renderBgp(b:Bgp,emit:Emit,findings:Finding[],source:OS,input?:InputLine[]) {
+  const refs=networkIndex(b,input)
+  const add=(s:string)=>emit(s,refs.process,'IPv4 unicast BGP process')
   const unfiltered=b.peers.filter(p=>p.remoteAs!==b.asn && (!p.in||!p.out))
   add('router bgp '+b.asn)
   if (b.routerId) add(' bgp router-id '+b.routerId)
@@ -163,9 +185,17 @@ export function renderBgp(b:Bgp,emit:Emit,findings:Finding[]) {
     if (p.shutdown) emit(cmd+'shutdown',p.lines)
   }
   add(' address-family ipv4 unicast')
+  const distance=b.distance??(source==='eos'?[200,200,200]:source==='nxos'?[20,200,220]:undefined)
+  if (distance) {
+    if (distance.some(v=>!Number.isInteger(v)||v<1||v>255)) findings.push({severity:'error',code:'FRR_BGP_DISTANCE',lines:refs.process,message:'FRR BGP distances must be in the range 1 through 255.'})
+    else add('  distance bgp '+distance.join(' '))
+  }
   for (const network of b.networks) {
-    if (network.includes(':')) findings.push({severity:'error',code:'FRR_BGP_V6',lines:b.lines,message:'IPv6 BGP origination requires a separate verified address family.'})
-    else add('  network '+network)
+    if (network.includes(':')) findings.push({severity:'error',code:'FRR_BGP_V6',lines:refs.network(network),message:'IPv6 BGP origination requires a separate verified address family.'})
+    else emit('  network '+network,refs.network(network),'Originate this IPv4 unicast prefix.')
+  }
+  if (b.ecmpLimit!==undefined && b.ecmpLimit!==b.maximumPaths) {
+    findings.push({severity:'error',code:'FRR_BGP_ECMP',lines:refs.process,message:'A distinct forwarding path limit needs an independently checked Linux forwarding configuration.'})
   }
   if (b.maximumPaths!==undefined) add('  maximum-paths '+b.maximumPaths)
   for (const p of b.peers) {

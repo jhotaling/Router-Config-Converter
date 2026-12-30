@@ -284,7 +284,7 @@ function equalProbe(n,names){
       &&policyAccept(n,p.in,'203.0.113.0/24')).length)
   return {...f,eligiblePathCounts,installedPathCounts:eligiblePathCounts.map(c=>Math.min(c,n.maxPaths??1))}
 }
-export function reference(key) {
+function originalReference(key) {
   if(extensionExpected[key])return extensionExpected[key]
   if(publicExpected[key])return publicExpected[key]
   if(additionalExpected[key.split('-')[0]])return additionalExpected[key.split('-')[0]]
@@ -292,6 +292,21 @@ export function reference(key) {
   if(key==='L02-ACL')return {flows:expected.L02.flows,spare:expected.L02.spare}
   if(key==='L03-BGP'||key==='L03-BASE')return {...expected.L03,extended:key==='L03-BASE'?0:5,limit:null}
   return expected[id]
+}
+// Extend the immutable fixture expectations with a same-prefix competition test.
+// Independently fixed priority 110 represents a competing route from another protocol.
+const eosSources=new Set(['L03','L03-BGP','L03-BASE','L03-EQUAL','PUB-EOS','BGP-EF'])
+const iosOrFrrSources=new Set(['C01','L02','L02-CORE','PUB-XE','PUB-FRR','BGP-FE','BGP-FE-LINUX'])
+export function reference(key){
+  const base=originalReference(key)
+  if(eosSources.has(key))return {...base,distance:{values:[200,200,200],winners:['alternate','alternate','alternate']}}
+  if(iosOrFrrSources.has(key))return {...base,distance:{values:[20,200,200],winners:['bgp','alternate','alternate']}}
+  return base
+}
+export function distanceCompetition(n){
+  assert(n.local,'Distance probes require a BGP process')
+  const values=n.bgpDistances
+  return {values,winners:values.map(value=>value<110?'bgp':value===110?'tie':'alternate')}
 }
 export function evaluate(key,txt,dialect,names){
   const n=parse(txt,dialect)
@@ -309,5 +324,6 @@ export function evaluate(key,txt,dialect,names){
   if(id==='L03')facts=key==='L03-EQUAL'?equalProbe(n,names):spine(n,names,key.includes('-'))
   if(id==='C02'||id==='N01')facts=evc(n,id,names[0])
   assert(facts)
+  if(n.local)facts.distance=distanceCompetition(n)
   return {facts,unmodeledLines:n.ignored}
 }

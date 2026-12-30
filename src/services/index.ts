@@ -1,5 +1,5 @@
 import type {Finding, Inventory, Mapping, Model, Options, OS, Port} from '../types.ts'
-import {inventoryFor, key, mediaConflict, rateConflict, validName} from './inventory.ts'
+import {canOffer, effectiveSpeed, inventoryFor, key, mediaConflict, physicalId, rateConflict, validName} from './inventory.ts'
 import {checkServices} from './layer2.ts'
 import {origin} from './location.ts'
 import type {Source} from './location.ts'
@@ -7,11 +7,12 @@ import type {Source} from './location.ts'
 export {inventoryFor} from './inventory.ts'
 export {compareServices} from './layer2.ts'
 
-function inventoryIndex(opts:Options,findings:Finding[]) {
+function inventoryIndex(model:Model,opts:Options,findings:Finding[]) {
   const os=opts.target
-  const templates=inventoryFor(os,opts.targetModel)
+  const templates=inventoryFor(os,opts.targetModel,model)
   const builtIn=new Map(templates.map(p=>[key(os,p.name),p]))
   const ports=new Map<string,Inventory>()
+  const occupied=new Set<string>()
   const reject=(message:string)=>findings.push({code:'INVENTORY_INVALID',severity:'error',message,lines:[]})
   if(opts.inventory!==undefined&&!Array.isArray(opts.inventory)){
     reject('Supply an array of destination port records.')
@@ -23,13 +24,15 @@ function inventoryIndex(opts:Options,findings:Finding[]) {
       reject('Invalid target inventory record. Use native physical port names, text media and speeds, and boolean flags.')
       continue
     }
-    const id=key(os,row.name), spec=builtIn.get(id)
-    if(ports.has(id)){reject('Duplicate destination inventory port '+row.name+'.');continue}
-    const constrained=os==='nxos'||os==='iosxe'||os==='eos'&&opts.targetModel!=='vEOS'
+    const id=key(os,row.name), spec=builtIn.get(id), physical=physicalId(os,row.name)
+    if(occupied.has(physical)){reject('Duplicate destination inventory port '+row.name+'.');continue}
+    const constrained=os==='nxos'||os==='iosxe'||os==='ios'||os==='eos'&&opts.targetModel!=='vEOS'
     if(constrained&&!spec){reject(row.name+' is outside the supported port set for this hardware template.');continue}
-    if(rateConflict(row.speed,spec?.speed)){reject(row.name+' has a speed outside the target profile.');continue}
-    ports.set(id,{...row,speed:row.speed||spec?.speed,media:row.media||spec?.media,
-      management:spec?.management||row.management,breakout:spec?.breakout||row.breakout})
+    if(!canOffer(row.speed,spec?.speed)){reject(row.name+' has a speed outside the target profile.');continue}
+    occupied.add(physical)
+    ports.set(id,{...row,speed:effectiveSpeed(row.speed,spec?.speed),media:row.media||spec?.media,
+      management:spec?.management||row.management||/^(?:management|mgmt|fxp)\d+$/i.test(row.name),
+      breakout:spec?.breakout||row.breakout})
   }
   return ports
 }
@@ -52,6 +55,63 @@ function compatible(p:Port,slot:Inventory){
     !rateConflict(p.speed,slot.speed)&&!mediaConflict(p.media,slot.media)
 }
 
+// Keep native identities first. If a later link has stricter media or speed
+// requirements, find a compatible alternative for its blocking assignment.
+// Explicit maps never enter this process.
+function suggest(model:Model,target:OS,inventory:Map<string,Inventory>) {
+  const slots=[...inventory.values()].filter(v=>!v.management&&!v.reserved&&!v.breakout)
+  const free=new Set(slots)
+  const assigned=new Map<Port,Inventory>()
+  const owner=new Map<Inventory,Port>()
+  const ports=model.ports.filter(p=>p.kind==='physical'&&!(model.os==='iosxe'&&/^GigabitEthernet0$/i.test(p.name)))
+  function assign(port:Port,slot:Inventory){
+    assigned.set(port,slot)
+    free.delete(slot)
+    owner.set(slot,port)
+  }
+  for(const p of ports){
+    const suffix=p.services.length&&p.name.match(/\/(\d+)$/)?.[1]
+    const desired=model.os===target?p.name:suffix&&target==='eos'?'Ethernet'+suffix:undefined
+    const slot=desired?inventory.get(key(target,desired)):undefined
+    if(slot&&free.has(slot)&&compatible(p,slot))assign(p,slot)
+  }
+  // Keep one representative per speed/media constraint in the search.
+  // Equally constrained links reach exactly the same set of free slots.
+  for(const p of ports){
+    if(!free.size)break
+    if(assigned.has(p))continue
+    const queue=[p], via=new Map<Port,Port>()
+    const tried=new Set<string>()
+    search:for(const current of queue){
+      const constraint=(current.speed??'')+'|'+(current.media??'')
+      if(tried.has(constraint))continue
+      tried.add(constraint)
+      for(const available of free)if(compatible(current,available)){
+        let move=current, dest=available
+        while(via.has(move)){
+          const old=assigned.get(move)!
+          assign(move,dest)
+          move=via.get(move)!
+          dest=old
+        }
+        assign(move,dest)
+        break search
+      }
+      for(const [slot,holder] of owner)if(!via.has(holder)&&compatible(current,slot)){
+        via.set(holder,current)
+        queue.push(holder)
+      }
+    }
+  }
+  // Show a specific incompatibility when unused slots exist. The normal
+  // validation below blocks export until those conflicts are resolved.
+  for(const p of ports){
+    if(!free.size)break
+    if(!assigned.has(p))assign(p,free.values().next().value!)
+  }
+  return assigned
+}
+
 function reviewSource(model:Model,opts:Options,findings:Finding[],input:Source){
   if(!opts.sourceModel || !['ASR-920-24SZ-IM','ISR 4331','7020SR-24C2','N9K-C93180YC-EX'].includes(opts.sourceModel))return
   const specs=new Map(inventoryFor(model.os,opts.sourceModel).map(v=>[key(model.os,v.name),v]))
@@ -70,9 +130,9 @@ export function mapPorts(model:Model,opts:Options,findings:Finding[],input:Sourc
   reviewSource(model,opts,findings,input)
   checkServices(model,opts,findings,input)
   const source=model.os, target=opts.target
-  const inventory=inventoryIndex(opts,findings)
-  const physical=[...inventory.values()].filter(v=>!v.management&&!v.reserved&&!v.breakout)
+  const inventory=inventoryIndex(model,opts,findings)
   const explicit=opts.mapping!==undefined
+  const suggested=explicit?undefined:suggest(model,target,inventory)
   const custom=new Map<string,string>()
   const ports=new Map(model.ports.map(p=>[key(source,p.name),p]))
   const report=(code:string,message:string,lines:number[]=[],object?:string,primaryLine=lines[0])=>
@@ -109,16 +169,10 @@ export function mapPorts(model:Model,opts:Options,findings:Finding[],input:Sourc
       reason='Management path requires a dedicated out-of-band design.'
       fail('MANAGEMENT_ISOLATION','is a management interface. Validate management routing and access separately.')
     }else if(p.kind==='physical'){
-      let slot=request?inventory.get(key(target,request)):undefined
+      const slot=request?inventory.get(key(target,request)):suggested?.get(p)
       if(!explicit){
-        // EVC lab handoffs can use a same-numbered suggestion. This is only
-        // a cabling convention and does not validate any tag behavior.
-        const suffix=p.services.length&&original.match(/\/(\d+)$/)?.[1]
-        const preferred=suffix&&target==='eos'?inventory.get(key(target,'Ethernet'+suffix)):undefined
-        const free=(v:Inventory)=>!used.has(key(target,v.name))
-        const matches=(v:Inventory)=>free(v)&&compatible(p,v)
-        slot=preferred&&matches(preferred)?preferred:physical.find(matches)??physical.find(free)
-        reason=(slot&&slot===preferred?'Suggested by handoff number. ':'Suggested by available port order. ')+speedCheck
+        const identity=slot&&source===target&&key(target,slot.name)===sourceId
+        reason=(identity?'Preserve the original interface name. ':'Suggested from available data ports. ')+speedCheck
       }else reason='Explicit port selection. '+speedCheck
       if(!slot) {
         reason=request?'Destination absent from selected inventory.':
@@ -136,7 +190,7 @@ export function mapPorts(model:Model,opts:Options,findings:Finding[],input:Sourc
       reason='No verified encapsulation mapping. Review the service findings.'
       if(p.kind==='subinterface')fail('SUBINTERFACE_UNVERIFIED','needs a verified subinterface and tag mapping.')
     }else{
-      proposed=logicalName(p,target)
+      proposed=source===target&&p.kind==='loopback'?original:logicalName(p,target)
       reason='Preserve the logical interface role in target syntax.'
       if(request&&key(target,request)!==key(target,proposed))
         fail('LOGICAL_MISMATCH','cannot be reassigned independently of its interface references.')
@@ -162,6 +216,21 @@ export function mapPorts(model:Model,opts:Options,findings:Finding[],input:Sourc
     if(destination)peer.updateSource=destination
     else if(!/^(?:[0-9.]+|[0-9a-f]*:[0-9a-f:.]*)$/i.test(name))
       report('UPDATE_SOURCE_MISSING','BGP update source has no resolved target interface.',origin(peer,input,/^neighbor\s+\S+\s+update-source\s/i).lines)
+  }
+  for(const route of model.routes){
+    if(!route.egress)continue
+    // Native discard syntax is the renderer's responsibility. A sink never
+    // consumes a destination port and must not collide with a literal link.
+    if(/^Null0$/i.test(route.egress)){
+      if(route.nextHop||renamed.has(key(source,route.egress))||used.has(key(target,'Null0')))
+        report('DISCARD_CONFLICT','A discard route must not have a forwarding next hop or a physical Null0 binding.',route.lines)
+      route.egress='Null0'
+      continue
+    }
+    const destination=renamed.get(key(source,route.egress))
+    if(destination)route.egress=destination
+    else report('EGRESS_UNRESOLVED','The static route references an interface with no resolved target. Check its source interface and mapping.',
+      origin(route,input,/^(?:ip|ipv6)\s+route\s/i).lines)
   }
   return mappings
 }

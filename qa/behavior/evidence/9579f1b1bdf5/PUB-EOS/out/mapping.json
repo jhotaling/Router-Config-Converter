@@ -1,0 +1,7 @@
+{
+  "Ethernet1": "GigabitEthernet0/0/1",
+  "Ethernet2": "GigabitEthernet0/0/2",
+  "Ethernet3": "GigabitEthernet0/0/3",
+  "Ethernet4": "GigabitEthernet0/0/4",
+  "Ethernet10": "GigabitEthernet0/0/5"
+}

@@ -5,6 +5,8 @@ scratch/
 .env.*
 /qa/conversion/.work-*/
 /qa/conversion/.line-checks-*/
+/qa/acceptance/.work-*/
+/qa/resilience/.qa-*/
 
 # Keep the published app and packages. Ignore other local build outputs.
 /dist/*
@@ -18,6 +20,9 @@ scratch/
 !/release/RouteShift-0.1.1-a0522298244b-app.zip
 !/release/RouteShift-0.1.1-a0522298244b-developer.zip
 !/release/RouteShift-0.1.1-a0522298244b-checksums.json
+!/release/RouteShift-0.2.0-9579f1b1bdf5-app.zip
+!/release/RouteShift-0.2.0-9579f1b1bdf5-developer.zip
+!/release/RouteShift-0.2.0-9579f1b1bdf5-checksums.json
 
 # Only the reviewed, public-fixture QA runs belong to this release.
 /qa/behavior/evidence/*
@@ -29,3 +34,14 @@ scratch/
 !/qa/conversion/evidence/a0522298244b-20261229T232824176Z.json
 !/qa/conversion/evidence/a0522298244b-20261229T232844233Z.json
 !/qa/conversion/evidence/a0522298244b-lines.json
+!/qa/behavior/evidence/9579f1b1bdf5/
+!/qa/conversion/evidence/9579f1b1bdf5-20261230T151223303Z.json
+!/qa/conversion/evidence/9579f1b1bdf5-20261230T151309402Z.json
+!/qa/conversion/evidence/9579f1b1bdf5-lines.json
+/qa/acceptance/evidence/*
+!/qa/acceptance/evidence/9579f1b1bdf5-20261230T151207215Z.json
+/qa/resilience/evidence/*
+!/qa/resilience/evidence/9579f1b1bdf5.json
+/qa/intake/evidence/*
+!/qa/intake/evidence/9579f1b1bdf5-chrome.json
+!/qa/intake/evidence/9579f1b1bdf5-msedge.json

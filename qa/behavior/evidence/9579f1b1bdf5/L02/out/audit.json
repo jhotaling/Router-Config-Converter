@@ -1,0 +1,697 @@
+{
+  "schemaVersion": 1,
+  "version": "0.2.0",
+  "status": "blocked",
+  "candidateAvailable": false,
+  "options": {
+    "source": "ios",
+    "target": "eos",
+    "sourceModel": "IOSv",
+    "targetModel": "7020SR-24C2",
+    "sourceVersion": "15.2",
+    "targetVersion": "4.x",
+    "confirmed": true,
+    "fragment": false
+  },
+  "detection": {
+    "os": "ios",
+    "ambiguous": false,
+    "reasons": [
+      "Classic IOS release",
+      "Dotted IPv4 netmask",
+      "Two-part Cisco interface name"
+    ],
+    "observedRelease": "15.2",
+    "version": "15.2",
+    "versionLine": 3
+  },
+  "counts": {
+    "severity": {
+      "error": 7,
+      "warning": 7,
+      "info": 2
+    },
+    "disposition": {
+      "preserved": 0,
+      "transformed": 0,
+      "needs input": 0,
+      "unsupported": 6,
+      "intentionally omitted": 23,
+      "unparsed": 0,
+      "withheld": 39
+    }
+  },
+  "inventory": {
+    "before": {
+      "interfaces": 5,
+      "addressed": 4,
+      "vlans": 0,
+      "services": 0,
+      "vrfs": 0,
+      "staticRoutes": 0,
+      "bgpPeers": 2,
+      "ospfProcesses": 1,
+      "prefixRules": 0,
+      "policyTerms": 0,
+      "aclRules": 6
+    },
+    "after": {
+      "interfaces": 0,
+      "addressed": 0,
+      "vlans": 0,
+      "services": 0,
+      "vrfs": 0,
+      "staticRoutes": 0,
+      "bgpPeers": 0,
+      "ospfProcesses": 0,
+      "prefixRules": 0,
+      "policyTerms": 0,
+      "aclRules": 0
+    }
+  },
+  "mappings": [
+    {
+      "source": "Loopback0",
+      "target": "Loopback0",
+      "reason": "Preserve the logical interface role in target syntax."
+    },
+    {
+      "source": "Ethernet0/0",
+      "target": "Ethernet4",
+      "reason": "Explicit port selection. Confirm optics, cabling, speed and license in the lab."
+    },
+    {
+      "source": "GigabitEthernet0/0",
+      "target": "Ethernet1",
+      "reason": "Explicit port selection. Confirm optics, cabling, speed and license in the lab."
+    },
+    {
+      "source": "GigabitEthernet1/0",
+      "target": "Ethernet2",
+      "reason": "Explicit port selection. Confirm optics, cabling, speed and license in the lab."
+    },
+    {
+      "source": "GigabitEthernet2/0",
+      "target": "Ethernet3",
+      "reason": "Explicit port selection. Confirm optics, cabling, speed and license in the lab."
+    }
+  ],
+  "findings": [
+    {
+      "code": "OMITTED_SETTING",
+      "severity": "warning",
+      "message": "Automatic link negotiation was not copied. Verify the speed and duplex settings on both ends.",
+      "lines": [
+        12
+      ]
+    },
+    {
+      "code": "IOS_DUPLEX",
+      "message": "Explicit link duplex requires matching media and peer settings.",
+      "severity": "error",
+      "lines": [
+        20
+      ]
+    },
+    {
+      "code": "OMITTED_SETTING",
+      "severity": "warning",
+      "message": "Automatic link negotiation was not copied. Verify the speed and duplex settings on both ends.",
+      "lines": [
+        21
+      ]
+    },
+    {
+      "code": "OMITTED_SETTING",
+      "severity": "warning",
+      "message": "Automatic link negotiation was not copied. Verify the speed and duplex settings on both ends.",
+      "lines": [
+        25
+      ]
+    },
+    {
+      "code": "OMITTED_SETTING",
+      "severity": "warning",
+      "message": "Automatic link negotiation was not copied. Verify the speed and duplex settings on both ends.",
+      "lines": [
+        29
+      ]
+    },
+    {
+      "code": "OMITTED_SETTING",
+      "severity": "warning",
+      "message": "BGP neighbor change logging was not copied. Review logging on the target.",
+      "lines": [
+        38
+      ]
+    },
+    {
+      "code": "IOS_BGP_DAMPENING",
+      "message": "BGP flap dampening parameters and defaults require manual validation.",
+      "severity": "error",
+      "lines": [
+        47
+      ]
+    },
+    {
+      "code": "IOS_BGP_ADDPATH",
+      "message": "Additional-paths send, receive and selection capabilities require explicit target support.",
+      "severity": "error",
+      "lines": [
+        48
+      ]
+    },
+    {
+      "code": "IOS_BGP_ADDPATH",
+      "message": "Additional-paths send, receive and selection capabilities require explicit target support.",
+      "severity": "error",
+      "lines": [
+        49
+      ]
+    },
+    {
+      "code": "IOS_BGP_AGGREGATION",
+      "message": "Aggregate route generation and more-specific suppression require a reviewed target policy.",
+      "severity": "error",
+      "lines": [
+        50
+      ]
+    },
+    {
+      "code": "IOS_BGP_ADDPATH",
+      "message": "Additional-paths send, receive and selection capabilities require explicit target support.",
+      "severity": "error",
+      "lines": [
+        52
+      ]
+    },
+    {
+      "code": "BGP_REACHABILITY",
+      "message": "Verify the route and return path to the non-connected neighbor in the lab.",
+      "lines": [
+        41
+      ],
+      "primaryLine": 41,
+      "severity": "info"
+    },
+    {
+      "code": "BGP_REACHABILITY",
+      "message": "Verify the route and return path to the non-connected neighbor in the lab.",
+      "lines": [
+        43
+      ],
+      "primaryLine": 43,
+      "severity": "info"
+    },
+    {
+      "severity": "error",
+      "code": "MEDIA_MISMATCH",
+      "message": "GigabitEthernet0/0 requires different media from Ethernet1. Verify the actual installed optics and cabling.",
+      "lines": [
+        14,
+        18
+      ],
+      "object": "GigabitEthernet0/0",
+      "primaryLine": 18
+    },
+    {
+      "severity": "warning",
+      "code": "EOS_MEDIA",
+      "object": "Ethernet1",
+      "lines": [
+        18
+      ],
+      "primaryLine": 18,
+      "message": "Media selection was not copied to Ethernet1. Verify speed, optics and negotiation on the mapped EOS port."
+    },
+    {
+      "severity": "warning",
+      "code": "EOS_SPEED",
+      "object": "Ethernet1",
+      "lines": [
+        19
+      ],
+      "primaryLine": 19,
+      "message": "Speed selection was not copied to Ethernet1. Verify speed, optics and negotiation on the mapped EOS port."
+    }
+  ],
+  "statements": [
+    {
+      "line": 1,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 2,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 3,
+      "status": "intentionally omitted",
+      "reason": "Source release marker. Confirm the exact platform and version in the profile.",
+      "targets": []
+    },
+    {
+      "line": 4,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "hostname",
+      "targets": []
+    },
+    {
+      "line": 5,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 6,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "Loopback0",
+      "targets": []
+    },
+    {
+      "line": 7,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "Loopback0",
+      "targets": []
+    },
+    {
+      "line": 8,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 9,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "Ethernet0/0",
+      "targets": []
+    },
+    {
+      "line": 10,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "Ethernet0/0",
+      "targets": []
+    },
+    {
+      "line": 11,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "Ethernet0/0",
+      "targets": []
+    },
+    {
+      "line": 12,
+      "status": "intentionally omitted",
+      "reason": "Automatic link negotiation was not copied. Verify the speed and duplex settings on both ends.",
+      "targets": []
+    },
+    {
+      "line": 13,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 14,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "GigabitEthernet0/0",
+      "targets": []
+    },
+    {
+      "line": 15,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "GigabitEthernet0/0",
+      "targets": []
+    },
+    {
+      "line": 16,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "GigabitEthernet0/0",
+      "targets": []
+    },
+    {
+      "line": 17,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "GigabitEthernet0/0",
+      "targets": []
+    },
+    {
+      "line": 18,
+      "status": "intentionally omitted",
+      "reason": "Media selection was not copied to Ethernet1. Verify speed, optics and negotiation on the mapped EOS port.",
+      "object": "GigabitEthernet0/0",
+      "targets": []
+    },
+    {
+      "line": 19,
+      "status": "intentionally omitted",
+      "reason": "Speed selection was not copied to Ethernet1. Verify speed, optics and negotiation on the mapped EOS port.",
+      "object": "GigabitEthernet0/0",
+      "targets": []
+    },
+    {
+      "line": 20,
+      "status": "unsupported",
+      "reason": "Explicit link duplex requires matching media and peer settings.",
+      "targets": []
+    },
+    {
+      "line": 21,
+      "status": "intentionally omitted",
+      "reason": "Automatic link negotiation was not copied. Verify the speed and duplex settings on both ends.",
+      "targets": []
+    },
+    {
+      "line": 22,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 23,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "GigabitEthernet1/0",
+      "targets": []
+    },
+    {
+      "line": 24,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "GigabitEthernet1/0",
+      "targets": []
+    },
+    {
+      "line": 25,
+      "status": "intentionally omitted",
+      "reason": "Automatic link negotiation was not copied. Verify the speed and duplex settings on both ends.",
+      "targets": []
+    },
+    {
+      "line": 26,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 27,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "GigabitEthernet2/0",
+      "targets": []
+    },
+    {
+      "line": 28,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "GigabitEthernet2/0",
+      "targets": []
+    },
+    {
+      "line": 29,
+      "status": "intentionally omitted",
+      "reason": "Automatic link negotiation was not copied. Verify the speed and duplex settings on both ends.",
+      "targets": []
+    },
+    {
+      "line": 30,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 31,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "OSPF",
+      "targets": []
+    },
+    {
+      "line": 32,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "OSPF",
+      "targets": []
+    },
+    {
+      "line": 33,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "OSPF",
+      "targets": []
+    },
+    {
+      "line": 34,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "OSPF",
+      "targets": []
+    },
+    {
+      "line": 35,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 36,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "BGP",
+      "targets": []
+    },
+    {
+      "line": 37,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "BGP",
+      "targets": []
+    },
+    {
+      "line": 38,
+      "status": "intentionally omitted",
+      "reason": "BGP neighbor change logging was not copied. Review logging on the target.",
+      "targets": []
+    },
+    {
+      "line": 39,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "BGP",
+      "targets": []
+    },
+    {
+      "line": 40,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "BGP",
+      "targets": []
+    },
+    {
+      "line": 41,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "BGP",
+      "targets": []
+    },
+    {
+      "line": 42,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "BGP",
+      "targets": []
+    },
+    {
+      "line": 43,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "BGP",
+      "targets": []
+    },
+    {
+      "line": 44,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "BGP",
+      "targets": []
+    },
+    {
+      "line": 45,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 46,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "BGP IPv4",
+      "targets": []
+    },
+    {
+      "line": 47,
+      "status": "unsupported",
+      "reason": "BGP flap dampening parameters and defaults require manual validation.",
+      "targets": []
+    },
+    {
+      "line": 48,
+      "status": "unsupported",
+      "reason": "Additional-paths send, receive and selection capabilities require explicit target support.",
+      "targets": []
+    },
+    {
+      "line": 49,
+      "status": "unsupported",
+      "reason": "Additional-paths send, receive and selection capabilities require explicit target support.",
+      "targets": []
+    },
+    {
+      "line": 50,
+      "status": "unsupported",
+      "reason": "Aggregate route generation and more-specific suppression require a reviewed target policy.",
+      "targets": []
+    },
+    {
+      "line": 51,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "BGP IPv4",
+      "targets": []
+    },
+    {
+      "line": 52,
+      "status": "unsupported",
+      "reason": "Additional-paths send, receive and selection capabilities require explicit target support.",
+      "targets": []
+    },
+    {
+      "line": 53,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "BGP IPv4",
+      "targets": []
+    },
+    {
+      "line": 54,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "BGP IPv4",
+      "targets": []
+    },
+    {
+      "line": 55,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 56,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "BGP",
+      "targets": []
+    },
+    {
+      "line": 57,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 58,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "ACL INSIDE_TO_AS1",
+      "targets": []
+    },
+    {
+      "line": 59,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "ACL INSIDE_TO_AS1",
+      "targets": []
+    },
+    {
+      "line": 60,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "ACL INSIDE_TO_AS1",
+      "targets": []
+    },
+    {
+      "line": 61,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "ACL INSIDE_TO_AS1",
+      "targets": []
+    },
+    {
+      "line": 62,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "ACL OUTSIDE_TO_INSIDE",
+      "targets": []
+    },
+    {
+      "line": 63,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "ACL OUTSIDE_TO_INSIDE",
+      "targets": []
+    },
+    {
+      "line": 64,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "ACL OUTSIDE_TO_INSIDE",
+      "targets": []
+    },
+    {
+      "line": 65,
+      "status": "withheld",
+      "reason": "Recognized. Another issue prevented export of the configuration.",
+      "object": "ACL OUTSIDE_TO_INSIDE",
+      "targets": []
+    },
+    {
+      "line": 66,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 67,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 68,
+      "status": "intentionally omitted",
+      "reason": "End of Cisco configuration",
+      "targets": []
+    }
+  ],
+  "output": [],
+  "evidence": {
+    "source": "offline translation",
+    "nativeSyntax": "unverified",
+    "forwarding": "unverified",
+    "virtualLab": "unrun",
+    "physicalDevice": "unrun"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "facts": {
+    "areas": [
+      0,
+      1
+    ],
+    "activeTransit": true,
+    "passiveLan": true,
+    "prefixes": [
+      "192.0.2.1/30",
+      "198.51.100.1/24"
+    ],
+    "neighborsAfterFailure": 0
+  },
+  "unmodeledLines": []
+}

@@ -1,8 +1,8 @@
 {
-  "version": "0.1.1",
-  "buildId": "a0522298244b82141e43d6833da15179546c7febb9d113c25080993598227f7c",
+  "version": "0.2.0",
+  "buildId": "9579f1b1bdf5da5b38f2d56defc125805c1168eb26b4ffc9424a142e66c6b24e",
   "hashes": {
-    "RouteShift.html": "89a2e6bd40b83ee501cdd5921b0be99c0f81985bcdf1a2108d260d53b985019e",
-    "routeshift.mjs": "67a820fb03efb4bbc2df974f9b8502588755520035ba43b10dfdd173aeb67f35"
+    "RouteShift.html": "0f30fd6dc375e0f888295a949d1643e4299149869cea7f82c466117ad68e5548",
+    "routeshift.mjs": "b1192fa7856baa6cc099b2f4a106aba6fbfa07e18bb5139bd9fef6b8a4ab3f81"
   }
 }

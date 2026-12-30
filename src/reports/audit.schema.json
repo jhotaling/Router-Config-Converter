@@ -31,6 +31,14 @@
       "properties":{
         "os":{"anyOf":[{"$ref":"#/$defs/os"},{"const":"unknown"}]},
         "ambiguous":{"type":"boolean"},
+          "model":{"type":"string"},
+          "version":{"type":"string"},
+          "modelLine":{"$ref":"#/$defs/line"},
+          "versionLine":{"$ref":"#/$defs/line"},
+          "observedRelease":{"type":"string"},
+          "modelConflict":{"type":"boolean"},
+          "versionConflict":{"type":"boolean"},
+          "unknownRelease":{"type":"boolean"},
         "reasons":{"type":"array","items":{"type":"string"}}
       }
     },

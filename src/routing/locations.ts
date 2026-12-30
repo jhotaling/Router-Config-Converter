@@ -94,6 +94,10 @@ export function locator(rows:readonly Row[]) {
           case 'BGP_PATHS':
             if (/\bmaximum-paths /.test(t)) hits.push(n)
             break
+          case 'BGP_DISTANCE':
+            if (/^distance (?:bgp |\d)/.test(t)) hits.push(n)
+            else if (/^router bgp /.test(t)) related.push(n)
+            break
           case 'BGP_ASN':
             if (/^router bgp |\bautonomous-system /.test(t)) hits.push(n)
             break
@@ -106,8 +110,9 @@ export function locator(rows:readonly Row[]) {
           case 'ROUTE_PREFERENCE':
             if (/^router (?:ospf|bgp) /.test(t)) hits.push(n)
             break
-          case 'STATIC_ROUTE': case 'ROUTE_PREFIX': case 'ROUTE_DISTANCE':
-          case 'NEXT_HOP_FAMILY': case 'NEXT_HOP_SCOPE': case 'NEXT_HOP_LOCAL': case 'NEXT_HOP_UNRESOLVED': case 'MULTIPATH_PREFERENCE':
+          case 'STATIC_ROUTE': case 'ROUTE_PREFIX': case 'ROUTE_DISTANCE': case 'ROUTE_TAG': case 'ROUTE_EGRESS':
+          case 'STATIC_ECMP_TAG': case 'STATIC_ECMP_MODE': case 'STATIC_PROTOCOL_PREFERENCE':
+          case 'NEXT_HOP_FAMILY': case 'NEXT_HOP_SCOPE': case 'NEXT_HOP_LINK_LOCAL': case 'NEXT_HOP_LOCAL': case 'NEXT_HOP_UNRESOLVED': case 'MULTIPATH_PREFERENCE':
             if (/^(?:ip|ipv6) route |\b(?:static route|next-hop) /.test(t)) hits.push(n)
             break
         }

@@ -10,6 +10,7 @@ import { icon } from './icons.ts'
 import { escapeHtml as e, inventoryIssue, parseMap, link, type Selection, type Side } from './view.ts'
 import { shell, pair, bar, review, linkedDetail, mappingPanel, findingsPanel, summary, smallButton, inventoryRow, tabKeys, pane, PAGE, findLabel, type Tab } from './panels.ts'
 import { findingRows, issueList } from './issues.ts'
+import { sourceReview, updateSourceReview, type PendingImport } from './source.ts'
 
 const byId=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T
 const app=byId('app')
@@ -17,6 +18,16 @@ app.innerHTML=shell()
 const modal=byId<HTMLDialogElement>('modal')
 const field=(id:string)=>byId<HTMLInputElement>(id)
 const toast=byId('notice')
+const themeKey='RouteShift.appearance'
+function applyTheme(value:string|null){
+  const theme=value==='light'||value==='dark'?value:'system'
+  if(theme==='system')delete document.documentElement.dataset.theme
+  else document.documentElement.dataset.theme=theme
+  field('theme').value=theme
+  byId('theme-icon').innerHTML=icon(theme)
+  byId('theme-label').textContent=theme[0].toUpperCase()+theme.slice(1)
+}
+try{applyTheme(localStorage.getItem(themeKey))}catch{applyTheme('system')}
 let timeout=0
 function notice(msg:string) {
   clearTimeout(timeout)
@@ -29,10 +40,11 @@ function dialog(title:string,body:string,wide=false){
   request++
   modal.classList.toggle('wide',wide)
   modal.innerHTML=`<div class="row dialog-title"><h2 id="modal-title">${e(title)}</h2>${smallButton('close','Close','close')}</div>${body}<p id="dialog-error" role="alert"></p>`
-  modal.showModal()
+  if(!modal.open)modal.showModal()
   modal.querySelector<HTMLElement>('[autofocus]')?.focus()
 }
 function dismiss(){
+  pending=undefined
   const area=modal.querySelector('textarea')
   if(area)area.value=''
   modal.close()
@@ -43,7 +55,12 @@ modal.addEventListener('close',()=>{if(!modal.open)modal.replaceChildren()})
 
 let options:Options={source:'iosxe',target:'eos'}
 let result:Result
-let raw='',file='',sample='',tab:Tab='compare',wrap=false
+let pending:PendingImport|undefined
+let raw='',file='',sample='',tab:Tab='compare'
+const compact=window.matchMedia('(max-width: 780px)')
+let wrapOverride:boolean|undefined
+const wraps=()=>wrapOverride??compact.matches
+let view:Side='src'
 let pick:Selection|undefined
 let decisions:string[]=[]
 let request=0
@@ -56,10 +73,11 @@ function showTab(next:Tab,focus=false){
   panel.innerHTML=tab==='mapping'?mappingPanel(result,options):
     tab==='warning'?findingsPanel(result):
     tab==='summary'?summary(result,decisions):
-    review(result,file,sample,wrap,pick)
+    review(result,file,sample,wraps(),view,pick)
   if(tab==='compare'){
     pages.src=pages.dst=0
     if(pick)highlight(pick)
+    else updateNavigation()
   }
   if(focus)byId('tab-'+tab).focus({preventScroll:true})
 }
@@ -69,6 +87,7 @@ function update(msg:string,target:Tab=tab) {
   toast.hidden=true
   decisions=[...decisions.slice(-15),msg]
   result=convert(raw,options)
+  view='src'
   const first=result.findings.find(f=>f.severity==='error'&&f.lines.length)
   pick=first?{side:'src',n:first.primaryLine??first.lines[0]}:undefined
   if(!pick&&sample&&result.output.length){
@@ -89,8 +108,6 @@ function setProfiles(source:OS|'auto',target:OS){
     sourceModel:source==='auto'?undefined:profiles[source].models[0],
     sourceVersion:source==='auto'?undefined:profiles[source].versions[0],
     targetModel:profiles[target].models[0],targetVersion:profiles[target].versions[0]}
-  if(source==='iosxe'&&target==='junos')options.sourceModel='ISR 4331'
-  if(source==='junos'&&target==='iosxe')options.targetModel='ISR 4331'
 }
 
 function loadExample(id:string){
@@ -102,6 +119,7 @@ function loadExample(id:string){
   file=ex.name.toLowerCase().replaceAll(' ','-')+(ex.source==='junos'?'.set':'.cfg')
   decisions=[]
   setProfiles(ex.source,ex.target)
+  if(id==='X02')options.targetModel='ISR 4331'
   options.fragment=false
   options.confirmed=true
   update(`Loaded ${sample} with its example port assignments.`,'compare')
@@ -114,23 +132,34 @@ function rejectImport(message:string){
   alert.textContent='Import failed. '+message+(raw?' The previous configuration is still open.':'')
   alert.scrollIntoView({block:'nearest'})
 }
-function loadRaw(text:string,name:string,fragment=false){
+function loadRaw(text:string,name:string,fragment=false,pasted=false){
   const intake=prepare(text)
   if(!intake.lines.length || !text.trim()){
     const issue=intake.findings[0], n=issue?.lines[0]
     return rejectImport((n?'Line '+n+'. ':'')+(issue?.message??'Choose a nonempty configuration.'))
   }
+  // Keep the active session intact until the user accepts the new profile.
+  toast.hidden=true
+  pending={text,name,pasted,fragment,detection:intake.detection,count:intake.lines.length}
+  if(pasted&&modal.open)field('raw').value=''
+  dialog('Confirm source profile',sourceReview(pending))
+  updateSourceReview(modal,pending.detection,true)
+}
+function confirmSource(){
+  if(!pending)return
+  const source=field('detect-source').value as OS
+  const model=field('detect-model').value,release=field('detect-version').value
+  if(!Object.hasOwn(profiles,source)||!profiles[source].models.includes(model)||!profiles[source].versions.includes(release))return
+  const {text,name,fragment}=pending
   dismiss()
   decisions=[]
   raw=text
   file=name
   sample=''
-  const {os}=intake.detection
-  const source=os==='unknown'?'auto':os
-  setProfiles(source,source==='auto'?'eos':directions[source][0])
-  options.fragment=fragment
-  update('Imported a new configuration. Previous decisions cleared.','compare')
-  notice(os==='unknown'?'Choose a source OS to resolve the ambiguous dialect.':'Review the profiles and confirm the port mapping.')
+  setProfiles(source,directions[source][0])
+  Object.assign(options,{sourceModel:model,sourceVersion:release,fragment})
+  update('Confirmed '+profiles[source].label+' · '+model+' · '+release+'.','compare')
+  notice('Review the profiles and confirm the port mapping.')
 }
 async function openFile(file:File,map=false){
   const key=++request
@@ -152,13 +181,15 @@ async function openFile(file:File,map=false){
 function refreshProfile(id:string,value:string){
   if(id==='source'){
     const os=value as OS|'auto'
-    setProfiles(os,os==='auto'?options.target:directions[os][0])
+    const {target,targetModel,targetVersion,inventory}=options
+    setProfiles(os,target)
+    Object.assign(options,{targetModel,targetVersion,inventory})
   }else if(id==='target') {
     const target=value as OS
     const before={...options}
     setProfiles(options.source,target)
     options.sourceVersion=before.sourceVersion
-    if(target!=='junos')options.sourceModel=before.sourceModel
+    options.sourceModel=before.sourceModel
   }else if(id==='sourceModel'||id==='targetModel'||id==='sourceVersion'||id==='targetVersion'){
     options[id]=value
     options.confirmed=false
@@ -200,7 +231,7 @@ function downloads(){
         `<button class="row" id="${key}" ${key==='candidate'&&!canExport(result)?'disabled':''}>${icon(ico,21)}<span class="grow"><b>${title}</b><small>${desc}</small></span><code>${name}</code>${icon('download')}</button>`).join('')}</div>`)
 }
 function editInventory(){
-  const list=options.inventory??inventoryFor(options.target,options.targetModel)
+  const list=options.inventory??inventoryFor(options.target,options.targetModel,result.before)
   dialog('Target inventory',`<p>Include every available data port. Enter speeds such as 1G or 10G and media such as SFP+. Reserved, management and breakout ports are excluded from standard data assignments.</p>
     <div class="table-scroll"><table class="inventory">
       <thead><tr><th>Name</th><th>Speed</th><th>Media</th><th>Reserved</th><th>Breakout</th><th>Mgmt</th><th></th></tr></thead>
@@ -242,10 +273,45 @@ function changePort(){
   }
 }
 
+function setView(side:Side){
+  if(result.status==='blocked')return
+  view=side
+  byId('editors').dataset.view=view
+  app.querySelectorAll<HTMLButtonElement>('.side-switch button').forEach(button=>{
+    button.setAttribute('aria-pressed',String(button.dataset.view===view))
+  })
+}
+function setWrapping(){
+  byId('editors').classList.toggle('wrapping',wraps())
+  byId('wrap').setAttribute('aria-pressed',String(wraps()))
+}
+compact.addEventListener('change',()=>{
+  if(tab!=='compare')return
+  setWrapping()
+  if(pick)highlight(pick)
+  else updateNavigation()
+})
+function navigation(){
+  // Keep the original selection when switching panes, including one-to-many links.
+  const side=compact.matches&&result.status!=='blocked'?view:pick?.side??'src'
+  const n=pick?(pick.side===side?pick.n:link(result,pick)[side][0]):undefined
+  const size=side==='src'?result.statements.length:result.output.length
+  return {side,n:n??pages[side],size}
+}
+function updateNavigation(){
+  const {n,size}=navigation()
+  byId<HTMLButtonElement>('prev-line').disabled=n<=1
+  byId<HTMLButtonElement>('next-line').disabled=n>=size
+}
+function stepLine(delta:number){
+  const {side,n,size}=navigation()
+  if(n+delta>=1&&n+delta<=size)highlight({side,n:n+delta})
+}
 function highlight(selected:Selection,focus=false){
+  if(focus)setView(selected.side)
   pick=selected
   const related=link(result,pick)
-  byId('trace').innerHTML=linkedDetail(result,pick)
+  byId('trace-text').innerHTML=linkedDetail(result,pick)
   for(const side of ['src','dst'] as const){
     const hits=new Set(related[side])
     const first=related[side][0]
@@ -271,6 +337,7 @@ function highlight(selected:Selection,focus=false){
       }
     })
   }
+  updateNavigation()
 }
 function find(){
   const search=field('query').value.toLowerCase().trim()
@@ -302,17 +369,28 @@ const actions:Record<string,()=>unknown>={
     byId('inventory-rows').insertAdjacentHTML('beforeend',inventoryRow({name:''}))
     modal.querySelector<HTMLInputElement>('tbody tr:last-child input')?.focus()
   },
-  restore:()=>{byId('inventory-rows').innerHTML=inventoryFor(options.target,options.targetModel).map(inventoryRow).join('')},
+  restore:()=>{byId('inventory-rows').innerHTML=inventoryFor(options.target,options.targetModel,result.before).map(inventoryRow).join('')},
   save:saveInventory,
-  paste:()=>dialog('Paste configuration',`<p>Paste a sanitized configuration. This replaces the current session. The original text is visible while you paste.</p>
+  paste:()=>dialog('Paste configuration',`<p>Paste a sanitized configuration. Review the source profile before replacing the current session. Text is visible here.</p>
     <textarea autofocus id="raw" rows="12" spellcheck="false" autocomplete="off" aria-label="Configuration text" placeholder="Paste configuration here"></textarea>
-    <div class="row controls"><label><input type="checkbox" id="part">Partial input</label><span class="grow"></span><button id="cancel">Cancel</button><button id="submit-paste" class="primary">Translate</button></div>`),
-  'submit-paste':()=>loadRaw(field('raw').value,'pasted-config.txt',field('part').checked),
+    <div class="row controls"><label><input type="checkbox" id="part">Partial input</label><span class="grow"></span><button id="cancel">Cancel</button><button id="submit-paste" class="primary">Review source</button></div>`),
+  'submit-paste':()=>loadRaw(field('raw').value,'pasted-config.txt',field('part').checked,true),
+  'confirm-source':confirmSource,
+  'edit-paste':()=>{
+    if(!pending?.pasted)return
+    const {text,fragment}=pending
+    pending=undefined
+    actions.paste()
+    field('raw').value=text
+    field('part').checked=fragment
+  },
   search:()=>{dialog('Find a line',`${findLabel('query','Search source and target')}<div id="matches"></div>`);field('query').focus();find()},
   detection:()=>showTab('summary',true),
   close:dismiss,
   cancel:dismiss,
-  wrap:()=>{wrap=!wrap;byId('editors').classList.toggle('wrapping',wrap);byId('wrap').setAttribute('aria-pressed',String(wrap))},
+  wrap:()=>{wrapOverride=!wraps();setWrapping();if(pick)highlight(pick)},
+  'prev-line':()=>stepLine(-1),
+  'next-line':()=>stepLine(1),
   copy:clipboard,
   export:downloads,
   confirm:()=>{
@@ -338,7 +416,16 @@ app.addEventListener('click',event=>{
   if(id.startsWith('tab-'))return showTab(id.slice(4) as Tab,true)
   if(Object.hasOwn(actions,id)){actions[id]();return}
   if(Object.hasOwn(files,id))return save(id as keyof typeof files)
-  if(d.side)return highlight({side:d.side as Side,n:Number(d.line)})
+  if(d.view){
+    setView(d.view as Side)
+    if(pick)highlight(pick)
+    else updateNavigation()
+    return
+  }
+  if(d.side){
+    setView(d.side as Side)
+    return highlight({side:d.side as Side,n:Number(d.line)})
+  }
   if(d.issuePage!==undefined){
     const page=Number(d.issuePage)
     if(tab==='warning')byId('findings').innerHTML=findingRows(result.findings,field('filter').value,field('severity').value,page)
@@ -364,6 +451,18 @@ app.addEventListener('click',event=>{
 })
 app.addEventListener('change',event=>{
   const el=event.target as HTMLInputElement
+  if(pending&&el.id.startsWith('detect-')){
+    el.dataset.manual='true'
+    return updateSourceReview(modal,pending.detection,el.id==='detect-source')
+  }
+  if(el.id==='theme'){
+    applyTheme(el.value)
+    try{
+      if(el.value==='system')localStorage.removeItem(themeKey)
+      else localStorage.setItem(themeKey,el.value)
+    }catch{/* Local file storage may be disabled. Keep the in-memory preference. */}
+    return
+  }
   if(el.id==='examples')return loadExample(el.value)
   if(el.id==='fragment'){
     options.fragment=el.checked
@@ -399,6 +498,15 @@ app.addEventListener('keydown',event=>{
     const i=event.key==='Home'?1:event.key==='End'?size:Number(el.dataset.line)+(event.key==='ArrowUp'?-1:1)
     highlight({side,n:Math.min(size,Math.max(1,i))},true)
   }
+})
+// Use only text supplied by the user's paste event. Never poll the clipboard
+// or intercept normal edits to port names, search fields or dialogs.
+document.addEventListener('paste',ev=>{
+  if(modal.open||ev.defaultPrevented||(ev.target instanceof Element&&ev.target.closest('input,textarea,select,[contenteditable]')))return
+  const text=ev.clipboardData?.getData('text/plain')
+  if(!text?.trim())return
+  ev.preventDefault()
+  loadRaw(text,'pasted-config.txt',false,true)
 })
 let dragDepth=0
 document.addEventListener('dragenter',ev=>{

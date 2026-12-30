@@ -17,23 +17,24 @@ export interface Port extends Ref {
   allowed?:number[]; bundle?:number; lacp?:'active'|'passive'|'on'; services:Service[];
   aclIn?:string; aclOut?:string; ospfArea?:string; passive?:boolean; unit?:number;
 }
-export interface Route extends Ref {prefix:string; nextHop:string; vrf?:string; distance?:number}
+export interface Route extends Ref {prefix:string; nextHop:string; vrf?:string; distance?:number; label?:string; egress?:string; tag?:number}
 export interface AclRule extends Ref {name:string; seq:number; action:'permit'|'deny'; protocol:string; src:string; dst:string; port?:string}
 export interface PrefixRule extends Ref {name:string; seq:number; action:'permit'|'deny'; prefix:string; ge?:number; le?:number}
 export interface Policy extends Ref {name:string; seq:number; action:'permit'|'deny'; prefixList?:string; localPref?:number; metric?:number}
 export interface Peer extends Ref {ip:string; remoteAs:string; in?:string; out?:string; updateSource?:string; community?:'standard'|'extended'|'both'|'all'; shutdown?:boolean; group?:string}
-export interface Bgp extends Ref {asn:string; routerId?:string; peers:Peer[]; networks:string[]; maximumPaths?:number}
+export interface Bgp extends Ref {asn:string; routerId?:string; peers:Peer[]; networks:string[]; maximumPaths?:number; ecmpLimit?:number; distance?:[number,number,number]}
 export interface Ospf extends Ref {process:string; routerId?:string; networks:{prefix:string;area:string}[]; redistributeConnected?:boolean}
 export interface Model {
   os:OS; hostname?:string; hostnameLines:number[]; ports:Port[]; routes:Route[];
-  vrfs:(Ref & {name:string})[]; vlans:(Ref & {id:number;name?:string})[];
+  vrfs:(Ref & {name:string; ipRouting?:boolean; ipv6Routing?:boolean})[]; vlans:(Ref & {id:number;name?:string})[];
   acls:AclRule[]; prefixes:PrefixRule[]; policies:Policy[]; bgp?:Bgp; ospf?:Ospf;
   ipRouting?:boolean; ipv6Routing?:boolean
+  staticEcmp?:'per-flow'|'single'; staticEcmpLines?:number[]
 }
 export interface InputLine {n:number; text:string; indent:number; skip?:boolean}
 export interface Statement {line:number; text:string; status:'preserved'|'transformed'|'needs input'|'unsupported'|'intentionally omitted'|'unparsed'|'withheld'; reason:string; object?:string; targets:number[]}
 export interface ParseContext {
-  os:OS; lines:InputLine[]; model:Model;
+  os:OS; target?:OS; lines:InputLine[]; model:Model;
   mark:(line:number,object:string,reason?:string)=>void;
   omit:(line:number,reason:string,kind?:'setting')=>void;
   issue:(line:number,code:string,message:string,severity?:Finding['severity'])=>void;
@@ -46,7 +47,12 @@ export interface Options {
   sourceModel?:string; targetModel?:string; sourceVersion?:string; targetVersion?:string; fragment?:boolean
 }
 export interface Mapping {source:string; target:string; reason:string}
-export interface Detection {os:OS|'unknown'; reasons:string[]; ambiguous:boolean}
+export interface Detection {
+  os:OS|'unknown'; reasons:string[]; ambiguous:boolean
+  model?:string; version?:string
+  modelLine?:number; versionLine?:number; observedRelease?:string
+  modelConflict?:boolean; versionConflict?:boolean; unknownRelease?:boolean
+}
 export interface OutputLine {text:string; lines:number[]; reason:string}
 export interface Result {
   version:string; status:'blocked'|'needs review'|'candidate ready for lab'; options:Options; detection:Detection;

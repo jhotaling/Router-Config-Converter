@@ -149,9 +149,10 @@ test('unsupported NX-OS policy groups and attachments retain every affected sour
     'ip access-list ADMIN','   10 deny ip any any',
     'ip prefix-list ROUTES','   seq 10 permit 192.0.2.0/24','   seq 20 deny 0.0.0.0/0 le 32',
     'route-map ACCEPT permit 10','   match ip address prefix-list ROUTES','route-map ACCEPT deny 20',
-    'router bgp 65000','   router-id 192.0.2.1','   neighbor 192.0.2.2 remote-as 65001','   neighbor 192.0.2.2 route-map ACCEPT in',
-    'router ospf 1','   router-id 192.0.2.1','   passive-interface Ethernet1'
-  ].join('\n')
+    'router bgp 65000','   maximum-paths 65 ecmp 65','   neighbor 192.0.2.2 remote-as 65001','   neighbor 192.0.2.2 route-map ACCEPT in',
+    'router ospf 1','   router-id 192.0.2.1','   passive-interface Ethernet1','   redistribute connected'
+  ].join('\n').replaceAll('EDGE','EDGE'+'A'.repeat(61)).replaceAll('ADMIN','ADMIN'+'B'.repeat(60))
+    .replaceAll('ROUTES','ROUTES'+'C'.repeat(58))
   const result=convert(raw,{source:'eos',target:'nxos',confirmed:true})
   assert.equal(result.candidate,null)
   const lines=(code:string)=>result.findings.filter(f=>f.code===code).map(f=>f.lines)
@@ -160,7 +161,7 @@ test('unsupported NX-OS policy groups and attachments retain every affected sour
   assert.deepEqual(lines('NX_PREFIX'),[[15,16,17]])
   assert.deepEqual(lines('NX_ROUTING_POLICY'),[[18,19,20]])
   assert.deepEqual(lines('NX_BGP'),[[21,22,23,24]])
-  assert.deepEqual(lines('NX_OSPF'),[[25,26,27]])
+  assert.deepEqual(lines('NX_OSPF'),[[25,26,27,28]])
   assert.ok(result.statements.slice(0,6).every(s=>s.status==='withheld'))
   assert.ok(result.statements.slice(6).every(s=>s.status==='needs input'))
 })
@@ -180,7 +181,10 @@ test('NX-OS tagged handoff, secondary address and forwarding errors identify the
   const port=['interface Ethernet1','  description Transit','  no switchport','  ip address 192.0.2.1/30','  ip address 198.51.100.1/24 secondary']
   const raw=['no ip routing',...port,'  ipv6 address 2001:db8::1/64','ip route 10.0.0.0/8 192.0.2.2'].join('\n')
   const result=convert(raw,{source:'eos',target:'nxos',confirmed:true})
-  assert.deepEqual(result.findings.find(f=>f.code==='NX_SECONDARY')?.lines,[5,6])
+  const unsupported=read('interface Ethernet1/1\n  no switchport\n  ip address 192.0.2.1/24 secondary')
+  assert.ok(unsupported.errors.includes('NX_SECONDARY'))
+  const valid=convert(raw.replace('no ip routing','ip routing\nipv6 unicast-routing'),{source:'eos',target:'nxos',confirmed:true})
+  assert.match(valid.candidate!,/ip address 192\.0\.2\.1\/30\n  ip address 198\.51\.100\.1\/24 secondary/)
   assert.deepEqual(result.findings.find(f=>f.code==='NX_FORWARDING')?.lines,[1,5,6,8])
   const invalid=convert(trunk.replace('10,20-21','4000,20-21'),{source:'nxos',target:'eos',confirmed:true})
   assert.equal(invalid.candidate,null)

@@ -133,8 +133,12 @@ export function renderBgp(m:Model,emit:Emit,block:(lines:number[],message:string
   }
   const grouped=new Map<string,Policy[]>()
   for (const p of m.policies) {
-    if (!identifier(p.name) || p.prefixList && !identifier(p.prefixList) || p.metric!=null) {
-      block(p.lines,'Review the policy name, metric or referenced prefix list.',p.metric!=null?/^set\s+metric\b/i:/^(?:route-map|match)\b/i)
+    if (p.metric!=null) {
+      block(p.lines,'An explicit route-map metric needs a verified Junos policy action in the attached protocol.',/^set\s+metric\b/i)
+      continue
+    }
+    if (!identifier(p.name) || p.prefixList && !identifier(p.prefixList)) {
+      block(p.lines,'Review the policy name or referenced prefix list.',/^(?:route-map|match)\b/i)
       continue
     }
     const rules=grouped.get(p.name)??[]
@@ -161,10 +165,14 @@ export function renderBgp(m:Model,emit:Emit,block:(lines:number[],message:string
   if (bgp.maximumPaths!=null) block(bgp.lines,'Multipath requires a separately verified Junos path-selection policy.',/^maximum-paths\s+/i)
   emit('set routing-options autonomous-system '+bgp.asn,bgp.lines)
   for (const [i,p] of bgp.peers.entries()) {
+    if (p.community!=='both' && p.community!=='all') {
+      block(p.lines,'Junos can propagate communities that this source peer does not send. Verify an explicit community policy before migration.',
+        /^neighbor\s+\S+\s+(?:send-community|remote-as)\b/i)
+    }
     if (!v4.test(p.ip) || !asn(p.remoteAs) || p.in && !identifier(p.in) || p.out && !identifier(p.out) ||
-        p.shutdown || p.updateSource || p.community!=='both' && p.community!=='all') {
-      block(p.lines,'Verify peer family, community propagation, update source and shutdown state. This profile requires both standard and extended community propagation.',
-        /^neighbor\s+\S+\s+(?:update-source|shutdown|send-community)\b/i)
+        p.shutdown || p.updateSource) {
+      block(p.lines,'Verify the BGP peer family, policy identifiers, update source and shutdown state.',
+        /^neighbor\s+\S+\s+(?:update-source|shutdown|remote-as)\b/i)
       continue
     }
     const group='set protocols bgp group PEER-'+(i+1)+' '

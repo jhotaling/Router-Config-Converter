@@ -1,6 +1,6 @@
 {
   "name": "routeshift",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -11,6 +11,9 @@
     "build": "node build.mjs",
     "check": "tsc --noEmit",
     "test": "node scripts/test.mjs",
+    "test:matrix": "node qa/matrix/run.mjs --verify && node qa/matrix/advanced.mjs --verify",
+    "test:profiles": "node scripts/profile-ui.mjs && node qa/intake/run.mjs",
+    "test:scale": "node test-pack/scale/generate.mjs --check && node qa/acceptance/run.mjs && node qa/resilience/run.mjs",
     "package": "node scripts/package.mjs"
   },
   "devDependencies": {

@@ -1,0 +1,194 @@
+{
+  "schemaVersion": 1,
+  "version": "0.2.0",
+  "status": "candidate ready for lab",
+  "candidateAvailable": true,
+  "options": {
+    "source": "ios",
+    "target": "eos",
+    "sourceModel": "IOSv",
+    "targetModel": "7020SR-24C2",
+    "sourceVersion": "15.7",
+    "targetVersion": "4.x",
+    "confirmed": true,
+    "fragment": false
+  },
+  "detection": {
+    "os": "ios",
+    "ambiguous": false,
+    "reasons": [
+      "Classic IOS release",
+      "Two-part Cisco interface name",
+      "Dotted IPv4 netmask"
+    ],
+    "observedRelease": "15.7",
+    "version": "15.7",
+    "versionLine": 2
+  },
+  "counts": {
+    "severity": {
+      "error": 0,
+      "warning": 0,
+      "info": 0
+    },
+    "disposition": {
+      "preserved": 1,
+      "transformed": 3,
+      "needs input": 0,
+      "unsupported": 0,
+      "intentionally omitted": 3,
+      "unparsed": 0,
+      "withheld": 0
+    }
+  },
+  "inventory": {
+    "before": {
+      "interfaces": 1,
+      "addressed": 1,
+      "vlans": 0,
+      "services": 0,
+      "vrfs": 0,
+      "staticRoutes": 1,
+      "bgpPeers": 0,
+      "ospfProcesses": 0,
+      "prefixRules": 0,
+      "policyTerms": 0,
+      "aclRules": 0
+    },
+    "after": {
+      "interfaces": 1,
+      "addressed": 1,
+      "vlans": 0,
+      "services": 0,
+      "vrfs": 0,
+      "staticRoutes": 1,
+      "bgpPeers": 0,
+      "ospfProcesses": 0,
+      "prefixRules": 0,
+      "policyTerms": 0,
+      "aclRules": 0
+    }
+  },
+  "mappings": [
+    {
+      "source": "GigabitEthernet0/1",
+      "target": "Ethernet1",
+      "reason": "Explicit port selection. Confirm optics, cabling, speed and license in the lab."
+    }
+  ],
+  "findings": [],
+  "statements": [
+    {
+      "line": 1,
+      "status": "intentionally omitted",
+      "reason": "Non-configuration line or protected text",
+      "targets": []
+    },
+    {
+      "line": 2,
+      "status": "intentionally omitted",
+      "reason": "Source release marker. Confirm the exact platform and version in the profile.",
+      "targets": []
+    },
+    {
+      "line": 3,
+      "status": "preserved",
+      "reason": "Translate the effective setting for hostname.",
+      "object": "hostname",
+      "targets": [
+        1
+      ]
+    },
+    {
+      "line": 4,
+      "status": "transformed",
+      "reason": "Map GigabitEthernet0/1 to Ethernet1 and carry over its settings.",
+      "object": "GigabitEthernet0/1",
+      "targets": [
+        3,
+        4,
+        6
+      ]
+    },
+    {
+      "line": 5,
+      "status": "transformed",
+      "reason": "Keep the host address and network prefix in the target notation.",
+      "object": "GigabitEthernet0/1",
+      "targets": [
+        5
+      ]
+    },
+    {
+      "line": 6,
+      "status": "transformed",
+      "reason": "Translate the effective setting for route 192.168.2.0/24.",
+      "object": "route 192.168.2.0/24",
+      "targets": [
+        7
+      ]
+    },
+    {
+      "line": 7,
+      "status": "intentionally omitted",
+      "reason": "End of Cisco configuration",
+      "targets": []
+    }
+  ],
+  "output": [
+    {
+      "line": 1,
+      "lines": [
+        3
+      ],
+      "reason": "Preserve system name"
+    },
+    {
+      "line": 2,
+      "lines": [],
+      "reason": "Enable EOS forwarding in the default table"
+    },
+    {
+      "line": 3,
+      "lines": [
+        4
+      ],
+      "reason": "Use the selected EOS port or logical interface"
+    },
+    {
+      "line": 4,
+      "lines": [
+        4
+      ],
+      "reason": "Make the EOS port routed before applying IP settings"
+    },
+    {
+      "line": 5,
+      "lines": [
+        5
+      ],
+      "reason": "Keep the host address and CIDR prefix length"
+    },
+    {
+      "line": 6,
+      "lines": [
+        4
+      ],
+      "reason": "Enable the configured interface on the clean target"
+    },
+    {
+      "line": 7,
+      "lines": [
+        6
+      ],
+      "reason": "Preserve routing table, prefix, next hop, interface, preference and route attributes"
+    }
+  ],
+  "evidence": {
+    "source": "offline translation",
+    "nativeSyntax": "unverified",
+    "forwarding": "unverified",
+    "virtualLab": "unrun",
+    "physicalDevice": "unrun"
+  }
+}

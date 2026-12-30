@@ -1,0 +1,18 @@
+{
+  "facts": {
+    "forward": [
+      "permit",
+      "permit",
+      "deny",
+      "deny"
+    ],
+    "reverse": [
+      "permit",
+      "permit",
+      "deny",
+      "deny"
+    ],
+    "unmatched": "deny"
+  },
+  "unmodeledLines": []
+}

@@ -1,4 +1,10 @@
 const paths = {
+  system:'M3 4h18v12H3zM12 16v4m-4 0h8',
+  light:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
+  dark:'M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z',
+  previous:'M15 5l-7 7 7 7',
+  next:'M9 5l7 7-7 7',
+  terminal:'M4 6l6 6-6 6m9 0h7',
   guide:'M12 6v15m0-15C9 4 6 3 2 4v15c4-1 7 0 10 2 3-2 6-3 10-2V4c-4-1-7 0-10 2Z',
   lock:'M12 2 3.5 5v6c0 5 4.3 9 8.5 11 4.2-2 8.5-6 8.5-11V5L12 2Zm-4 9 3 3 5-5',
   copy:'M8 8h12v13H8zM16 5V3H3v13h2',
@@ -33,26 +39,6 @@ export function icon(key:Glyph, size = 17) {
   return `<svg aria-hidden="true" class="icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="${paths[key]}"/></svg>`
 }
 
-export const logo = `<svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true">
-  <rect x="0" y="0" width="36" height="36" rx="10" fill="#4252db"/>
-  <path d="M7 11h4c8 0 7 14 14 14h3m-4-4 4 4-4 4" fill="none" stroke="#9eeada" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>
-  <path d="M7 25h4c8 0 7-14 14-14h3m-4-4 4 4-4 4" fill="none" stroke="white" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>
+export const logo = `<svg width="31" height="31" viewBox="0 0 32 32" aria-hidden="true">
+  <path fill="currentColor" d="M1 8h18V3l12 8-12 8v-5H1zm30 16H13v5L1 21l12-8v5h18z"/>
 </svg>`
-
-// Port diagrams identify the two sides of the workspace. Counts are illustrative.
-export function chassis(target:boolean) {
-  const face = target ? '#0d786b' : '#424dbe'
-  const edge = target ? '#084e49' : '#283281'
-  const light = target ? '#80dcc7' : '#adb6ff'
-  const ports = (n:number,x:number,y:number)=>Array.from({length:n},(_,i)=>`<rect x="${x+i*5}" y="${y}" width="3.5" height="3.5" fill="${edge}"/><path d="M${x+i*5} ${y+3.5}h3.5" stroke="${light}" stroke-width=".7"/>`).join('')
-  return `<svg class="chassis" viewBox="0 0 90 56" width="90" height="56" aria-hidden="true">
-    <path d="M4 40h70l13-9v5l-13 9H4z" fill="${edge}" opacity=".12"/>
-    <path d="M3 22 16 11h70L73 22Z" fill="${light}"/>
-    <path d="M73 22 86 11v19L73 41Z" fill="${edge}"/>
-    <rect x="3" y="22" width="70" height="19" fill="${face}" rx="1.5"/>
-    <path d="M21 15h24m-28 3h24" stroke="${face}" opacity=".4" stroke-width="1.5"/>
-    <circle cx="9" cy="29" r="1.5" fill="#aeffd4"/><circle cx="9" cy="34" r="1.5" fill="${light}"/>
-    ${ports(target?10:6,16,27)}${ports(target?10:6,16,32)}
-    ${target?'':`<path d="M50 27h18v9H50z" fill="${edge}"/><path d="M53 30h5m2 0h5m-12 3h5m2 0h5" stroke="${light}" stroke-width="1.6"/>`}
-  </svg>`
-}

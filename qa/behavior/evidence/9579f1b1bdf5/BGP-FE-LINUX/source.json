@@ -1,0 +1,27 @@
+{
+  "facts": {
+    "local": 65010,
+    "peer": 65020,
+    "accepted": [
+      "203.0.113.0/24"
+    ],
+    "advertised": [
+      "198.51.100.0/24"
+    ],
+    "via": "192.0.2.2",
+    "withdrawn": false,
+    "distance": {
+      "values": [
+        20,
+        200,
+        200
+      ],
+      "winners": [
+        "bgp",
+        "alternate",
+        "alternate"
+      ]
+    }
+  },
+  "unmodeledLines": []
+}

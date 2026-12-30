@@ -35,13 +35,14 @@ for(const f of ['src','scripts','tests','test-pack','docs','CONTRACT.md','README
 for(const vendor of ['esbuild/LICENSE.md','typescript/LICENSE.txt','playwright-core/LICENSE','@types/node/LICENSE','undici-types/LICENSE']){
   copy('node_modules/'+vendor,dev,'licenses/'+vendor.replaceAll('/','-')+'.txt')
 }
-for(const name of ['conversion','behavior']){
+for(const name of ['conversion','behavior','matrix','acceptance','resilience','intake']){
   const q='qa/'+name
   for(const f of readdirSync(q)){
     if(f==='evidence'||f.startsWith('.'))continue
     if(/\.(mjs|md|json)$/.test(f)||f==='holdouts')copy(q+'/'+f,dev)
   }
   const evidence=q+'/evidence'
+  if(name==='matrix')continue // Compact results.json and advanced.json are stored beside the runners.
   const records=exists(evidence)?readdirSync(evidence).filter(f=>f.startsWith(manifest.buildId.slice(0,12))):[]
   for(const f of records)copy(evidence+'/'+f,dev)
   if(!records.length)console.warn('Independent evidence is pending for '+q+' on this build.')

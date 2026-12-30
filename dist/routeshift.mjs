@@ -52,6 +52,93 @@ function compressVlans(ids) {
   return parts.join(",");
 }
 
+// src/profiles.ts
+var profiles = {
+  iosxe: { label: "Cisco IOS XE", models: ["ASR-920-24SZ-IM", "ISR 4331"], versions: ["17.x", "16.x"] },
+  eos: { label: "Arista EOS", models: ["7020SR-24C2", "vEOS"], versions: ["4.x", "4.21.1.1F"] },
+  ios: { label: "Cisco IOS", models: ["IOSv"], versions: ["15.x", "15.7", "15.2"] },
+  junos: { label: "Juniper Junos", models: ["vMX"], versions: ["22.x", "21.x", "23.x", "24.x"] },
+  nxos: { label: "Cisco NX-OS", models: ["N9K-C93180YC-EX"], versions: ["10.x", "9.x"] },
+  frr: { label: "FRRouting", models: ["Linux"], versions: ["10.x", "9.x", "8.x"] }
+};
+var platforms = Object.keys(profiles);
+var directions = Object.fromEntries(platforms.map((source) => {
+  const first = source === "eos" ? "iosxe" : "eos";
+  return [source, [first, ...platforms.filter((os) => os !== first)]];
+}));
+
+// src/import/hints.ts
+var products = [
+  ["iosxe", "ASR-920-24SZ-IM", /\bASR[- ]?920[- ]24SZ[- ]IM\b/i],
+  ["iosxe", "ISR 4331", /\bISR[- ]?4331(?:\/K9)?\b/i],
+  ["ios", "IOSv", /\bIOSv\b/i],
+  ["eos", "7020SR-24C2", /\b(?:DCS-)?7020SR-24C2\b/i],
+  ["eos", "vEOS", /\bvEOS(?:-lab)?\b/i],
+  ["junos", "vMX", /\bvMX\b/i],
+  ["nxos", "N9K-C93180YC-EX", /\bN9K-C93180YC-EX\b/i],
+  ["frr", "Linux", /\bLinux\b/i]
+];
+var releases = [
+  ["iosxe", /^(?:version\s+|(?:Cisco\s+)?IOS[ -]?XE(?: Software)?,?\s+(?:Version\s+)?)(1[67]\.(?!\d+[RX])\d[\w.()-]*)/i],
+  ["ios", /^(?:version\s+|Cisco IOS Software,.*?\bVersion\s+)(1[1-5]\.(?!\d+[RX])\d[\w.()-]*)/i],
+  ["eos", /\b(?:EOS[- ](?:version )?|software image version:\s*)(4\.\d[\w.-]*)/i],
+  ["junos", /^(?:(?:set )?version\s+|Junos(?: OS)?[: ]+\s*)(\d{2}\.\d+[RX][\w.-]*)/i],
+  ["nxos", /^(?:version |NXOS:\s*version |NX-OS(?: version)?[: ]+\s*)((?:[5-9]|10)\.\d(?!\d*[RX])[\w.()-]*)/i],
+  ["frr", /^frr version\s+(\d+\.\d[\w.-]*)/i]
+];
+var ProfileHints = class {
+  models = /* @__PURE__ */ new Map();
+  versions = /* @__PURE__ */ new Map();
+  observed = /* @__PURE__ */ new Map();
+  record(table2, os, s, n) {
+    const seen = table2.get(os) ?? /* @__PURE__ */ new Map();
+    if (!seen.has(s) && seen.size < 2) seen.set(s, n);
+    table2.set(os, seen);
+  }
+  inspect(text, n) {
+    const t = text.replace(/^[!#]+\s*/, "").slice(0, 300);
+    const metadata2 = /^(?:license udi pid |boot system |hardware\b|model\b|platform\b|device:|chassis\b|Cisco\b|Arista\b|(?:ASR|ISR)[- ]?\d|N9K-|DCS-|vEOS\b|vMX\b|IOSv\b)/i.test(t);
+    if (metadata2) {
+      for (const [os, name, pattern] of products)
+        if (pattern.test(t)) this.record(this.models, os, name, n);
+    }
+    if (!metadata2 && !/^(?:(?:set )?version |frr version |NX-?OS\b|Junos\b|IOS[- ]?XE\b|EOS[- ]|software image version:)/i.test(t)) return;
+    for (const [os, pattern] of releases) {
+      const release = t.match(pattern)?.[1];
+      if (!release) continue;
+      if (/^\d{1,2}(?:\.\d{1,3}){1,3}(?:\(\d{1,3}[a-z]?\))?(?:[A-Z]\d{0,3})?(?:-S\d+(?:\.\d+)?)?$/i.test(release) && release.length <= 28)
+        this.observed.set(n, release);
+      const values = profiles[os].versions;
+      const exact = values.find((v) => !v.endsWith(".x") && (release.toLowerCase() === v.toLowerCase() || os === "ios" && release.startsWith(v + "(")));
+      const family = release.split(".")[0] + ".x";
+      this.record(this.versions, os, exact ?? (values.includes(family) ? family : ""), n);
+    }
+  }
+  resolve(initial) {
+    const platforms2 = /* @__PURE__ */ new Set([...this.models.keys(), ...this.versions.keys()]);
+    if (!platforms2.size) return initial;
+    const [os] = platforms2;
+    if (platforms2.size > 1 || initial.os !== "unknown" && initial.os !== os)
+      return { os: "unknown", ambiguous: true, reasons: ["Conflicting operating system and device markers. Select the source manually."] };
+    const result = { os, ambiguous: false, reasons: initial.os === os ? [...initial.reasons] : ["Recognized device or release header"] };
+    const models = this.models.get(os), versions = this.versions.get(os);
+    if (models?.size === 1) {
+      const [[name, line]] = models;
+      result.model = name;
+      result.modelLine = line;
+    } else if (models?.size) result.modelConflict = true;
+    if (versions?.size === 1) {
+      const [[release, line]] = versions;
+      if (this.observed.has(line)) result.observedRelease = this.observed.get(line);
+      if (release) {
+        result.version = release;
+        result.versionLine = line;
+      } else result.unknownRelease = true;
+    } else if (versions?.size) result.versionConflict = true;
+    return result;
+  }
+};
+
 // src/import/index.ts
 var MAX_BYTES = 4 * 1024 * 1024;
 var MAX_LINES = 3e4;
@@ -69,7 +156,7 @@ var clues = [
   ["frr", 10, /^frr (?:version|defaults)\b/i, "FRRouting version or defaults"],
   ["frr", 4, /^(?:service integrated-vtysh-config|log syslog\b)/i, "vtysh service settings"],
   ["frr", 4, /^interface (?:eth\d+|en[opsx]\w+|swp\d+|lo)\b/i, "Linux interface names"],
-  ["nxos", 9, /^(?:!.*\bNX-OS\b|boot nxos |version \d+\.\d+\([^)]+\)|feature \S+|vpc domain \d+)/i, "NX-OS release or feature configuration"],
+  ["nxos", 9, /^(?:!.*\bNX-OS\b|boot nxos |version (?:[5-9]|10)\.\d+\([^)]+\)|feature \S+|vpc domain \d+)/i, "NX-OS release or feature configuration"],
   ["nxos", 4, /^(?:vrf context |vrf member |interface mgmt\d+|switchname )/i, "Nexus context or management syntax"],
   ["nxos", 3, /^interface Ethernet\d+\/\d+$/i, "Slot and port Ethernet numbering"],
   ["eos", 10, /^!\s*(?:device:.*\b(?:v?EOS|DCS-)|.*\bArista\b)/i, "Arista device header"],
@@ -77,21 +164,23 @@ var clues = [
   ["eos", 3, /^interface (?:Ethernet\d+|Management\d+)$/i, "Single-number Ethernet or management port"],
   ["eos", 2, /^ip routing$/i, "Explicit IP routing"],
   ["eos", 1, /^ip address \d+\.\d+\.\d+\.\d+\/\d+/i, "IPv4 address in prefix form"],
-  ["iosxe", 10, /^(?:version 1[67]\.|!\s*.*\b(?:IOS[ -]XE|ASR[- ]?920)\b|platform |license udi pid )/i, "IOS XE version or platform"],
+  ["iosxe", 10, /^(?:version 1[67]\.(?!\d+[RX])|!\s*.*\b(?:IOS[ -]XE|ASR[- ]?920)\b|platform |license udi pid )/i, "IOS XE version or platform"],
   ["iosxe", 7, /^(?:service instance \d+ ethernet|interface BDI\d+|rewrite ingress tag )/i, "Service instance or bridge domain"],
-  ["iosxe", 4, /^interface (?:Ten)?GigabitEthernet\d+\/\d+\/\d+/i, "Three-part GigabitEthernet name"],
-  ["ios", 9, /^version (?:1[0-5])\.\d+/i, "Classic IOS release"],
-  ["ios", 3, /^interface (?:Fast|Gigabit)Ethernet\d+\/\d+$/i, "Two-part Cisco interface name"],
+  ["iosxe", 4, /^interface (?:TenGigabitEthernet|GigabitEthernet|Gi|Te)\s*\d+\/\d+\/\d+/i, "Three-part GigabitEthernet name"],
+  ["ios", 9, /^version 1[1-5]\.(?!\d+[RX])\d+/i, "Classic IOS release"],
+  ["ios", 3, /^interface (?:(?:Fast|Gigabit)Ethernet|Gi|Fa)\s*\d+\/\d+$/i, "Two-part Cisco interface name"],
   ["ios", 1, /^ip address [\d.]+ 255\./i, "Dotted IPv4 netmask"]
 ];
-function detect(evidence) {
+function detect(evidence, hints) {
   const scores = /* @__PURE__ */ new Map();
   for (const [os2, weight] of evidence) scores.set(os2, (scores.get(os2) ?? 0) + weight);
   const [[os, score], [, second]] = [...scores].sort((a, b) => b[1] - a[1]).concat([["ios", 0], ["ios", 0]]);
   const ambiguous = score < 4 || score - second < 2 || second >= 7;
   const reasons2 = [...evidence].filter((c) => ambiguous || c[0] === os).map((c) => c[3]);
+  if (second >= 7) reasons2.unshift("Conflicting dialect markers.");
   if (ambiguous) reasons2.push("The syntax is shared or inconclusive. Choose the source OS manually.");
-  return { os: ambiguous ? "unknown" : os, reasons: reasons2, ambiguous };
+  const detected = { os: ambiguous ? "unknown" : os, reasons: reasons2, ambiguous };
+  return hints && second < 7 ? hints.resolve(detected) : detected;
 }
 var privateCommand = /(?:^|[\s{"'])(?:username|passwd|secret|(?:encrypted-|plain-text-)?password|authentication(?:-key|-string|-key-chain)?|message-digest-key|key(?:-chain|-string|-hash)?|pre-shared-key|preshared-key|psk|private-key|public-key|ssh-(?:rsa|dss|ed25519)|snmp(?:-server)?|tacacs(?:-server)?|radius(?:-server)?|token|api[-_]?key|access[-_]?key|auth[-_]?token|keyring|isakmp|wpa-psk|md5-key|shared-secret|certificate)(?=$|[\s=:;{"'])|\$(?:[0156789]|[A-Za-z]+)\$[^\s]+|:\/\/[^/\s]+:[^/\s]+@/i;
 var wrapper = /^(?:(?:[^\s#>]+[>#]\s*)?(?:show (?:run(?:ning-config)?|startup-config|configuration(?: \| display set)?)|sh run)|Building configuration\.{0,3}|Current configuration\s*:\s*\d+ bytes|[a-z\d_.@-]+[>#])$/i;
@@ -109,6 +198,7 @@ function prepare(raw) {
   const lines = [];
   const findings = [];
   const evidence = /* @__PURE__ */ new Set();
+  const hints = new ProfileHints();
   const sensitive = [];
   let block;
   function issue(code, message, n, severity = "error") {
@@ -134,8 +224,11 @@ function prepare(raw) {
       continue;
     }
     if (/^[!#]/.test(text)) {
-      if (text.startsWith("!")) {
-        for (const clue of clues) if (clue[2].test(text)) evidence.add(clue);
+      if (!privateCommand.test(text)) {
+        hints.inspect(text, n);
+        if (text.startsWith("!")) {
+          for (const clue of clues) if (clue[2].test(text)) evidence.add(clue);
+        }
       }
       skip("[comment]");
       continue;
@@ -171,6 +264,7 @@ function prepare(raw) {
       skip("[credential hidden]");
       continue;
     }
+    hints.inspect(text, n);
     for (const clue of clues) if (clue[2].test(text)) evidence.add(clue);
   }
   if (sensitive.length) findings.push({
@@ -181,34 +275,26 @@ function prepare(raw) {
   });
   if (block) issue("TRUNCATED_BLOCK", "A protected block has no closing delimiter. Export the complete configuration.", block.start);
   if (!lines.some((l) => !l.skip)) findings.push({ code: "EMPTY_INPUT", severity: "error", lines: [], message: "No usable configuration statements. Choose a complete, sanitized export." });
-  return { lines, detection: detect(evidence), findings };
+  return { lines, detection: detect(evidence, hints), findings };
 }
 
-// src/profiles.ts
-var profiles = {
-  iosxe: { label: "Cisco IOS XE", models: ["ASR-920-24SZ-IM", "ISR 4331"], versions: ["17.x", "16.x"] },
-  eos: { label: "Arista EOS", models: ["7020SR-24C2", "vEOS"], versions: ["4.x", "4.21.1.1F"] },
-  ios: { label: "Cisco IOS", models: ["IOSv"], versions: ["15.x", "15.7", "15.2"] },
-  junos: { label: "Juniper Junos", models: ["vMX"], versions: ["22.x", "21.x", "23.x", "24.x"] },
-  nxos: { label: "Cisco NX-OS", models: ["N9K-C93180YC-EX"], versions: ["10.x", "9.x"] },
-  frr: { label: "FRRouting", models: ["Linux"], versions: ["10.x", "9.x", "8.x"] }
-};
-var directions = {
-  iosxe: ["eos", "junos"],
-  eos: ["iosxe", "junos", "nxos", "frr"],
-  ios: ["eos"],
-  junos: ["eos", "iosxe"],
-  nxos: ["eos"],
-  frr: ["eos"]
-};
-
 // src/services/inventory.ts
-function inventoryFor(target, model) {
+function inventoryFor(target, model, before) {
   const range = (prefix3, start, count, fields3 = {}) => Array.from({ length: count }, (_, i) => ({ name: prefix3 + (i + start), ...fields3 }));
   const mgmt = (name) => ({ name, management: true });
+  function virtual(defaults2) {
+    if (!before || before.os !== target) return defaults2;
+    const ports = new Map(defaults2.map((p) => [physicalId(target, p.name), p]));
+    for (const p of before.ports) {
+      if (p.kind !== "physical" || !validName(target, p.name) || /^(mgmt|management|fxp)/i.test(p.name)) continue;
+      const id = physicalId(target, p.name);
+      if (ports.get(id)?.name !== p.name && ports.size < 4096) ports.set(id, { name: p.name });
+    }
+    return [...ports.values()];
+  }
   switch (target) {
     case "eos":
-      if (model === "vEOS") return [...range("Ethernet", 1, 32), mgmt("Management1")];
+      if (model === "vEOS") return virtual([...range("Ethernet", 1, 32), mgmt("Management1")]);
       return [
         ...range("Ethernet", 1, 24, { speed: "1/10G", media: "SFP+" }),
         ...range("Ethernet", 25, 2, { speed: "100G", media: "QSFP100", reserved: true, breakout: true }),
@@ -228,44 +314,58 @@ function inventoryFor(target, model) {
         mgmt("mgmt0")
       ];
     case "junos":
-      return [...range("ge-0/0/", 0, 10), mgmt("fxp0")];
+      return virtual([...range("ge-0/0/", 0, 10), mgmt("fxp0")]);
     case "frr":
-      return range("eth", 0, 32);
+      return virtual(range("eth", 0, 32));
     case "ios":
-      return range("GigabitEthernet0/", 0, 4);
+      return range("GigabitEthernet0/", 0, 16, { speed: "1G" });
   }
 }
 function key(os, name) {
   if (os === "frr") return name;
   const lower = name.toLowerCase();
-  return os === "junos" ? lower.replace(/\.0$/, "") : lower;
+  if (os === "junos") return lower.replace(/\.0$/, "");
+  return lower.replace(/^gi(?=\d)/, "gigabitethernet").replace(/^lo(?=\d)/, "loopback").replace(/^eth?(?=\d)/, "ethernet").replace(/^po(?=\d)/, "port-channel");
+}
+function physicalId(os, name) {
+  const canonical = key(os, name);
+  return os === "junos" ? canonical.replace(/^(ge|xe|et)-/, "") : canonical;
 }
 function validName(os, name) {
   if (typeof name !== "string" || name.length > 64 || !/^[A-Za-z][A-Za-z0-9._/-]*$/.test(name)) return false;
   if (os === "frr") return name.length <= 15 && !name.includes("/") && !/^lo\d*$/.test(name);
-  if (os === "eos") return /^(?:Ethernet\d+(?:\/\d+)?|Management\d+)$/.test(name);
+  if (os === "eos") return /^(?:Ethernet[1-9]\d*|Management\d+)$/.test(name);
   if (os === "nxos") return /^(?:Ethernet\d+\/\d+(?:\/\d+)?|mgmt\d+)$/.test(name);
-  if (os === "junos") return /^(?:(?:ge|xe|et)-\d+\/\d+\/\d+|fxp\d+)$/.test(name);
-  return /^GigabitEthernet\d+(?:\/\d+){0,2}$/.test(name);
+  if (os === "junos") return /^(?:(?:ge|xe|et)-0\/0\/(?:[0-9]|[1-8]\d|9[0-5])|fxp0)$/.test(name);
+  if (os === "ios") return /^GigabitEthernet0\/(?:[0-9]|1[0-5])$/.test(name);
+  return /^GigabitEthernet(?:0|0\/0\/\d+)$/.test(name);
 }
 function rates(raw) {
   if (!raw || /^(?:auto|unknown|unspecified|default)$/i.test(raw.trim())) return;
-  const value = raw.trim().toUpperCase().replace(/B(?:IT)?(?:\/?S|PS)?/g, "").replace(/\s+/g, "");
+  const value = raw.trim().toUpperCase().replace(/^(FORCED|AUTO)\s+/, "").replace(/FULL$/, "").replace(/(?<=[0-9GMT])B(?:IT)?(?:\/?S|PS)?/g, "").replace(/\s+/g, "");
   const unit = value.match(/[GMT]$/)?.[0];
   const tokens = value.split(/[,/|]/);
   if (tokens.some((t) => !/^\d+(?:\.\d+)?[GMT]?$/.test(t))) return [];
-  return tokens.map((t) => {
+  const result = tokens.map((t) => {
     const suffix = t.match(/[GMT]$/)?.[0] ?? unit;
     return parseFloat(t) * (suffix === "T" ? 1e6 : suffix === "G" ? 1e3 : 1);
-  }).filter((n) => n > 0 && Number.isFinite(n));
+  });
+  return result.every((n) => n > 0 && Number.isFinite(n)) ? result : [];
 }
 function rateConflict(required, available) {
   const wanted = rates(required), offered = rates(available);
   if (wanted?.length === 0 || offered?.length === 0) return true;
   return !!(wanted && offered && !wanted.some((speed) => offered.includes(speed)));
 }
+function canOffer(rate, profile) {
+  const offered = rates(rate), supported2 = rates(profile);
+  return !offered || offered.length > 0 && (!supported2 || offered.every((r) => supported2.includes(r)));
+}
+function effectiveSpeed(speed, profile) {
+  return rates(speed) ? speed : profile;
+}
 function mediaConflict(required, available) {
-  const normal = (s) => s?.toLowerCase().replace(/[-\s]/g, "").replace(/^(?:copper|rj45|1000baset)$/, "rj45").replace(/^fib(?:re|er)$/, "fiber").replace(/^(?:auto|unknown|unspecified|default)$/, "");
+  const normal = (s) => s?.toLowerCase().replace(/[-\s]/g, "").replace(/^(?:copper|rj45|1000baset)$/, "rj45").replace(/^fib(?:re|er)$/, "fiber").replace(/^(?:auto|autoselect|unknown|unspecified|default)$/, "");
   const a = normal(required), b = normal(available);
   return !!(a && b && a !== b);
 }
@@ -436,11 +536,12 @@ function compareServices(mapped, reparsed, findings, input = []) {
 }
 
 // src/services/index.ts
-function inventoryIndex(opts, findings) {
+function inventoryIndex(model, opts, findings) {
   const os = opts.target;
-  const templates = inventoryFor(os, opts.targetModel);
+  const templates = inventoryFor(os, opts.targetModel, model);
   const builtIn = new Map(templates.map((p) => [key(os, p.name), p]));
   const ports = /* @__PURE__ */ new Map();
+  const occupied = /* @__PURE__ */ new Set();
   const reject = (message) => findings.push({ code: "INVENTORY_INVALID", severity: "error", message, lines: [] });
   if (opts.inventory !== void 0 && !Array.isArray(opts.inventory)) {
     reject("Supply an array of destination port records.");
@@ -451,25 +552,26 @@ function inventoryIndex(opts, findings) {
       reject("Invalid target inventory record. Use native physical port names, text media and speeds, and boolean flags.");
       continue;
     }
-    const id = key(os, row.name), spec = builtIn.get(id);
-    if (ports.has(id)) {
+    const id = key(os, row.name), spec = builtIn.get(id), physical2 = physicalId(os, row.name);
+    if (occupied.has(physical2)) {
       reject("Duplicate destination inventory port " + row.name + ".");
       continue;
     }
-    const constrained = os === "nxos" || os === "iosxe" || os === "eos" && opts.targetModel !== "vEOS";
+    const constrained = os === "nxos" || os === "iosxe" || os === "ios" || os === "eos" && opts.targetModel !== "vEOS";
     if (constrained && !spec) {
       reject(row.name + " is outside the supported port set for this hardware template.");
       continue;
     }
-    if (rateConflict(row.speed, spec?.speed)) {
+    if (!canOffer(row.speed, spec?.speed)) {
       reject(row.name + " has a speed outside the target profile.");
       continue;
     }
+    occupied.add(physical2);
     ports.set(id, {
       ...row,
-      speed: row.speed || spec?.speed,
+      speed: effectiveSpeed(row.speed, spec?.speed),
       media: row.media || spec?.media,
-      management: spec?.management || row.management,
+      management: spec?.management || row.management || /^(?:management|mgmt|fxp)\d+$/i.test(row.name),
       breakout: spec?.breakout || row.breakout
     });
   }
@@ -492,6 +594,55 @@ function logicalName(p, os) {
 }
 function compatible(p, slot) {
   return !slot.reserved && !slot.breakout && !slot.management && !rateConflict(p.speed, slot.speed) && !mediaConflict(p.media, slot.media);
+}
+function suggest(model, target, inventory2) {
+  const slots = [...inventory2.values()].filter((v) => !v.management && !v.reserved && !v.breakout);
+  const free = new Set(slots);
+  const assigned = /* @__PURE__ */ new Map();
+  const owner = /* @__PURE__ */ new Map();
+  const ports = model.ports.filter((p) => p.kind === "physical" && !(model.os === "iosxe" && /^GigabitEthernet0$/i.test(p.name)));
+  function assign(port, slot) {
+    assigned.set(port, slot);
+    free.delete(slot);
+    owner.set(slot, port);
+  }
+  for (const p of ports) {
+    const suffix = p.services.length && p.name.match(/\/(\d+)$/)?.[1];
+    const desired = model.os === target ? p.name : suffix && target === "eos" ? "Ethernet" + suffix : void 0;
+    const slot = desired ? inventory2.get(key(target, desired)) : void 0;
+    if (slot && free.has(slot) && compatible(p, slot)) assign(p, slot);
+  }
+  for (const p of ports) {
+    if (!free.size) break;
+    if (assigned.has(p)) continue;
+    const queue = [p], via = /* @__PURE__ */ new Map();
+    const tried = /* @__PURE__ */ new Set();
+    search: for (const current of queue) {
+      const constraint = (current.speed ?? "") + "|" + (current.media ?? "");
+      if (tried.has(constraint)) continue;
+      tried.add(constraint);
+      for (const available of free) if (compatible(current, available)) {
+        let move = current, dest = available;
+        while (via.has(move)) {
+          const old = assigned.get(move);
+          assign(move, dest);
+          move = via.get(move);
+          dest = old;
+        }
+        assign(move, dest);
+        break search;
+      }
+      for (const [slot, holder] of owner) if (!via.has(holder) && compatible(current, slot)) {
+        via.set(holder, current);
+        queue.push(holder);
+      }
+    }
+  }
+  for (const p of ports) {
+    if (!free.size) break;
+    if (!assigned.has(p)) assign(p, free.values().next().value);
+  }
+  return assigned;
 }
 function reviewSource(model, opts, findings, input) {
   if (!opts.sourceModel || !["ASR-920-24SZ-IM", "ISR 4331", "7020SR-24C2", "N9K-C93180YC-EX"].includes(opts.sourceModel)) return;
@@ -518,9 +669,9 @@ function mapPorts(model, opts, findings, input = []) {
   reviewSource(model, opts, findings, input);
   checkServices(model, opts, findings, input);
   const source = model.os, target = opts.target;
-  const inventory2 = inventoryIndex(opts, findings);
-  const physical2 = [...inventory2.values()].filter((v) => !v.management && !v.reserved && !v.breakout);
+  const inventory2 = inventoryIndex(model, opts, findings);
   const explicit = opts.mapping !== void 0;
+  const suggested = explicit ? void 0 : suggest(model, target, inventory2);
   const custom = /* @__PURE__ */ new Map();
   const ports = new Map(model.ports.map((p) => [key(source, p.name), p]));
   const report2 = (code, message, lines = [], object, primaryLine = lines[0]) => findings.push({ severity: "error", code, message, lines, object, primaryLine });
@@ -562,14 +713,10 @@ function mapPorts(model, opts, findings, input = []) {
       reason = "Management path requires a dedicated out-of-band design.";
       fail("MANAGEMENT_ISOLATION", "is a management interface. Validate management routing and access separately.");
     } else if (p.kind === "physical") {
-      let slot = request ? inventory2.get(key(target, request)) : void 0;
+      const slot = request ? inventory2.get(key(target, request)) : suggested?.get(p);
       if (!explicit) {
-        const suffix = p.services.length && original.match(/\/(\d+)$/)?.[1];
-        const preferred = suffix && target === "eos" ? inventory2.get(key(target, "Ethernet" + suffix)) : void 0;
-        const free = (v) => !used.has(key(target, v.name));
-        const matches = (v) => free(v) && compatible(p, v);
-        slot = preferred && matches(preferred) ? preferred : physical2.find(matches) ?? physical2.find(free);
-        reason = (slot && slot === preferred ? "Suggested by handoff number. " : "Suggested by available port order. ") + speedCheck;
+        const identity = slot && source === target && key(target, slot.name) === sourceId;
+        reason = (identity ? "Preserve the original interface name. " : "Suggested from available data ports. ") + speedCheck;
       } else reason = "Explicit port selection. " + speedCheck;
       if (!slot) {
         reason = request ? "Destination absent from selected inventory." : explicit ? "Mapping is incomplete. Choose a physical destination." : "No unused data port. Extend the inventory or change profiles.";
@@ -586,7 +733,7 @@ function mapPorts(model, opts, findings, input = []) {
       reason = "No verified encapsulation mapping. Review the service findings.";
       if (p.kind === "subinterface") fail("SUBINTERFACE_UNVERIFIED", "needs a verified subinterface and tag mapping.");
     } else {
-      proposed = logicalName(p, target);
+      proposed = source === target && p.kind === "loopback" ? original : logicalName(p, target);
       reason = "Preserve the logical interface role in target syntax.";
       if (request && key(target, request) !== key(target, proposed))
         fail("LOGICAL_MISMATCH", "cannot be reassigned independently of its interface references.");
@@ -613,10 +760,26 @@ function mapPorts(model, opts, findings, input = []) {
   for (const peer of model.bgp?.peers ?? []) {
     const name = peer.updateSource;
     if (!name) continue;
-    const destination = renamed.get(key(source, name));
-    if (destination) peer.updateSource = destination;
+    const destination2 = renamed.get(key(source, name));
+    if (destination2) peer.updateSource = destination2;
     else if (!/^(?:[0-9.]+|[0-9a-f]*:[0-9a-f:.]*)$/i.test(name))
       report2("UPDATE_SOURCE_MISSING", "BGP update source has no resolved target interface.", origin(peer, input, /^neighbor\s+\S+\s+update-source\s/i).lines);
+  }
+  for (const route of model.routes) {
+    if (!route.egress) continue;
+    if (/^Null0$/i.test(route.egress)) {
+      if (route.nextHop || renamed.has(key(source, route.egress)) || used.has(key(target, "Null0")))
+        report2("DISCARD_CONFLICT", "A discard route must not have a forwarding next hop or a physical Null0 binding.", route.lines);
+      route.egress = "Null0";
+      continue;
+    }
+    const destination2 = renamed.get(key(source, route.egress));
+    if (destination2) route.egress = destination2;
+    else report2(
+      "EGRESS_UNRESOLVED",
+      "The static route references an interface with no resolved target. Check its source interface and mapping.",
+      origin(route, input, /^(?:ip|ipv6)\s+route\s/i).lines
+    );
   }
   return mappings;
 }
@@ -654,26 +817,26 @@ function prefix(s) {
   if (!s || s.length > 49) return;
   const parts = s.split("/");
   if (parts.length !== 2 || !/^(?:0|[1-9]\d{0,2})$/.test(parts[1])) return;
-  const ip2 = address(parts[0]);
+  const ip = address(parts[0]);
   const length = Number(parts[1]);
-  if (!ip2 || length > ip2.bits) return;
-  const hostMask = (1n << BigInt(ip2.bits - length)) - 1n;
-  return { ...ip2, length, first: ip2.value & ~hostMask, last: ip2.value | hostMask };
+  if (!ip || length > ip.bits) return;
+  const hostMask = (1n << BigInt(ip.bits - length)) - 1n;
+  return { ...ip, length, first: ip.value & ~hostMask, last: ip.value | hostMask };
 }
-function usable(ip2) {
-  if (ip2.value === 0n) return false;
-  if (ip2.bits === 32) {
-    const first = ip2.value >> 24n;
+function usable(ip) {
+  if (ip.value === 0n) return false;
+  if (ip.bits === 32) {
+    const first = ip.value >> 24n;
     return first !== 0n && first !== 127n && first < 224n;
   }
-  return ip2.value !== 1n && ip2.value >> 120n !== 255n;
+  return ip.value !== 1n && ip.value >> 120n !== 255n;
 }
-function endpoint(ip2, subnet) {
-  return ip2.bits !== 32 || subnet.length >= 31 || ip2.value !== subnet.first && ip2.value !== subnet.last;
+function endpoint(ip, subnet) {
+  return ip.bits !== 32 || subnet.length >= 31 || ip.value !== subnet.first && ip.value !== subnet.last;
 }
 function hostKey(s) {
-  const ip2 = address(s);
-  return ip2 ? ip2.bits + ":" + ip2.value : s;
+  const ip = address(s);
+  return ip ? ip.bits + ":" + ip.value : s;
 }
 function prefixKey(s) {
   const p = prefix(s);
@@ -696,7 +859,7 @@ function locator(rows) {
   return (code, ref, hint = {}) => {
     const scope = ref.lines;
     const value = hint.value?.toLowerCase();
-    const ip2 = value?.split("/")[0];
+    const ip = value?.split("/")[0];
     const fallback = [...new Set(scope.slice(0, 128))].filter((n) => n > 0);
     const hits = [];
     const related = [];
@@ -708,7 +871,7 @@ function locator(rows) {
         if (--remaining < 0) break;
         const t = commands[n - 1];
         if (!t) continue;
-        const matchAddress = () => /\baddress /.test(t) && (ip2 === void 0 || t.split(/[ /;]/).includes(ip2));
+        const matchAddress = () => /\baddress /.test(t) && (ip === void 0 || t.split(/[ /;]/).includes(ip));
         switch (trimmed) {
           case "INTERFACE_ADDRESS":
           case "ADDRESS_OVERLAP":
@@ -783,6 +946,10 @@ function locator(rows) {
           case "BGP_PATHS":
             if (/\bmaximum-paths /.test(t)) hits.push(n);
             break;
+          case "BGP_DISTANCE":
+            if (/^distance (?:bgp |\d)/.test(t)) hits.push(n);
+            else if (/^router bgp /.test(t)) related.push(n);
+            break;
           case "BGP_ASN":
             if (/^router bgp |\bautonomous-system /.test(t)) hits.push(n);
             break;
@@ -790,7 +957,7 @@ function locator(rows) {
           case "OSPF_NETWORK":
           case "OSPF_NO_MATCH":
           case "OSPF_CONFLICT":
-            if (/^network /.test(t) && (!ip2 || t.split(/[ /]/)[1] === ip2)) hits.push(n);
+            if (/^network /.test(t) && (!ip || t.split(/[ /]/)[1] === ip)) hits.push(n);
             break;
           case "OSPF_PROCESS":
           case "OSPF_INTERFACE":
@@ -802,8 +969,14 @@ function locator(rows) {
           case "STATIC_ROUTE":
           case "ROUTE_PREFIX":
           case "ROUTE_DISTANCE":
+          case "ROUTE_TAG":
+          case "ROUTE_EGRESS":
+          case "STATIC_ECMP_TAG":
+          case "STATIC_ECMP_MODE":
+          case "STATIC_PROTOCOL_PREFERENCE":
           case "NEXT_HOP_FAMILY":
           case "NEXT_HOP_SCOPE":
+          case "NEXT_HOP_LINK_LOCAL":
           case "NEXT_HOP_LOCAL":
           case "NEXT_HOP_UNRESOLVED":
           case "MULTIPATH_PREFERENCE":
@@ -817,6 +990,104 @@ function locator(rows) {
     const lines = [.../* @__PURE__ */ new Set([primaryLine, ...hits.slice(-64), ...related.slice(0, 63)])].sort((a, b) => a - b);
     return { lines, primaryLine };
   };
+}
+
+// src/routing/preferences.ts
+var supportsDistance = (os) => os !== "junos";
+function defaults(os) {
+  if (os === "junos") return [170, 170, 170];
+  if (os === "eos") return [200, 200, 200];
+  if (os === "nxos") return [20, 200, 220];
+  return [20, 200, 200];
+}
+var bgpDistance = (m) => m.bgp?.distance ?? defaults(m.os);
+var ospf = (os) => os === "junos" ? [10, 150] : [110, 110];
+function ordered(rules) {
+  const groups2 = /* @__PURE__ */ new Map();
+  for (const r of rules.toSorted((a, b) => a.seq - b.seq)) {
+    const group = groups2.get(r.name) ?? [];
+    group.push(r);
+    groups2.set(r.name, group);
+  }
+  return groups2;
+}
+function imports(model) {
+  const policies = ordered(model.policies);
+  const prefixes = ordered(model.prefixes);
+  const peers = [/* @__PURE__ */ new Set(), /* @__PURE__ */ new Set()];
+  const bgp = model.bgp;
+  for (const peer of bgp?.peers ?? []) {
+    if (!peer.shutdown) peers[peer.remoteAs === bgp.asn ? 1 : 0].add(peer.in);
+  }
+  let budget = 2e5;
+  function permits(name, p) {
+    const list = prefixes.get(name);
+    if (!list) return true;
+    for (const rule of list) {
+      if (--budget < 0) return true;
+      const base2 = prefix(rule.prefix);
+      if (!base2 || base2.bits !== 32) return true;
+      const min = rule.ge ?? base2.length;
+      const max = rule.le ?? (rule.ge === void 0 ? base2.length : base2.bits);
+      if (base2.first <= p.first && p.last <= base2.last && p.length >= min && p.length <= max) return rule.action === "permit";
+    }
+    return false;
+  }
+  return (kind2, p) => {
+    for (const name of peers[kind2]) {
+      if (!name || --budget < 0) return true;
+      const terms = policies.get(name);
+      if (!terms) return true;
+      for (const term of terms) {
+        if (--budget < 0) return true;
+        if (term.prefixList) {
+          if (!p) {
+            if (term.action === "permit") return true;
+            continue;
+          }
+          const matches = permits(term.prefixList, p);
+          if (budget < 0) return true;
+          if (!matches) continue;
+        }
+        if (term.action === "permit") return true;
+        break;
+      }
+    }
+    return false;
+  };
+}
+function validatePreferences(model, target, issue) {
+  const b = model.bgp, o = model.ospf;
+  if (b?.distance?.some((d) => !Number.isInteger(d) || d < 1 || d > 255)) {
+    issue("BGP_DISTANCE", "BGP administrative distances must be whole numbers from 1 to 255.", b);
+  }
+  if (model.os === target || !b && !o) return;
+  const sourceBgp = bgpDistance(model);
+  const destBgp = supportsDistance(model.os) && supportsDistance(target) ? sourceBgp : defaults(target);
+  if (b?.distance && b.distance.some((d, i) => d !== destBgp[i])) {
+    issue("BGP_DISTANCE", "The target profile cannot reproduce the explicit BGP route preferences. Verify the protocol distances before migration.", b);
+  }
+  const sourceOspf = ospf(model.os), destOspf = ospf(target);
+  if (sourceBgp.every((d, i) => d === destBgp[i]) && sourceOspf[0] === destOspf[0]) return;
+  const mayImport = imports(model);
+  const changed = (a, b2, c, d) => Math.sign(a - b2) !== Math.sign(c - d);
+  if (o && b && [0, 1].some((k) => sourceOspf.some((d, i) => changed(d, sourceBgp[k], destOspf[i], destBgp[k])) && mayImport(k))) {
+    issue(
+      "ROUTE_PREFERENCE",
+      "The relative order of OSPF and imported BGP routes can change. Resolve protocol preferences before migration.",
+      { lines: [...o.lines.slice(0, 16), ...b.lines.slice(0, 16)] }
+    );
+  }
+  for (const route of model.routes) {
+    if (route.vrf || route.distance === void 0 || route.prefix.includes(":")) continue;
+    const p = prefix(route.prefix);
+    if (!p) continue;
+    const distance = route.distance;
+    const conflict = (a, d) => changed(distance, a, distance, d);
+    if (o && sourceOspf.some((d, i) => conflict(d, destOspf[i])) || b && [0, 1].some((k) => conflict(sourceBgp[k], destBgp[k]) && mayImport(k, p))) {
+      issue("STATIC_PROTOCOL_PREFERENCE", "An explicit static distance changes rank against a possible dynamic route. Verify the primary and backup paths.", route);
+    }
+  }
 }
 
 // src/routing/index.ts
@@ -834,10 +1105,12 @@ function network(s) {
   const p = prefix(s);
   return p && p.first === p.value ? p : void 0;
 }
+var linkLocal = (ip) => ip.bits === 128 && ip.value >> 118n === 0x3fan;
 function connected(model, issue) {
   const tables = /* @__PURE__ */ new Map();
   const locals = /* @__PURE__ */ new Set();
-  const key2 = (p, vrf) => defaultVrf(vrf) + "/" + p.bits;
+  const families = /* @__PURE__ */ new Map();
+  const key2 = (p, vrf, scope) => defaultVrf(vrf) + "/" + p.bits + (linkLocal(p) ? "/" + scope : "");
   for (const port of model.ports) {
     for (const cidr of port.addresses) {
       const p = prefix(cidr);
@@ -845,7 +1118,10 @@ function connected(model, issue) {
         issue("INTERFACE_ADDRESS", "Check the interface address, prefix length and host bits.", port, "error", { value: cidr });
         continue;
       }
-      const table2 = key2(p, port.vrf);
+      const table2 = key2(p, port.vrf, port.name);
+      const family = families.get(port) ?? /* @__PURE__ */ new Set();
+      family.add(p.bits);
+      families.set(port, family);
       const links = tables.get(table2) ?? [];
       links.push({ subnet: p, port, cidr });
       tables.set(table2, links);
@@ -862,18 +1138,22 @@ function connected(model, issue) {
       if (!active || link.subnet.last > active.subnet.last) active = link;
     }
   }
-  function lookup(ip2, vrf) {
-    const links = tables.get(key2(ip2, vrf)) ?? [];
+  function lookup(ip, vrf) {
+    const links = tables.get(key2(ip, vrf)) ?? [];
     let start = 0, end = links.length;
     while (start < end) {
       const middle = Math.floor((start + end) / 2);
-      if (links[middle].subnet.first <= ip2.value) start = middle + 1;
+      if (links[middle].subnet.first <= ip.value) start = middle + 1;
       else end = middle;
     }
     const link = links[start - 1];
-    if (link && ip2.value <= link.subnet.last) return link;
+    if (link && ip.value <= link.subnet.last) return link;
   }
-  return { lookup, isLocal: (ip2, vrf) => locals.has(key2(ip2, vrf) + "/" + ip2.value) };
+  return {
+    lookup,
+    isLocal: (ip, vrf, scope) => locals.has(key2(ip, vrf, scope) + "/" + ip.value),
+    supports: (port, bits3) => !!families.get(port)?.has(bits3)
+  };
 }
 function validateTables(model, options2, links, issue) {
   const vrfs = /* @__PURE__ */ new Set();
@@ -894,34 +1174,77 @@ function validateTables(model, options2, links, issue) {
   if (v6Intent && (model.ipv6Routing === false || ["eos", "ios", "iosxe"].includes(model.os) && !model.ipv6Routing)) {
     issue("IPV6_FORWARDING", "IPv6 forwarding is disabled or missing on the source. Verify the forwarding state before conversion.", v6Intent);
   }
-  const crossesJunos = model.os === "junos" || options2.target === "junos";
-  if (crossesJunos && model.bgp && model.ospf) {
-    issue("ROUTE_PREFERENCE", "BGP and OSPF compete across different protocol preference defaults. Verify and translate preferences before export.", mergeLines(model.bgp, model.ospf));
-  }
+  const crossesJunos = model.os === "junos" !== (options2.target === "junos");
+  validatePreferences(model, options2.target, issue);
   const destinations = /* @__PURE__ */ new Map();
+  const eosPaths = /* @__PURE__ */ new Map();
+  const exits = new Map(model.ports.map((p) => [p.name, p]));
   for (const route of model.routes) {
     const p = network(route.prefix);
     const hop = address(route.nextHop);
     if (!p) issue("ROUTE_PREFIX", "Static route destination must be an aligned IPv4 or IPv6 network prefix.", route);
     if (route.distance !== void 0 && !integer(route.distance, 1, 254)) issue("ROUTE_DISTANCE", "Static route preference is outside the portable range 1–254.", route);
+    if (route.tag !== void 0 && !integer(route.tag, 0, 4294967295)) issue("ROUTE_TAG", "Check the unsigned 32-bit static route tag.", route);
+    const key2 = defaultVrf(route.vrf) + "|" + prefixKey(route.prefix);
+    if (model.os === "eos" || options2.target === "eos") {
+      const tier = key2 + "|" + (route.distance ?? 1);
+      const other = eosPaths.get(tier);
+      if (!other) eosPaths.set(tier, route);
+      else if ((other.tag ?? 0) !== (route.tag ?? 0)) {
+        issue("STATIC_ECMP_TAG", "EOS uses a shared tag for all equal-cost paths. Resolve conflicting route tags before conversion.", mergeLines(other, route));
+      }
+    }
+    if (crossesJunos && p && (route.distance === void 0 || route.distance <= 5)) {
+      const group = destinations.get(key2) ?? {};
+      const other = route.distance === void 0 ? group.nearDefault : group.implicit;
+      if (other) issue("MULTIPATH_PREFERENCE", "The static default changes between 1 and 5. Set explicit preferences to preserve the order and ties of these paths.", mergeLines(other, route));
+      if (route.distance === void 0) group.implicit ??= route;
+      else group.nearDefault ??= route;
+      destinations.set(key2, group);
+    }
+    if (route.egress !== void 0) {
+      const port = exits.get(route.egress);
+      const discard = /^null0$/i.test(route.egress);
+      if (discard ? !!route.nextHop : !port || port.shutdown || port.vrf !== route.vrf || port.kind === "loopback" || port.kind === "management" || !p || !links.supports(port, p.bits)) {
+        issue("ROUTE_EGRESS", "Select an enabled egress in this VRF and address family. A discard route cannot also have a gateway.", route);
+        continue;
+      }
+      if (route.nextHop === "") continue;
+    }
     if (!hop || !usable(hop) || p && p.bits !== hop.bits) {
       issue("NEXT_HOP_FAMILY", "Supply a unicast next hop in the destination address family.", route);
       continue;
     }
-    if (hop.bits === 128 && hop.value >> 118n === 0x3fan) {
-      issue("NEXT_HOP_SCOPE", "An IPv6 link-local next hop requires an explicit outgoing interface. Verify its scope before export.", route);
+    if (linkLocal(hop)) {
+      if (!route.egress || hop.value >> 64n !== 0xfe80000000000000n) {
+        issue("NEXT_HOP_SCOPE", "An IPv6 link-local gateway must be in fe80::/64 and have an explicit outgoing interface.", route);
+      } else if (links.isLocal(hop, route.vrf, route.egress)) {
+        issue("NEXT_HOP_LOCAL", "The gateway is the local link-local address on this egress. Specify the peer address.", route);
+      } else {
+        issue("NEXT_HOP_LINK_LOCAL", "Verify the IPv6 neighbor and its link-local address on the mapped outgoing interface.", route, "info");
+      }
       continue;
     }
     const link = links.lookup(hop, route.vrf);
     if (links.isLocal(hop, route.vrf)) {
       issue("NEXT_HOP_LOCAL", "Next hop is a local address in this VRF. Specify the peer address.", route);
-    } else if (!link || link.port.shutdown || !endpoint(hop, link.subnet) || link.port.kind === "loopback") {
+    } else if (!link || link.port.shutdown || !endpoint(hop, link.subnet) || link.port.kind === "loopback" || route.egress !== void 0 && route.egress !== link.port.name) {
       issue("NEXT_HOP_UNRESOLVED", "No active directly connected peer resolves this next hop in its VRF. Supply the link or verify recursive routing separately.", route);
     }
-    const key2 = [defaultVrf(route.vrf), prefixKey(route.prefix)].join("|");
-    const previous = destinations.get(key2);
-    if (previous && crossesJunos) issue("MULTIPATH_PREFERENCE", "Multiple next hops for the same prefix require explicit load-sharing and preference review for Junos.", mergeLines(previous, route));
-    destinations.set(key2, route);
+  }
+  if (model.os === "junos" && options2.target !== "junos" && model.staticEcmp !== "per-flow") {
+    const ecmp = equalCostPaths(model);
+    if (ecmp) issue("STATIC_ECMP_MODE", "Junos selects a single forwarding path by default. Verify the installed paths and supply an equivalent static forwarding policy before translating to load sharing.", ecmp);
+  }
+}
+function equalCostPaths(model) {
+  const groups2 = /* @__PURE__ */ new Map();
+  for (const route of model.routes) {
+    const distance = route.distance ?? (model.os === "junos" ? 5 : 1);
+    const key2 = [defaultVrf(route.vrf), prefixKey(route.prefix), distance].join("|");
+    const first = groups2.get(key2);
+    if (!first) groups2.set(key2, route);
+    else if (hostKey(first.nextHop) !== hostKey(route.nextHop) || first.egress !== route.egress) return mergeLines(first, route);
   }
 }
 function validateFilters(model, issue) {
@@ -993,7 +1316,9 @@ function validateBgp(model, links, issue) {
   if (!bgp) return;
   if (!asn(bgp.asn)) issue("BGP_ASN", "Local BGP AS must be a valid decimal AS number.", bgp);
   if (bgp.routerId !== void 0 && !validRouterId(bgp.routerId)) issue("BGP_ID", "BGP router ID must be a nonzero IPv4 identifier.", bgp);
-  if (bgp.maximumPaths !== void 0 && !integer(bgp.maximumPaths, 1, 65535)) issue("BGP_PATHS", "Invalid BGP path limit.", bgp);
+  if (bgp.maximumPaths !== void 0 && !integer(bgp.maximumPaths, 1, 65535) || bgp.ecmpLimit !== void 0 && !integer(bgp.ecmpLimit, bgp.maximumPaths ?? 1, 65535)) {
+    issue("BGP_PATHS", "Invalid BGP path or ECMP limit.", bgp);
+  }
   for (const value of bgp.networks) if (network(value)?.bits !== 32)
     issue("BGP_NETWORK", "Only aligned IPv4 unicast BGP network statements are modeled.", bgp, "error", { value });
   const peers = /* @__PURE__ */ new Set();
@@ -1016,7 +1341,7 @@ function validateBgp(model, links, issue) {
     if (peer.updateSource !== void 0) {
       const local = address(peer.updateSource);
       const port = ports.get(peer.updateSource);
-      if (local ? !links.isLocal(local) : !port || port.vrf !== void 0 || port.shutdown || !port.addresses.some((s) => prefix(s)?.bits === 32)) {
+      if (local ? local.bits !== 32 || !links.isLocal(local) || links.lookup(local)?.port.shutdown : !port || port.vrf !== void 0 || port.shutdown || !links.supports(port, 32)) {
         issue("BGP_UPDATE_SOURCE", "Resolve the BGP update source to an active local IPv4 interface in the default routing table.", peer);
       }
     }
@@ -1025,18 +1350,18 @@ function validateBgp(model, links, issue) {
 function ospfMembership(model, issue) {
   const result = /* @__PURE__ */ new Map();
   const selectors = /* @__PURE__ */ new Map();
-  const ospf = model.ospf;
-  if (ospf) {
-    if (ospf.routerId !== void 0 && !validRouterId(ospf.routerId)) issue?.("OSPF_ID", "OSPF router ID must be a nonzero IPv4 identifier.", ospf);
-    for (const net of ospf.networks) {
+  const ospf2 = model.ospf;
+  if (ospf2) {
+    if (ospf2.routerId !== void 0 && !validRouterId(ospf2.routerId)) issue?.("OSPF_ID", "OSPF router ID must be a nonzero IPv4 identifier.", ospf2);
+    for (const net of ospf2.networks) {
       const p = prefix(net.prefix);
       const area = areaNumber(net.area);
       if (!p || p.bits !== 32 || area === void 0) {
-        issue?.("OSPF_NETWORK", "Check the IPv4 network selector and 32-bit OSPF area ID.", ospf, "error", { value: net.prefix });
+        issue?.("OSPF_NETWORK", "Check the IPv4 network selector and 32-bit OSPF area ID.", ospf2, "error", { value: net.prefix });
         continue;
       }
       const key2 = p.first + "/" + p.length;
-      if (selectors.has(key2) && selectors.get(key2)?.area !== area) issue?.("OSPF_CONFLICT", "One OSPF network selector maps to conflicting areas.", ospf, "error", { value: net.prefix });
+      if (selectors.has(key2) && selectors.get(key2)?.area !== area) issue?.("OSPF_CONFLICT", "One OSPF network selector maps to conflicting areas.", ospf2, "error", { value: net.prefix });
       selectors.set(key2, { area, matched: false, prefix: net.prefix });
     }
   }
@@ -1063,12 +1388,12 @@ function ospfMembership(model, issue) {
       }
     }
     if (areas.size > 1) issue?.("OSPF_CONFLICT", "Conflicting OSPF areas match an interface. Resolve the effective area explicitly.", port);
-    if (areas.size && !ospf) issue?.("OSPF_PROCESS", "An interface belongs to an OSPF area without a defined routing process.", port);
+    if (areas.size && !ospf2) issue?.("OSPF_PROCESS", "An interface belongs to an OSPF area without a defined routing process.", port);
     if (areas.size === 1) result.set(port.name, [...areas][0]);
   }
-  if (ospf) {
+  if (ospf2) {
     for (const selector of selectors.values()) if (!selector.matched)
-      issue?.("OSPF_NO_MATCH", "An OSPF selector matches no imported link. Supply the missing interface or resolve the inactive selector.", ospf, "error", { value: selector.prefix });
+      issue?.("OSPF_NO_MATCH", "An OSPF selector matches no imported link. Supply the missing interface or resolve the inactive selector.", ospf2, "error", { value: selector.prefix });
   }
   return result;
 }
@@ -1098,9 +1423,10 @@ function validateRouting(model, options2, findings, statements2 = []) {
     if (area !== void 0 && port.ospfArea === void 0) port.ospfArea = String(area);
   }
   if (overflow.size) {
+    const severity = [...overflow.values()].some((g) => g.severity === "error") ? "error" : "info";
     findings.push({
       code: "ROUTING_LIMIT",
-      severity: "error",
+      severity,
       lines: [],
       message: "More than 500 routing findings. Additional findings are grouped by type and source line. Review the groups and rerun the checks."
     });
@@ -1111,7 +1437,7 @@ function validateRouting(model, options2, findings, statements2 = []) {
     }
   }
 }
-function facts(model, issue) {
+function facts(model, target, omittedLabels, issue) {
   const all = /* @__PURE__ */ new Map();
   function record2(kind2, key2, ref, value) {
     const id = kind2 + "|" + key2;
@@ -1130,8 +1456,9 @@ function facts(model, issue) {
     if (areas.has(p.name)) record2("OSPF_INTERFACE", p.name, p, [areas.get(p.name), !!p.passive]);
   }
   for (const r of model.routes) {
-    const key2 = defaultVrf(r.vrf) + "|" + prefixKey(r.prefix);
-    record2("STATIC_ROUTE", key2, r, [hostKey(r.nextHop), r.distance]);
+    const key2 = [defaultVrf(r.vrf), prefixKey(r.prefix), hostKey(r.nextHop)].join("|");
+    const label2 = r.lines.some((n) => omittedLabels.has(n)) ? void 0 : r.label;
+    record2("STATIC_ROUTE", key2, r, [r.distance ?? (target === "junos" ? 5 : 1), r.egress, r.tag, label2]);
   }
   for (const rule of model.acls.toSorted((a, b) => a.seq - b.seq)) {
     const selector = (s) => s === "any" ? "32:0/0" : prefixKey(s);
@@ -1148,9 +1475,16 @@ function facts(model, issue) {
   }
   if (model.bgp) {
     const b = model.bgp;
-    record2("BGP", "global", b, [b.asn, b.routerId, b.maximumPaths, b.networks.map(prefixKey).sort()]);
+    record2("BGP", "global", b, [b.asn, b.routerId, b.maximumPaths, b.networks.map(prefixKey).sort(), b.ecmpLimit ?? b.maximumPaths]);
+    const sources = /* @__PURE__ */ new Map();
+    for (const port of model.ports) {
+      if (port.vrf !== void 0 || port.shutdown) continue;
+      const v43 = port.addresses.filter((s) => prefix(s)?.bits === 32);
+      if (v43.length === 1) sources.set(port.name, v43[0].split("/")[0]);
+    }
     for (const peer of b.peers) {
-      record2("BGP_PEER", hostKey(peer.ip), peer, [peer.remoteAs, peer.in, peer.out, peer.updateSource, peer.community, !!peer.shutdown]);
+      const local = peer.updateSource;
+      record2("BGP_PEER", hostKey(peer.ip), peer, [peer.remoteAs, peer.in, peer.out, local && (sources.get(local) ?? local), peer.community, !!peer.shutdown]);
     }
   }
   for (const fact of all.values()) if (fact.kind === "STATIC_ROUTE") {
@@ -1161,7 +1495,7 @@ function facts(model, issue) {
 var guidance = {
   VRF: "Check the set of defined routing tables.",
   VRF_BINDING: "An interface changed routing tables. Restore VRF isolation.",
-  STATIC_ROUTE: "Check the static route, next hop, distance and routing table.",
+  STATIC_ROUTE: "Check the routing table, destination, next hop, egress, distance, tag and route name.",
   ACL_BINDING: "Restore the correct ingress and egress filters on the mapped port.",
   ACL: "Review ordered ACL actions, protocols, source and destination ranges and ports.",
   PREFIX_LIST: "Review the prefix list order, exact networks and accepted length bounds.",
@@ -1176,7 +1510,7 @@ var fields = {
   OSPF_INTERFACE: ["area", "passive"],
   POLICY: ["action", "prefix-list", "local-preference", "metric"],
   OSPF: ["router-id", "redistribute"],
-  BGP: ["asn", "router-id", "maximum-paths", "network"],
+  BGP: ["asn", "router-id", "maximum-paths", "network", "maximum-paths"],
   BGP_PEER: ["remote-as", "in", "out", "update-source", "send-community", "shutdown"]
 };
 function changedField(kind2, before, after) {
@@ -1211,8 +1545,46 @@ function compareRouting(mapped, reparsed, findings, output = [], statements2 = [
     });
   };
   validateFilters(reparsed, targetIssue);
-  const source = facts(mapped);
-  const target = facts(reparsed, targetIssue);
+  const omitted = new Set(findings.filter((f) => f.code === "ROUTE_LABEL_OMITTED" && f.severity === "warning" && mapped.os !== reparsed.os && ["frr", "junos"].includes(reparsed.os)).flatMap((f) => f.lines));
+  const source = facts(mapped, reparsed.os, omitted);
+  const target = facts(reparsed, reparsed.os, /* @__PURE__ */ new Set(), targetIssue);
+  if (mapped.os === "eos" && reparsed.os === "eos") {
+    const tables = new Map(reparsed.vrfs.map((v) => [v.name, v]));
+    for (const v of mapped.vrfs) {
+      const out = tables.get(v.name);
+      if (out && (v.ipRouting !== out.ipRouting || v.ipv6Routing !== out.ipv6Routing)) {
+        findings.push({
+          severity: "error",
+          code: "COMPARE_VRF_FORWARDING",
+          lines: v.lines,
+          message: "Check changes to IPv4 or IPv6 forwarding in the named routing table."
+        });
+      }
+    }
+  }
+  if (mapped.os === "junos" || reparsed.os === "junos") {
+    const ecmp = equalCostPaths(mapped);
+    const mode2 = (m) => m.os === "junos" ? m.staticEcmp ?? "single" : "per-flow";
+    if ((ecmp || mapped.staticEcmp === "per-flow") && mode2(mapped) !== mode2(reparsed)) {
+      findings.push({
+        severity: "error",
+        code: "COMPARE_STATIC_ECMP",
+        lines: mapped.staticEcmpLines ?? ecmp?.lines ?? [],
+        message: "The installed static path selection would change. Check the forwarding-table load balancing policy."
+      });
+    }
+  }
+  if (mapped.bgp && reparsed.bgp && (mapped.bgp.distance || reparsed.bgp.distance || supportsDistance(mapped.os) && supportsDistance(reparsed.os))) {
+    const actual = bgpDistance(reparsed);
+    if (bgpDistance(mapped).some((d, i) => d !== actual[i])) {
+      findings.push({
+        severity: "error",
+        code: "COMPARE_BGP_DISTANCE",
+        ...locateSource("BGP_DISTANCE", mapped.bgp),
+        message: "BGP route preferences changed. Preserve the external, internal and local administrative distances."
+      });
+    }
+  }
   for (const key2 of /* @__PURE__ */ new Set([...source.keys(), ...target.keys()])) {
     const before = source.get(key2);
     const after = target.get(key2);
@@ -1238,8 +1610,8 @@ function compareRouting(mapped, reparsed, findings, output = [], statements2 = [
 // src/trace.ts
 function field(text) {
   const t = text.trim().toLowerCase();
-  const ip2 = /^(?:ip|ipv6) address ([\da-f:.]+)(?:\/|\s|$)/.exec(t);
-  if (ip2) return "address " + ip2[1];
+  const ip = /^(?:ip|ipv6) address ([\da-f:.]+)(?:\/|\s|$)/.exec(t);
+  if (ip) return "address " + ip[1];
   if (/^description /.test(t)) return "description";
   if (/^(no )?shut(?:down)?$/.test(t)) return "shutdown";
   if (/^ip access-group /.test(t)) return "filter " + t.split(" ").at(-1);
@@ -1291,9 +1663,10 @@ __export(cisco_ios_exports, {
 var address4 = /^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$/;
 var validV4 = (s) => address4.test(s) && s.split(".").every((n) => +n <= 255 && String(+n) === n);
 var bits = (s) => s.split(".").reduce((n, b) => n << 8 | +b, 0);
-var networkKey = (ip2, length) => length === 0 ? 0 : ip2 >>> 32 - length;
+var networkKey = (ip, length) => length === 0 ? 0 : ip >>> 32 - length;
 var names = {
   gi: "GigabitEthernet",
+  gig: "GigabitEthernet",
   gigabitethernet: "GigabitEthernet",
   te: "TenGigabitEthernet",
   tengigabitethernet: "TenGigabitEthernet",
@@ -1301,6 +1674,7 @@ var names = {
   fastethernet: "FastEthernet",
   ethernet: "Ethernet",
   et: "Ethernet",
+  eth: "Ethernet",
   loopback: "Loopback",
   lo: "Loopback",
   bdi: "BDI",
@@ -1335,19 +1709,81 @@ var services = new Map(Object.entries({
   ntp: "123",
   bgp: "179",
   ftp: "21",
+  "ftp-data": "20",
   snmp: "161",
   syslog: "514",
   pop3: "110",
   bootps: "67",
-  bootpc: "68"
+  bootpc: "68",
+  tftp: "69",
+  imap: "143",
+  "snmptrap": "162",
+  tacacs: "49",
+  time: "37",
+  echo: "7",
+  daytime: "13",
+  discard: "9",
+  "netbios-ns": "137",
+  "netbios-dgm": "138",
+  "netbios-ss": "139",
+  "isakmp": "500",
+  "ldap": "389"
 }));
+function expandAlias(text) {
+  return text.replace(/^int\s+/i, "interface ").replace(/^desc\s+/i, "description ").replace(/^(no )?(ip|ipv6)\s+add(?:r)?(?=\s|$)/i, "$1$2 address").replace(/^no sh$/i, "no shutdown");
+}
+function staticRoute(ctx, n, t) {
+  const invalid2 = (reason) => ctx.issue(n, "IOS_STATIC_ROUTE", reason);
+  const tokens = t.split(/\s+/);
+  const v6 = tokens[0].toLowerCase() === "ipv6";
+  let at = 2;
+  const vrf = tokens[at]?.toLowerCase() === "vrf" ? tokens[++at] : void 0;
+  if (vrf !== void 0) {
+    if (!/^[\w.:-]+$/.test(vrf)) return invalid2("Check the static route VRF name.");
+    at++;
+  }
+  const dest = tokens[at++];
+  const prefix3 = v6 ? dest : dest + "/" + maskToLength(tokens[at++] ?? "");
+  if (prefix(prefix3)?.bits !== (v6 ? 128 : 32)) return invalid2("Invalid route destination, address family or non-contiguous subnet mask.");
+  const route = { prefix: prefix3, vrf, nextHop: "", lines: [n] };
+  if (!address(tokens[at])) {
+    let port = tokens[at++] ?? "";
+    if (/^[a-z-]+$/i.test(port) && /^\d/.test(tokens[at])) port += tokens[at++];
+    const name = /^null0$/i.test(port) ? "Null0" : portName(port);
+    if (!name) return invalid2("Supply a numeric next hop or a supported outgoing interface.");
+    route.egress = name;
+  }
+  const hop = address(tokens[at]);
+  if (hop) {
+    if (hop.bits !== (v6 ? 128 : 32) || route.egress === "Null0") return invalid2("The next-hop family or discard interface conflicts with this destination.");
+    route.nextHop = tokens[at++];
+  }
+  if (/^\d+$/.test(tokens[at])) route.distance = Number(tokens[at++]);
+  while (at < tokens.length) {
+    const key2 = tokens[at++].toLowerCase(), value = tokens[at++];
+    if (key2 === "name" && route.label === void 0 && value && /^[\w.:-]{1,32}$/.test(value)) route.label = value;
+    else if (key2 === "tag" && route.tag === void 0 && /^\d+$/.test(value) && +value > 0 && +value <= 4294967295) route.tag = Number(value);
+    else return invalid2("Review unsupported static route options. Object tracking, permanent routes and cross-VRF resolution cannot be dropped.");
+  }
+  if (route.egress && route.egress !== "Null0" && !route.nextHop)
+    ctx.issue(n, "IOS_ON_LINK", "An interface-only static route relies on link-level neighbor resolution. Confirm the destination is reachable on the mapped segment.", "warning");
+  ctx.model.routes.push(route);
+  ctx.mark(n, "route " + prefix3);
+}
+function standardRule(body, name, header, n, next) {
+  const match = body.match(/^(?:(\d+)\s+)?(permit|deny)\s+(any|host\s+[\d.]+|[\d.]+(?:\s+[\d.]+)?)$/i);
+  if (!match) return;
+  const [, seq, action, source] = match;
+  const address3 = validV4(source) ? "host " + source : source;
+  return aclRule((seq ?? next) + " " + action + " ip " + address3 + " any", name, header, n, next);
+}
 function aclRule(body, name, header, n, next) {
   const tokens = body.toLowerCase().split(/\s+/);
   let cursor = 0;
   const seq = /^\d+$/.test(tokens[0]) ? Number(tokens[cursor++]) : next;
   const action = tokens[cursor++], protocol = tokens[cursor++];
   if (!["permit", "deny"].includes(action) || !["ip", "tcp", "udp", "icmp", "gre", "ospf"].includes(protocol)) return;
-  const endpoint4 = () => {
+  const endpoint5 = () => {
     let t = tokens[cursor++];
     if (t === "any") return t;
     if (t === "host") {
@@ -1363,7 +1799,7 @@ function aclRule(body, name, header, n, next) {
     const network2 = t.split(".").map((b, i) => Number(b) & ~Number(wildcard[i])).join(".");
     return network2 + "/" + len;
   };
-  const src = endpoint4(), dst = endpoint4();
+  const src = endpoint5(), dst = endpoint5();
   if (!src || !dst) return;
   let port;
   if (tokens[cursor] === "eq" && ["tcp", "udp"].includes(protocol)) {
@@ -1375,9 +1811,9 @@ function aclRule(body, name, header, n, next) {
   if (cursor !== tokens.length) return;
   return { name, seq, action, protocol, src, dst, port, lines: header === n ? [n] : [header, n] };
 }
-function attachOspf(ctx, ospf, passiveAll, passive) {
+function attachOspf(ctx, ospf2, passiveAll, passive) {
   const selectors = /* @__PURE__ */ new Map();
-  for (const net of ospf.networks) {
+  for (const net of ospf2.networks) {
     const [base2, len] = net.prefix.split("/");
     const bucket = selectors.get(+len) ?? /* @__PURE__ */ new Map();
     bucket.set(networkKey(bits(base2), +len), net.area);
@@ -1385,16 +1821,16 @@ function attachOspf(ctx, ospf, passiveAll, passive) {
   }
   const participating = /* @__PURE__ */ new Set();
   for (const p of ctx.model.ports) {
-    const ip2 = p.addresses.find((a) => !a.includes(":"))?.split("/")[0];
-    if (ip2 && !p.vrf && !p.ospfArea) {
-      const address3 = bits(ip2);
+    const ip = p.addresses.find((a) => !a.includes(":"))?.split("/")[0];
+    if (ip && !p.vrf && !p.ospfArea) {
+      const address3 = bits(ip);
       const matches = /* @__PURE__ */ new Set();
       for (const [len, bucket] of selectors) {
         const match = bucket.get(networkKey(address3, len));
         if (match !== void 0) matches.add(match);
       }
       if (matches.size > 1)
-        ctx.issue(ospf.lines[0], "IOS_OSPF_MATCH", "Overlapping OSPF network statements select different areas. Resolve the interface area explicitly.");
+        ctx.issue(ospf2.lines[0], "IOS_OSPF_MATCH", "Overlapping OSPF network statements select different areas. Resolve the interface area explicitly.");
       if (matches.size) p.ospfArea = matches.values().next().value;
     }
     if (p.ospfArea) {
@@ -1408,30 +1844,72 @@ function attachOspf(ctx, ospf, passiveAll, passive) {
       ctx.issue(row.n, "IOS_OSPF_PORT", "The OSPF passive setting has no matching active OSPF interface.");
   }
 }
-function resolvePeers(ctx, bgp, drafts, groups, defaultActive) {
-  for (const [ip2, d] of drafts) {
-    if (groups.has(ip2)) continue;
-    const g = d.group && groups.has(d.group) ? drafts.get(d.group) : void 0;
+function resolvePeers(ctx, bgp, drafts, groups2, defaultActive) {
+  const used = new Set(ctx.model.policies.map((p) => p.name));
+  const attached = /* @__PURE__ */ new Set();
+  for (const p of drafts.values()) {
+    if (p.in) used.add(p.in);
+    if (p.out) used.add(p.out);
+    if (p.group) attached.add(p.group);
+  }
+  const generated = /* @__PURE__ */ new Map();
+  let counter = 0;
+  function filtered(d, direction) {
+    const filter = direction === "in" ? d.prefixIn : d.prefixOut;
+    if (!filter) return d[direction];
+    if (d[direction]) {
+      ctx.issue(filter.line, "IOS_POLICY_CHAIN", "A neighbor has both a prefix filter and a route map in one direction. Preserve both conditions in a reviewed policy.");
+      return d[direction];
+    }
+    let policy = generated.get(filter.name);
+    if (!policy) {
+      let name;
+      do {
+        name = "RS_PREFIX_" + ++counter;
+      } while (used.has(name));
+      policy = { name, action: "permit", seq: 10, prefixList: filter.name, lines: [] };
+      generated.set(filter.name, policy);
+      ctx.model.policies.push(policy);
+    }
+    if (policy.lines.at(-1) !== filter.line) policy.lines.push(filter.line);
+    return policy.name;
+  }
+  for (const [ip, d] of drafts) {
+    if (groups2.has(ip)) {
+      if (validV4(ip) || d.group) ctx.issue(d.lines[0], "IOS_BGP_GROUP", "Nested or IPv4-named peer groups require explicit review.");
+      if (!attached.has(ip)) ctx.issue(d.lines[0], "IOS_BGP_GROUP_EMPTY", "The peer group has no attached neighbors. Confirm the missing bindings.");
+      continue;
+    }
+    const g = d.group && groups2.has(d.group) ? drafts.get(d.group) : void 0;
     const merged = { ...g, ...d };
-    if (!validV4(ip2) || !merged.remoteAs || d.group && !g) {
+    if (!validV4(ip) || !merged.remoteAs || d.group && !g) {
       ctx.issue(d.lines[0], "IOS_BGP_PEER", "BGP requires an IPv4 peer, resolved peer group and remote AS.");
       continue;
     }
     if (!(merged.active ?? defaultActive))
       ctx.issue(d.lines[0], "IOS_BGP_INACTIVE", "An inactive IPv4 address family cannot be converted to an enabled peer.");
-    const { active, ...fields3 } = merged;
-    bgp.peers.push({ ...fields3, ip: ip2, remoteAs: merged.remoteAs, lines: [...g?.lines ?? [], ...d.lines] });
+    const { active, prefixIn, prefixOut, ...fields3 } = merged;
+    bgp.peers.push({
+      ...fields3,
+      ip,
+      remoteAs: merged.remoteAs,
+      in: filtered(merged, "in"),
+      out: filtered(merged, "out"),
+      lines: [...g?.lines ?? [], ...d.lines]
+    });
   }
 }
 function parse(ctx) {
   const model = ctx.model;
   let mode2 = "global";
   let port, service, policy, vrf;
-  let acl = "", aclHeader = 0, serviceIndent = 0, baseIndent = 0, defaultActive = true, passiveAll = false;
-  const drafts = /* @__PURE__ */ new Map(), groups = /* @__PURE__ */ new Set();
+  let acl = "", aclHeader = 0, standard = false, serviceIndent = 0, baseIndent = 0, defaultActive = true, passiveAll = false;
+  const drafts = /* @__PURE__ */ new Map(), groups2 = /* @__PURE__ */ new Set();
   const passive = /* @__PURE__ */ new Map();
   const nextSeq = /* @__PURE__ */ new Map();
   const seenSeq = /* @__PURE__ */ new Set();
+  const attempted = /* @__PURE__ */ new Set();
+  const aclTypes = /* @__PURE__ */ new Map();
   const binding = /* @__PURE__ */ new Map();
   const primaryAddress = /* @__PURE__ */ new Map();
   let family = 0, ended = false;
@@ -1447,8 +1925,9 @@ function parse(ctx) {
     nextSeq.set(r.name, Math.max(nextSeq.get(r.name) ?? 10, r.seq + 10));
     model.acls.push(r);
   }
-  for (const { n, text: t, indent, skip } of ctx.lines) {
-    if (skip || !t || /^[!#]/.test(t)) continue;
+  for (const { n, text, indent, skip } of ctx.lines) {
+    if (skip || !text || /^[!#]/.test(text)) continue;
+    const t = expandAlias(text);
     let m;
     const mark = (key2, why) => ctx.mark(n, key2, why);
     const tracked = (obj, key2) => {
@@ -1474,7 +1953,7 @@ function parse(ctx) {
       ctx.omit(n, "Configuration mode boundary");
       continue;
     }
-    const globalCommand = /^(?:hostname|version|interface|vrf definition|ip (?:route|vrf|access-list|prefix-list)|ipv6 route|(?:no )?(?:ipv6 unicast-routing|ip routing)|access-list|route-map|router|mpls|l2vpn|pseudowire|class-map|policy-map|ptp|network-clock)\b/i;
+    const globalCommand = /^(?:hostname|version|license udi|boot-start-marker|boot-end-marker|boot system|service timestamps|interface|vrf definition|ip vrf (?!forwarding\b)|ip access-list|(?:ip|ipv6) (?:route|prefix-list|cef)|(?:no )?(?:ipv6 unicast-routing|ip routing)|access-list|route-map|router|mpls|l2vpn|pseudowire|class-map|policy-map|ptp|network-clock)\b/i;
     if (indent <= baseIndent && globalCommand.test(t)) {
       requireClosedFamily();
       mode2 = "global";
@@ -1483,6 +1962,16 @@ function parse(ctx) {
     if (mode2 === "global") {
       baseIndent = indent;
       if (/^version\s+\d[\w.()-]*$/i.test(t)) ctx.omit(n, "Source release marker. Confirm the exact platform and version in the profile.");
+      else if (/^license\s+udi\s+pid\s+[\w.+/-]+(?:\s+sn\s+[\w.-]+)?$/i.test(t))
+        ctx.omit(n, "Source hardware identity withheld. Verify the target device and provision its licenses separately.", "setting");
+      else if (/^(?:boot-(?:start|end)-marker|conf(?:igure)? t(?:erminal)?)$/i.test(t))
+        ctx.omit(n, "Cisco configuration boundary");
+      else if (/^boot system (?:flash|bootflash)(?::|\s+)[\w./:+-]+$/i.test(t))
+        ctx.omit(n, "Source boot image omitted. Keep the verified boot image and boot order of the target.", "setting");
+      else if (/^service timestamps (?:debug|log) (?:uptime|datetime(?: (?:msec|localtime|show-timezone|year))*)$/i.test(t))
+        ctx.omit(n, "Source log timestamp format omitted. Verify time zone and log timestamps on the target.", "setting");
+      else if (/^(?:ip|ipv6) cef$/i.test(t))
+        ctx.omit(n, "Cisco Express Forwarding is platform-specific. Confirm forwarding and load sharing on the target.", "setting");
       else if (m = t.match(/^hostname\s+([\w.-]+)$/i)) {
         model.hostname = m[1];
         model.hostnameLines.push(n);
@@ -1508,30 +1997,41 @@ function parse(ctx) {
         vrf = model.vrfs.find((v) => v.name === m[1]) ?? { name: m[1], lines: [] };
         if (!model.vrfs.includes(vrf)) model.vrfs.push(vrf);
         tracked(vrf, "VRF " + vrf.name);
-      } else if (m = t.match(/^ip route\s+(?:vrf\s+([\w.:-]+)\s+)?([0-9.]+)\s+([0-9.]+)\s+([0-9.]+)(?:\s+(\d+))?$/i)) {
-        const len = maskToLength(m[3]);
-        if (len < 0 || !validV4(m[2]) || !validV4(m[4])) {
-          block("STATIC_ROUTE", "Invalid IPv4 route, noncontiguous mask or invalid next hop.");
+      } else if (/^(ip|ipv6)\s+route\b/i.test(t)) {
+        staticRoute(ctx, n, t);
+      } else if (m = t.match(/^ip access-list (extended|standard)\s+([\w.:-]+)$/i)) {
+        mode2 = "acl";
+        standard = m[1].toLowerCase() === "standard";
+        acl = m[2];
+        aclHeader = n;
+        const prior = aclTypes.get(acl);
+        if (prior && prior.standard !== standard) {
+          block("ACL_TYPE", "Conflicting standard and extended ACL definitions share one identifier.");
           continue;
         }
-        const prefix3 = m[2] + "/" + len;
-        model.routes.push({ prefix: prefix3, nextHop: m[4], vrf: m[1], distance: m[5] ? Number(m[5]) : void 0, lines: [n] });
-        mark("route " + prefix3);
-      } else if (m = t.match(/^ipv6 route\s+(?:vrf\s+([\w.:-]+)\s+)?([0-9a-f:]+\/\d+)\s+([0-9a-f:]+)(?:\s+(\d+))?$/i)) {
-        model.routes.push({ prefix: m[2], nextHop: m[3], vrf: m[1], distance: m[4] ? Number(m[4]) : void 0, lines: [n] });
-        mark("route " + m[2]);
-      } else if (m = t.match(/^ip access-list extended\s+([\w.:-]+)$/i)) {
-        mode2 = "acl";
-        acl = m[1];
-        aclHeader = n;
-        mark("ACL " + acl);
+        aclTypes.set(acl, { standard, line: n });
+        mark("ACL " + acl, standard ? "Equivalent source-only IPv4 filter." : "Ordered IPv4 packet filter.");
       } else if (m = t.match(/^access-list\s+(\d+)\s+(.+)$/i)) {
-        const rule = aclRule(m[2], m[1], n, n, nextSeq.get(m[1]) ?? 10);
+        const number = +m[1];
+        const isStandard = number >= 1 && number <= 99 || number >= 1300 && number <= 1999;
+        if (!isStandard && !(number >= 100 && number <= 199 || number >= 2e3 && number <= 2699)) {
+          block("ACL_TYPE", "This numbered ACL is outside the supported IPv4 standard and extended ranges.");
+          continue;
+        }
+        if (/^remark\b/i.test(m[2])) {
+          ctx.omit(n, "Non-executable ACL remark");
+          continue;
+        }
+        const rule = (isStandard ? standardRule : aclRule)(m[2], m[1], n, n, nextSeq.get(m[1]) ?? 10);
         if (rule) {
           addRule(rule);
           mark("ACL " + rule.name);
         } else block("ACL", "Unsupported numbered ACL expression. Preserve its original filtering behavior in a reviewed policy.");
-      } else if (m = t.match(/^ip prefix-list\s+([\w.:-]+)\s+(?:seq\s+(\d+)\s+)?(permit|deny)\s+([0-9.]+\/\d+)(?:\s+ge\s+(\d+))?(?:\s+le\s+(\d+))?$/i)) {
+      } else if (m = t.match(/^(?:ip|ipv6) prefix-list\s+([\w.:-]+)\s+(?:seq\s+(\d+)\s+)?(permit|deny)\s+([0-9a-f:.]+\/\d+)(?:\s+ge\s+(\d+))?(?:\s+le\s+(\d+))?$/i)) {
+        if (/^ipv6 /i.test(t) !== m[4].includes(":")) {
+          block("PREFIX_FAMILY", "The prefix-list family does not match the configured network.");
+          continue;
+        }
         const name = m[1], key2 = "prefix " + name;
         const seq = m[2] ? Number(m[2]) : nextSeq.get(key2) ?? 5;
         nextSeq.set(key2, Math.max(nextSeq.get(key2) ?? 5, seq + 5));
@@ -1578,7 +2078,8 @@ function parse(ctx) {
         ctx.omit(n, "Non-executable ACL remark");
         continue;
       }
-      const rule = aclRule(t, acl, aclHeader, n, nextSeq.get(acl) ?? 10);
+      attempted.add(acl);
+      const rule = (standard ? standardRule : aclRule)(t, acl, aclHeader, n, nextSeq.get(acl) ?? 10);
       if (rule) {
         addRule(rule);
         mark("ACL " + acl);
@@ -1710,7 +2211,13 @@ function parse(ctx) {
     if (mode2 === "bgp" && model.bgp) {
       const b = model.bgp;
       if (m = t.match(/^bgp router-id\s+([0-9.]+)$/i)) b.routerId = m[1];
-      else if (/^bgp log-neighbor-changes$/i.test(t)) {
+      else if (m = t.match(/^distance bgp\s+(\d+)\s+(\d+)\s+(\d+)$/i)) {
+        if (m.slice(1).some((v) => Number(v) < 1 || Number(v) > 255)) {
+          block("BGP_DISTANCE", "BGP distances must be between 1 and 255.");
+          continue;
+        }
+        b.distance = [Number(m[1]), Number(m[2]), Number(m[3])];
+      } else if (/^bgp log-neighbor-changes$/i.test(t)) {
         ctx.omit(n, "BGP neighbor change logging was not copied. Review logging on the target.", "setting");
         continue;
       } else if (/^no (?:auto-summary|synchronization)$/i.test(t)) {
@@ -1743,17 +2250,21 @@ function parse(ctx) {
         block("BGP_AGGREGATION", "Aggregate route generation and more-specific suppression require a reviewed target policy.");
         continue;
       } else if (m = t.match(/^(no )?neighbor\s+([\w.:-]+)\s+(.+)$/i)) {
-        const [, neg, ip2, cmd] = m;
-        const d = drafts.get(ip2) ?? { lines: [] };
+        const [, neg, ip, cmd] = m;
+        const d = drafts.get(ip) ?? { lines: [] };
         if (neg && !/^(activate|shutdown)$/i.test(cmd)) {
           block("BGP_NEGATION", "Unsupported neighbor negation. Supply effective BGP settings.");
           continue;
         }
-        if (/^peer-group$/i.test(cmd)) groups.add(ip2);
+        if (/^peer-group$/i.test(cmd)) groups2.add(ip);
         else if (m = cmd.match(/^peer-group\s+([\w.:-]+)$/i)) d.group = m[1];
         else if (m = cmd.match(/^remote-as\s+(\d+)$/i)) d.remoteAs = m[1];
         else if (m = cmd.match(/^route-map\s+([\w.:-]+)\s+(in|out)$/i)) d[m[2].toLowerCase() === "in" ? "in" : "out"] = m[1];
-        else if (m = cmd.match(/^update-source\s+(.+)$/i)) {
+        else if (m = cmd.match(/^prefix-list\s+([\w.:-]+)\s+(in|out)$/i)) d[m[2].toLowerCase() === "in" ? "prefixIn" : "prefixOut"] = { name: m[1], line: n };
+        else if (/^description\s+.+$/i.test(cmd)) {
+          ctx.omit(n, "Neighbor label omitted. Recreate the peer description separately.", "setting");
+          continue;
+        } else if (m = cmd.match(/^update-source\s+(.+)$/i)) {
           d.updateSource = portName(m[1]);
           if (!d.updateSource) {
             block("BGP_SOURCE", "BGP update source is not a supported interface name.");
@@ -1766,14 +2277,16 @@ function parse(ctx) {
           block("BGP_NEIGHBOR", "Unsupported BGP neighbor behavior. Check activation, security, BFD and policy before translating.");
           continue;
         }
-        drafts.set(ip2, d);
+        drafts.set(ip, d);
         d.lines.push(n);
       } else continue;
       tracked(b, "BGP" + (family ? " IPv4" : ""));
     }
   }
   requireClosedFamily();
-  if (model.bgp) resolvePeers(ctx, model.bgp, drafts, groups, defaultActive);
+  for (const [name, definition] of aclTypes) if (!attempted.has(name))
+    ctx.issue(definition.line, "IOS_EMPTY_FILTER", "The declared access list is empty. Confirm its intended rules before conversion.");
+  if (model.bgp) resolvePeers(ctx, model.bgp, drafts, groups2, defaultActive);
   for (const p of model.ports) {
     const attached = binding.get(p.name);
     if (attached && model.ospf?.process !== attached.process)
@@ -1797,7 +2310,24 @@ function endpoint2(addr) {
   if (!p) return;
   return p.length === 32 ? "host " + p.address : p.address + " " + lengthToWildcard(p.length);
 }
+function networkLines(ref, input) {
+  const byPrefix = /* @__PURE__ */ new Map();
+  const context = [];
+  for (const n of ref.lines) {
+    const m = input?.[n - 1]?.text.match(/^network\s+([0-9.]+)(?:\/|\s|$)/i);
+    if (!m) {
+      context.push(n);
+      continue;
+    }
+    const list = byPrefix.get(m[1]) ?? [];
+    list.push(n);
+    byPrefix.set(m[1], list);
+  }
+  return (address3) => byPrefix.get(address3) ?? context.slice(0, 1);
+}
 function render(m, emit, options2, findings, input) {
+  const classic = options2.target === "ios";
+  const platform = classic ? "IOSv" : "IOS XE";
   const matching = (ref, command) => ref.lines.filter((n) => {
     const line = input?.[n - 1];
     return line && !line.skip && command.test(line.text);
@@ -1808,10 +2338,29 @@ function render(m, emit, options2, findings, input) {
   };
   const separator = () => emit("!", [], "Cisco configuration section boundary");
   if (m.hostname) emit("hostname " + m.hostname, m.hostnameLines);
-  emit(m.ipRouting === false ? "no ip routing" : "ip routing", [], "Make the IPv4 forwarding state explicit");
-  const v6 = m.ports.some((p) => p.addresses.some((a) => a.includes(":"))) || m.routes.some((r) => r.prefix.includes(":"));
-  if (m.ipv6Routing || v6 && m.ipv6Routing !== false) emit("ipv6 unicast-routing", [], "Enable IPv6 forwarding for routed IPv6 ports and routes");
-  else if (m.ipv6Routing === false) emit("no ipv6 unicast-routing", [], "Keep IPv6 forwarding disabled");
+  for (const ipv6 of [false, true]) {
+    const command = ipv6 ? "ipv6 unicast-routing" : "ip routing";
+    const family = ipv6 ? "IPv6" : "IPv4";
+    const state = ipv6 ? m.ipv6Routing : m.ipRouting;
+    const affected = [
+      ...m.ports.filter((p) => p.addresses.some((a) => a.includes(":") === ipv6)),
+      ...m.routes.filter((r) => r.prefix.includes(":") === ipv6)
+    ];
+    const inVrf = affected.filter((entry) => entry.vrf);
+    if (m.os === "eos" && state !== true && inVrf.length) {
+      const activeDefault = affected.some((entry) => !entry.vrf) || !ipv6 && !!(m.bgp || m.ospf);
+      const global = input?.findLast((l) => !l.skip && l.text.toLowerCase() === "no " + command)?.n;
+      const lines = [...global ? [global] : [], ...m.vrfs.flatMap((v) => v.lines), ...inVrf[0].lines];
+      if (activeDefault) {
+        error2({ lines }, "VRF_FORWARDING", "Cannot enable " + family + " forwarding for a VRF while the source default table has disabled forwarding and configured addresses or routes.");
+      } else {
+        const message = platform + " needs global " + family + " forwarding for these VRFs. Keep the default table isolated and verify it contains no " + family + " interfaces or routes on the clean target.";
+        findings.push({ severity: "warning", code: "IOS_VRF_FORWARDING", lines, primaryLine: global, message });
+        emit(command, lines, message);
+      }
+    } else if (state === false) emit("no " + command, [], "Keep " + family + " forwarding disabled");
+    else if (!ipv6 || state || affected.length) emit(command, [], "Enable " + family + " forwarding for routed ports and routes");
+  }
   for (const v of m.vrfs) {
     separator();
     emit("vrf definition " + v.name, v.lines);
@@ -1831,24 +2380,30 @@ function render(m, emit, options2, findings, input) {
     acls.get(r.name).push(r);
   }
   for (const [name, entries] of acls) {
+    const standard = /^\d+$/.test(name) && (+name >= 1 && +name <= 99 || +name >= 1300 && +name <= 1999);
+    if (standard && entries.some((r) => r.protocol !== "ip" || r.dst !== "any" || r.port !== void 0)) {
+      error2(entries[0], "ACL_NUMBER", "Use an extended ACL number or name for protocol and destination matches. A standard list cannot preserve those conditions.");
+      continue;
+    }
+    if (!standard && /^\d+$/.test(name) && !(+name >= 100 && +name <= 199 || +name >= 2e3 && +name <= 2699)) {
+      error2(entries[0], "ACL_NUMBER", "Use a supported IPv4 ACL number or a non-numeric name on the Cisco target.");
+      continue;
+    }
     separator();
-    emit("ip access-list extended " + name, entries[0].lines, "Build the ordered filter before attaching it");
+    emit("ip access-list " + (standard ? "standard " : "extended ") + name, entries[0].lines, "Build the ordered filter before attaching it");
     for (const r of entries.slice().sort((a, b) => a.seq - b.seq)) {
       const src = endpoint2(r.src), dst = endpoint2(r.dst);
       if (!src || !dst || r.port !== void 0 && !/^\d+$/.test(r.port)) {
         error2(r, "ACL_ENDPOINT", "The ACL cannot be expressed with an IPv4 wildcard or a single numeric destination port.", /^(?:\d+\s+)?(?:permit|deny)\s/i);
         continue;
       }
-      emit(" " + r.seq + " " + r.action + " " + r.protocol + " " + src + " " + dst + (r.port ? " eq " + r.port : ""), r.lines, "Preserve first-match order and convert CIDRs to Cisco wildcards");
+      const match = standard ? src : r.protocol + " " + src + " " + dst + (r.port ? " eq " + r.port : "");
+      emit(" " + r.seq + " " + r.action + " " + match, r.lines, "Preserve first-match order and convert CIDRs to Cisco wildcards");
     }
     emit("exit", entries.at(-1).lines);
   }
   for (const p of m.prefixes) {
-    if (p.prefix.includes(":")) {
-      error2(p, "PREFIX_FAMILY", "IPv6 prefix policy requires a reviewed IPv6 BGP address family.", /^(?:seq\s+\d+\s+)?(?:permit|deny)\s/i);
-      continue;
-    }
-    emit("ip prefix-list " + p.name + " seq " + p.seq + " " + p.action + " " + p.prefix + (p.ge !== void 0 ? " ge " + p.ge : "") + (p.le !== void 0 ? " le " + p.le : ""), p.lines);
+    emit((p.prefix.includes(":") ? "ipv6" : "ip") + " prefix-list " + p.name + " seq " + p.seq + " " + p.action + " " + p.prefix + (p.ge !== void 0 ? " ge " + p.ge : "") + (p.le !== void 0 ? " le " + p.le : ""), p.lines);
   }
   for (const p of m.policies) {
     separator();
@@ -1858,9 +2413,17 @@ function render(m, emit, options2, findings, input) {
     if (p.metric !== void 0) emit(" set metric " + p.metric, p.lines);
     emit("exit", p.lines);
   }
+  const ospfHeader = m.ospf?.lines.slice(0, 1) ?? [];
+  const sourceInterfaces = /* @__PURE__ */ new Map();
   for (const p of m.ports) {
+    const primary = p.addresses.find((a) => !a.includes(":"));
+    if (primary && !p.shutdown && !p.vrf) sourceInterfaces.set(primary.split("/")[0], p.name);
     if (p.mode === "access" || p.mode === "trunk" || p.kind === "bundle" || p.bundle !== void 0 || p.kind === "svi" || p.kind === "bdi" || p.services.length) {
-      error2(p, "LAYER2", "Switching, bundling or bridging needs a validated IOS XE service design. No routed fallback was generated.", /^(?:switchport|channel-group|service instance|interface (?:port-channel|vlan|bdi))/i);
+      error2(p, "LAYER2", "Switching, bundling or bridging needs a validated " + platform + " service design. No routed fallback was generated.", /^(?:switchport|channel-group|service instance|interface (?:port-channel|vlan|bdi))/i);
+      continue;
+    }
+    if (p.kind === "physical" && classic && !/^GigabitEthernet0\/(?:[0-9]|1[0-5])$/.test(p.name)) {
+      error2(p, "PORT_NAME", "Map this routed interface to an available IOSv port from GigabitEthernet0/0 through GigabitEthernet0/15.", /^(?:interface |int |set interfaces )/i);
       continue;
     }
     if (p.kind === "subinterface" && p.unit !== 0) {
@@ -1878,7 +2441,7 @@ function render(m, emit, options2, findings, input) {
     ]) {
       if (p[field2] === void 0) continue;
       const commands = matching(p, pattern);
-      const message = "Interface " + field2 + " was omitted. Verify the IOS XE port, optics and negotiation with the peer before enabling this link.";
+      const message = "Interface " + field2 + " was omitted. Verify the " + platform + " port and negotiation with the peer before enabling this link.";
       if (!commands.length) findings.push({ severity: "warning", code: "OMITTED_SETTING", lines: p.lines, message });
       for (const n of commands) {
         omitted.add(n);
@@ -1891,7 +2454,7 @@ function render(m, emit, options2, findings, input) {
     if (p.description) emit(" description " + p.description, lines);
     if (p.vrf) emit(" vrf forwarding " + p.vrf, lines, "Bind the VRF before setting addresses");
     if (p.mtu !== void 0) emit(" mtu " + p.mtu, lines);
-    let primary = false;
+    let primarySet = false;
     for (const a of p.addresses) {
       if (a.includes(":")) {
         emit(" ipv6 address " + a, lines);
@@ -1902,34 +2465,45 @@ function render(m, emit, options2, findings, input) {
         error2(p, "ADDRESS", "Unrepresentable IPv4 prefix length.", /^(?:ip address |set interfaces .* family inet address )/i);
         continue;
       }
-      emit(" ip address " + parts.address + " " + parts.mask + (primary ? " secondary" : ""), lines, "Convert prefix length to a contiguous mask");
-      primary = true;
+      emit(" ip address " + parts.address + " " + parts.mask + (primarySet ? " secondary" : ""), lines, "Convert prefix length to a contiguous mask");
+      primarySet = true;
     }
-    if (!primary && p.kind === "physical") emit(" no ip address", lines, "Keep the physical port unnumbered for IPv4");
+    if (!primarySet && p.kind === "physical") emit(" no ip address", lines, "Keep the physical port unnumbered for IPv4");
     if (p.aclIn) emit(" ip access-group " + p.aclIn + " in", lines);
     if (p.aclOut) emit(" ip access-group " + p.aclOut + " out", lines);
-    if (p.ospfArea && m.ospf) emit(" ip ospf " + m.ospf.process + " area " + p.ospfArea, [...lines, ...m.ospf.lines]);
+    if (p.ospfArea && m.ospf) emit(" ip ospf " + m.ospf.process + " area " + p.ospfArea, [...lines, ...ospfHeader]);
     emit(p.shutdown ? " shutdown" : " no shutdown", lines, "Preserve administrative state on a clean target");
     emit("exit", lines);
   }
   for (const r of m.routes) {
     const vrf = r.vrf ? "vrf " + r.vrf + " " : "";
-    const suffix = " " + r.nextHop + (r.distance !== void 0 ? " " + r.distance : "");
-    if (r.prefix.includes(":")) emit("ipv6 route " + vrf + r.prefix + suffix, r.lines);
+    if (!r.egress && !r.nextHop || r.egress === "Null0" && r.nextHop) {
+      error2(r, "STATIC_NEXT_HOP", "Supply an outgoing interface or a next hop. Discard routes cannot forward to a peer.");
+      continue;
+    }
+    if (r.label !== void 0 && !/^[\w.:-]{1,32}$/.test(r.label)) {
+      error2(r, "STATIC_LABEL", "Use a Cisco route name of at most 32 letters, numbers or supported punctuation.");
+      continue;
+    }
+    const label2 = r.label ? " name " + r.label : "";
+    const tag = r.tag !== void 0 ? " tag " + r.tag : "";
+    const suffix = (r.egress ? " " + r.egress : "") + (r.nextHop ? " " + r.nextHop : "") + (r.distance !== void 0 ? " " + r.distance : "");
+    if (r.prefix.includes(":")) emit("ipv6 route " + vrf + r.prefix + suffix + tag + label2, r.lines);
     else {
       const parts = ipv4(r.prefix);
       if (!parts) {
         error2(r, "STATIC_MASK", "Invalid IPv4 route mask.");
         continue;
       }
-      emit("ip route " + vrf + parts.address + " " + parts.mask + suffix, r.lines);
+      emit("ip route " + vrf + parts.address + " " + parts.mask + suffix + label2 + tag, r.lines);
     }
   }
   if (m.ospf) {
     const o = m.ospf;
+    const networks = networkLines(o, input);
     separator();
     if (!/^\d+$/.test(o.process) || +o.process < 1 || +o.process > 65535)
-      error2(o, "OSPF_ID", "Choose a valid numeric IOS XE OSPF process ID.", /^router ospf /i);
+      error2(o, "OSPF_ID", "Choose a valid numeric " + platform + " OSPF process ID.", /^router ospf /i);
     emit("router ospf " + o.process, o.lines);
     if (o.routerId) emit(" router-id " + o.routerId, o.lines);
     for (const net of o.networks) {
@@ -1938,15 +2512,17 @@ function render(m, emit, options2, findings, input) {
         error2(o, "OSPF_MASK", "OSPFv2 network statements require IPv4 prefixes.", /^network /i);
         continue;
       }
-      emit(" network " + p.address + " " + lengthToWildcard(p.length) + " area " + net.area, o.lines);
+      emit(" network " + p.address + " " + lengthToWildcard(p.length) + " area " + net.area, networks(p.address));
     }
     for (const p of m.ports.filter((p2) => p2.passive && p2.ospfArea))
-      emit(" passive-interface " + p.name, [...p.lines, ...o.lines]);
+      emit(" passive-interface " + p.name, [...p.lines, ...ospfHeader]);
     if (o.redistributeConnected) emit(" redistribute connected subnets", o.lines);
     emit("exit", o.lines);
   }
   if (m.bgp) {
     const b = m.bgp;
+    const networks = networkLines(b, input);
+    const distance = b.distance ?? (m.os === "eos" ? [200, 200, 200] : m.os === "nxos" ? [20, 200, 220] : void 0);
     separator();
     emit("router bgp " + b.asn, b.lines);
     if (b.routerId) emit(" bgp router-id " + b.routerId, b.lines);
@@ -1957,17 +2533,26 @@ function render(m, emit, options2, findings, input) {
         continue;
       }
       emit(" neighbor " + p.ip + " remote-as " + p.remoteAs, p.lines);
-      if (p.updateSource) emit(" neighbor " + p.ip + " update-source " + p.updateSource, p.lines);
+      if (p.updateSource) {
+        const source = /^[\d.]+$/.test(p.updateSource) ? sourceInterfaces.get(p.updateSource) : p.updateSource;
+        if (!source) error2(p, "BGP_SOURCE", "Map the BGP update source to an enabled primary IPv4 interface in the global table.", /update-source/i);
+        else emit(" neighbor " + p.ip + " update-source " + source, p.lines);
+      }
       if (p.shutdown) emit(" neighbor " + p.ip + " shutdown", p.lines);
     }
     emit(" address-family ipv4", b.lines);
+    if (distance) {
+      if (distance.length !== 3 || distance.some((n) => !Number.isInteger(n) || n < 1 || n > 255))
+        error2(b, "BGP_DISTANCE", "Require external, internal and local BGP distances in the range 1–255.", /^distance bgp /i);
+      else emit("  distance bgp " + distance.join(" "), b.lines, "Preserve external, internal and local route preference across Cisco and source defaults");
+    }
     for (const network2 of b.networks) {
       const parts = ipv4(network2);
       if (!parts) {
         error2(b, "BGP_NETWORK", "Only IPv4 unicast network statements are supported.", /^network \S*:/i);
         continue;
       }
-      emit("  network " + parts.address + " mask " + parts.mask, b.lines);
+      emit("  network " + parts.address + " mask " + parts.mask, networks(parts.address));
     }
     for (const p of b.peers) {
       if (p.ip.includes(":")) continue;
@@ -1978,12 +2563,14 @@ function render(m, emit, options2, findings, input) {
       if (p.community === "all") error2(p, "COMMUNITY", "Confirm supported BGP community families. Do not drop large communities.", /^neighbor \S+ send-community\b/i);
       else if (p.community) emit(neighbor + "send-community " + p.community, p.lines);
     }
+    if (b.ecmpLimit !== void 0 && b.ecmpLimit !== b.maximumPaths)
+      error2(b, "ECMP_LIMIT", "Independent control-plane and forwarding path counts need a separate Cisco forwarding design.", /^maximum-paths /i);
     if (b.maximumPaths !== void 0) {
-      if (b.peers.some((p) => p.remoteAs === b.asn)) error2(b, "IBGP_MULTIPATH", "Mixed or iBGP multipath needs separate platform-specific path selection settings.", /^maximum-paths /i);
+      if (m.os !== "ios" && m.os !== "iosxe" && b.peers.some((p) => p.remoteAs === b.asn)) error2(b, "IBGP_MULTIPATH", "Mixed or iBGP multipath needs separate platform-specific path selection settings.", /^maximum-paths /i);
       else if (!Number.isInteger(b.maximumPaths) || b.maximumPaths < 1 || b.maximumPaths > 32) error2(b, "EBGP_PATH_COUNT", "Confirm the supported eBGP ECMP scale on this model.", /^maximum-paths /i);
       else {
         emit("  maximum-paths " + b.maximumPaths, b.lines, "Preserve the eBGP path count. Confirm ECMP eligibility and hardware limits in the lab.");
-        findings.push({ severity: "info", code: "IOS_ECMP_LAB", message: "Test equal-cost path eligibility, AS-path rules and installed next-hop count on the selected IOS XE platform.", lines: b.lines, primaryLine: matching(b, /^maximum-paths /i).at(-1) });
+        findings.push({ severity: "info", code: "IOS_ECMP_LAB", message: "Test equal-cost path eligibility, AS-path rules and installed next-hop count on the selected " + platform + " platform.", lines: b.lines, primaryLine: matching(b, /^maximum-paths /i).at(-1) });
       }
     }
     emit(" exit-address-family", b.lines);
@@ -2009,17 +2596,49 @@ function matchingLines(ref, input, field2) {
 function settingLine(ref, input, field2) {
   return matchingLines(ref, input, field2).at(-1) ?? ref.lines[0];
 }
+function prefixRefs(ref, input, scope) {
+  const context = [];
+  const locations2 = /* @__PURE__ */ new Map();
+  for (const n of ref.lines) {
+    const row = input[n - 1];
+    if (row?.skip) continue;
+    const text = row?.text.trim() ?? "";
+    let key2;
+    if (scope === "interface") {
+      const match = /^(?:(?:ip|ipv6)|set interfaces .+? family inet6?)\s+address\s+([\da-f:.]+)(?:\/\d+|\s|$)/i.exec(text);
+      if (match) key2 = match[1].toLowerCase();
+    } else {
+      const match = /^network\s+([\d.]+)(?:\/(\d+)|\s+(?:mask\s+)?([\d.]+))(?:\s|$)/i.exec(text);
+      if (match) {
+        const length = match[2] ?? (scope === "ospf" ? wildcardToLength(match[3]) : maskToLength(match[3]));
+        key2 = match[1] + "/" + length;
+      }
+    }
+    if (!key2) {
+      context.push(n);
+      continue;
+    }
+    const previous = locations2.get(key2);
+    if (previous) previous.push(n);
+    else locations2.set(key2, [n]);
+  }
+  const header = context.length ? context : ref.lines.slice(0, 1);
+  return {
+    header,
+    at: (prefix3) => locations2.get(scope === "interface" ? prefix3.split("/")[0].toLowerCase() : prefix3) ?? header
+  };
+}
 
 // src/vendors/eos/render.ts
 function orderedGroups(rules) {
-  const groups = /* @__PURE__ */ new Map();
+  const groups2 = /* @__PURE__ */ new Map();
   for (const r of rules) {
-    const group = groups.get(r.name);
+    const group = groups2.get(r.name);
     if (group) group.push(r);
-    else groups.set(r.name, [r]);
+    else groups2.set(r.name, [r]);
   }
-  for (const g of groups.values()) g.sort((a, b) => a.seq - b.seq);
-  return groups;
+  for (const g of groups2.values()) g.sort((a, b) => a.seq - b.seq);
+  return groups2;
 }
 function endpoint3(s) {
   return s.endsWith("/32") ? "host " + s.slice(0, -3) : s;
@@ -2039,16 +2658,21 @@ function render2(m, emit, options2, findings, input = []) {
     emit("vlan " + v.id, v.lines, "Create VLAN before attaching members");
     if (v.name) emit("   name " + v.name, v.lines);
   }
-  function needsForwarding(v6, vrf) {
-    return m.ports.some((p) => p.vrf === vrf && p.addresses.some((a) => a.includes(":") === v6)) || m.routes.some((r) => r.vrf === vrf && r.prefix.includes(":") === v6) || !vrf && !v6 && !!(m.bgp || m.ospf);
-  }
+  const enabledTables = /* @__PURE__ */ new Set();
+  const key2 = (v6, vrf) => (v6 ? "6:" : "4:") + (vrf ?? "");
+  for (const p of m.ports) for (const a of p.addresses) enabledTables.add(key2(a.includes(":"), p.vrf));
+  for (const r of m.routes) enabledTables.add(key2(r.prefix.includes(":"), r.vrf));
+  if (m.bgp || m.ospf) enabledTables.add(key2(false));
   for (const v6 of [false, true]) {
     const enabled = v6 ? m.ipv6Routing : m.ipRouting;
     const mode2 = v6 ? "ipv6 unicast-routing" : "ip routing";
     if (enabled === false) emit("no " + mode2, [], "Preserve disabled forwarding");
-    else if (enabled || needsForwarding(v6)) emit(mode2, [], "Enable EOS forwarding in the default table");
-    for (const v of m.vrfs) if (needsForwarding(v6, v.name)) {
-      emit(mode2 + " vrf " + v.name, v.lines, "Enable EOS forwarding separately inside this VRF");
+    else if (enabled || enabledTables.has(key2(v6))) emit(mode2, [], "Enable EOS forwarding in the default table");
+    for (const v of m.vrfs) {
+      const explicit = v6 ? v.ipv6Routing : v.ipRouting;
+      if (explicit === void 0 && !enabledTables.has(key2(v6, v.name))) continue;
+      const refs = matchingLines(v, input, v6 ? /^(?:no\s+)?ipv6\s+unicast-routing\s+vrf\s+/i : /^(?:no\s+)?ip\s+routing\s+vrf\s+/i);
+      emit((explicit === false ? "no " : "") + mode2 + " vrf " + v.name, refs.length ? refs : v.lines, "Set EOS forwarding independently inside this VRF");
     }
   }
   for (const [name, rules] of orderedGroups(m.acls)) {
@@ -2063,8 +2687,10 @@ function render2(m, emit, options2, findings, input = []) {
       emit("   " + fields3.join(" "), r.lines, "Preserve first-match order, address set and destination service");
     }
   }
+  const ipv6Lists = /* @__PURE__ */ new Set();
   for (const [name, rules] of orderedGroups(m.prefixes)) {
     const ipv6 = rules[0].prefix.includes(":");
+    if (ipv6) ipv6Lists.add(name);
     emit((ipv6 ? "ipv6" : "ip") + " prefix-list " + name, rules[0].lines, "Create a route prefix filter");
     for (const r of rules) {
       if (r.prefix.includes(":") !== ipv6) {
@@ -2082,9 +2708,13 @@ function render2(m, emit, options2, findings, input = []) {
     }
   }
   for (const [name, rules] of orderedGroups(m.policies)) for (const p of rules) {
+    if (p.seq < 1 || p.seq > 16777215) {
+      fail(p, "POLICY_SEQ", "This policy sequence exceeds the EOS route-map range of 1 to 16777215.", /^route-map /i);
+      continue;
+    }
     emit("route-map " + name + " " + p.action + " " + p.seq, p.lines, "Preserve policy evaluation order");
     if (p.prefixList) {
-      if (m.prefixes.some((r) => r.name === p.prefixList && r.prefix.includes(":"))) {
+      if (ipv6Lists.has(p.prefixList)) {
         fail(p, "POLICY_FAMILY", "IPv6 policy binding needs a verified address-family profile.", /^match\s+/i);
       }
       emit("   match ip address prefix-list " + p.prefixList, p.lines, "Bind the original IPv4 prefix filter");
@@ -2106,11 +2736,12 @@ function render2(m, emit, options2, findings, input = []) {
       continue;
     }
     const omitted = /* @__PURE__ */ new Set();
+    const nativeSpeed = m.os === "eos" && p.speed;
     for (const [field2, code, description] of [
       ["media", "EOS_MEDIA", "Media selection"],
       ["speed", "EOS_SPEED", "Speed selection"]
     ]) {
-      if (!p[field2]) continue;
+      if (!p[field2] || field2 === "speed" && nativeSpeed) continue;
       const refs2 = matchingLines(p, input, field2 === "media" ? /^media-type\s+/i : /^speed\s+/i);
       for (const n of refs2) omitted.add(n);
       const kind2 = options2.targetModel === "vEOS" ? "virtual link" : "EOS port";
@@ -2123,11 +2754,13 @@ function render2(m, emit, options2, findings, input = []) {
         message: description + " was not copied to " + p.name + ". Verify speed, optics and negotiation on the mapped " + kind2 + "."
       });
     }
-    const refs = p.lines.filter((n) => !omitted.has(n));
+    const addresses = prefixRefs({ lines: p.lines.filter((n) => !omitted.has(n)) }, input, "interface");
+    const refs = addresses.header;
     portRefs.set(p, refs);
     const line = (s, why) => emit("   " + s, refs, why);
     emit("interface " + p.name, refs, "Use the selected EOS port or logical interface");
     if (p.description) line("description " + p.description);
+    if (nativeSpeed) line("speed " + nativeSpeed, "Keep EOS speed selection after port compatibility checks");
     if (p.shutdown) line("shutdown", "Keep this interface administratively disabled");
     if (p.mode === "access" || p.mode === "trunk") {
       line("switchport mode " + p.mode);
@@ -2150,8 +2783,8 @@ function render2(m, emit, options2, findings, input = []) {
     if (p.vrf) line("vrf " + p.vrf, "Assign VRF before configuring addresses");
     let ipv44 = 0;
     for (const a of p.addresses) {
-      if (a.includes(":")) line("ipv6 address " + a);
-      else line("ip address " + a + (ipv44++ > 0 ? " secondary" : ""), "Keep the host address and CIDR prefix length");
+      if (a.includes(":")) emit("   ipv6 address " + a, addresses.at(a), "Keep the IPv6 host address and prefix");
+      else emit("   ip address " + a + (ipv44++ > 0 ? " secondary" : ""), addresses.at(a), "Keep the host address and CIDR prefix length");
     }
     if (p.aclIn) line("ip access-group " + p.aclIn + " in", "Apply inbound traffic filter");
     if (p.aclOut) line("ip access-group " + p.aclOut + " out", "Apply outbound traffic filter");
@@ -2159,22 +2792,49 @@ function render2(m, emit, options2, findings, input = []) {
     if (!p.shutdown && p.kind !== "loopback") line("no shutdown", "Enable the configured interface on the clean target");
   }
   for (const r of m.routes) {
-    const route = (r.prefix.includes(":") ? "ipv6" : "ip") + " route " + (r.vrf ? "vrf " + r.vrf + " " : "") + r.prefix + " " + r.nextHop;
-    emit(route + (r.distance !== void 0 ? " " + r.distance : ""), r.lines, "Preserve routing table, next hop and prefix");
+    if (r.label !== void 0 && !/^[\w.:-]+$/.test(r.label)) {
+      fail(r, "ROUTE_LABEL", "A static route name must be one supported EOS token. Review it before conversion.");
+      continue;
+    }
+    const fields3 = [r.prefix.includes(":") ? "ipv6" : "ip", "route"];
+    if (r.vrf) fields3.push("vrf", r.vrf);
+    fields3.push(r.prefix);
+    if (r.egress) fields3.push(r.egress);
+    if (r.nextHop) fields3.push(r.nextHop);
+    if (r.distance !== void 0) fields3.push(String(r.distance));
+    if (r.tag !== void 0) fields3.push("tag", String(r.tag));
+    if (r.label) fields3.push("name", r.label);
+    emit(fields3.join(" "), r.lines, "Preserve routing table, prefix, next hop, interface, preference and route attributes");
   }
   if (m.ospf) {
     const o = m.ospf;
-    emit("router ospf " + o.process, o.lines);
-    if (o.routerId) emit("   router-id " + o.routerId, o.lines);
-    for (const net of o.networks) emit("   network " + net.prefix + " area " + net.area, o.lines, "Preserve network selection and area");
+    const refs = prefixRefs(o, input, "ospf");
+    emit("router ospf " + o.process, refs.header);
+    if (o.routerId) emit("   router-id " + o.routerId, refs.header);
+    for (const net of o.networks) emit("   network " + net.prefix + " area " + net.area, refs.at(net.prefix), "Preserve network selection and area");
     for (const p of m.ports) if (p.passive) emit("   passive-interface " + p.name, portRefs.get(p) ?? p.lines, "Suppress OSPF adjacencies on the passive link");
-    if (o.redistributeConnected) emit("   redistribute connected", o.lines);
+    if (o.redistributeConnected) emit("   redistribute connected", refs.header);
   }
   if (m.bgp) {
     const b = m.bgp;
-    emit("router bgp " + b.asn, b.lines);
-    if (b.routerId) emit("   router-id " + b.routerId, b.lines);
-    if (b.maximumPaths !== void 0) emit("   maximum-paths " + b.maximumPaths + " ecmp " + b.maximumPaths, b.lines);
+    const refs = prefixRefs(b, input, "bgp");
+    emit("router bgp " + b.asn, refs.header);
+    const activation = matchingLines(b, input, /^(?:no\s+)?bgp\s+default\s+ipv4-unicast$/i).at(-1);
+    const explicit = activation !== void 0 && /^no\s+/i.test(input[activation - 1].text.trim());
+    if (explicit) emit("   no bgp default ipv4-unicast", [activation], "Require explicit activation of the modeled peers");
+    if (b.routerId) emit("   router-id " + b.routerId, refs.header);
+    const distance = b.distance ?? (supportsDistance(m.os) && m.os !== "eos" ? bgpDistance(m) : void 0);
+    if (distance) emit("   distance bgp " + distance.join(" "), refs.header, "Preserve external, internal and local BGP administrative distances");
+    if (b.maximumPaths !== void 0) {
+      const ecmp = b.ecmpLimit ?? (m.os === "eos" ? void 0 : b.maximumPaths);
+      emit("   maximum-paths " + b.maximumPaths + (ecmp === void 0 ? "" : " ecmp " + ecmp), refs.header, "Preserve parallel routes and the configured forwarding path limit");
+    }
+    const byAddress = /* @__PURE__ */ new Map();
+    for (const port of m.ports) {
+      if (port.vrf || port.shutdown || port.kind === "management") continue;
+      const ipv44 = port.addresses.filter((a) => !a.includes(":"));
+      if (ipv44.length === 1) byAddress.set(ipv44[0].split("/")[0], port.name);
+    }
     for (const p of b.peers) {
       if (p.ip.includes(":")) {
         fail(p, "BGP_IPV6", "The supported EOS peer profile is IPv4 unicast only.");
@@ -2183,14 +2843,22 @@ function render2(m, emit, options2, findings, input = []) {
       const neighbor = (cmd) => emit("   neighbor " + p.ip + " " + cmd, p.lines, "Preserve effective BGP neighbor settings");
       neighbor("remote-as " + p.remoteAs);
       if (p.shutdown) neighbor("shutdown");
-      if (p.updateSource) neighbor("update-source " + p.updateSource);
+      if (p.updateSource) {
+        const name = /^[\d.]+$/.test(p.updateSource) ? byAddress.get(p.updateSource) : p.updateSource;
+        if (!name) fail(p, "BGP_SOURCE", "Resolve the local BGP address to one active interface with exactly one IPv4 address.", /\b(?:update-source|local-address)\s/i);
+        else neighbor("update-source " + name);
+      }
       if (p.community) neighbor("send-community" + (p.community === "all" ? "" : p.community === "both" ? " standard extended" : " " + p.community));
       if (p.in) neighbor("route-map " + p.in + " in");
       if (p.out) neighbor("route-map " + p.out + " out");
     }
     for (const prefix3 of b.networks) {
       if (prefix3.includes(":")) fail(b, "BGP_IPV6", "IPv6 BGP origination requires a verified address-family profile.");
-      else emit("   network " + prefix3, b.lines, "Originate the exact IPv4 network");
+      else emit("   network " + prefix3, refs.at(prefix3), "Originate the exact IPv4 network");
+    }
+    if (explicit && b.peers.length) {
+      emit("   address-family ipv4", [activation], "Enable only verified IPv4 neighbors");
+      for (const p of b.peers) emit("      neighbor " + p.ip + " activate", p.lines, "Activate the IPv4 session");
     }
   }
 }
@@ -2206,6 +2874,46 @@ function portKind(name) {
   if (name.startsWith("Management")) return "management";
   if (name.startsWith("Vlan")) return "svi";
   return "physical";
+}
+function staticRoute2(t, n, ctx) {
+  const head = /^(ip|ipv6) route (?:vrf ([\w.-]+) )?([\da-f:.]+)(?:\/(\d+)| ([\d.]+)) (.+)$/i.exec(t);
+  if (!head) return;
+  const [, family, vrf, network2, cidr, mask, path] = head;
+  const ipv6 = family.toLowerCase() === "ipv6";
+  if (ipv6 !== network2.includes(":") || ipv6 && mask) return;
+  const length = mask ? maskToLength(mask) : Number(cidr);
+  if (length < 0 || length > (ipv6 ? 128 : 32)) {
+    ctx.issue(n, "EOS_ROUTE_MASK", "Supply a contiguous route mask or valid prefix length.");
+    return;
+  }
+  const route = { prefix: network2 + "/" + length, nextHop: "", vrf, lines: [n] };
+  const parts = path.split(" ");
+  if (/^(?:ethernet|et|eth|port-channel|po|vlan|null)$/i.test(parts[0]) && /^\d+(?:\/\d+)*$/.test(parts[1])) {
+    parts.splice(0, 2, parts[0] + parts[1]);
+  }
+  if (/^null0$/i.test(parts[0])) {
+    route.egress = "Null0";
+    parts.shift();
+  } else if (/^(?:ethernet|et|eth|port-channel|po|vlan)\d+(?:\/\d+)*$/i.test(parts[0])) {
+    route.egress = interfaceName(parts.shift());
+  }
+  if (parts[0] && /^[\da-f:.]+$/i.test(parts[0]) && /[.:]/.test(parts[0])) {
+    if (ipv6 !== parts[0].includes(":") || route.egress === "Null0") return;
+    route.nextHop = parts.shift();
+  }
+  if (!route.egress && !route.nextHop) return;
+  if (/^\d+$/.test(parts[0])) route.distance = Number(parts.shift());
+  if (/^tag$/i.test(parts[0]) && /^\d+$/.test(parts[1])) {
+    route.tag = Number(parts[1]);
+    parts.splice(0, 2);
+  }
+  if (parts.length === 2 && /^name$/i.test(parts[0]) && /^[\w.:-]+$/.test(parts[1])) {
+    route.label = parts[1];
+    parts.splice(0, 2);
+  }
+  if (parts.length) return;
+  ctx.model.routes.push(route);
+  ctx.mark(n, route.prefix);
 }
 function parseInterface(p, t, n, ctx) {
   let x;
@@ -2265,7 +2973,7 @@ function parseInterface(p, t, n, ctx) {
 function parseAcl(t, name, seq, lines) {
   const m = /^(?:(\d+) )?(permit|deny) (tcp|udp|icmp|ip) (any|host [\d.]+|[\d.]+\/\d+) (any|host [\d.]+|[\d.]+\/\d+)(?: eq (\d+|ssh|www|https|domain))?$/i.exec(t);
   if (!m || m[6] && !/^(tcp|udp)$/i.test(m[3])) return;
-  const endpoint4 = (s) => s.toLowerCase().replace(/^host (.+)$/, "$1/32");
+  const endpoint5 = (s) => s.toLowerCase().replace(/^host (.+)$/, "$1/32");
   const wellKnown = { ssh: "22", www: "80", https: "443", domain: "53" };
   return {
     lines,
@@ -2273,8 +2981,8 @@ function parseAcl(t, name, seq, lines) {
     seq: m[1] ? Number(m[1]) : seq,
     action: m[2].toLowerCase(),
     protocol: m[3].toLowerCase(),
-    src: endpoint4(m[4]),
-    dst: endpoint4(m[5]),
+    src: endpoint5(m[4]),
+    dst: endpoint5(m[5]),
     port: wellKnown[m[6]?.toLowerCase()] ?? m[6]
   };
 }
@@ -2291,19 +2999,38 @@ function parsePrefix(t, name, seq, lines, v6) {
     le: m[5] ? Number(m[5]) : void 0
   };
 }
-function parseBgp(ctx, t, n, neighbors, groups) {
+function parseBgp(ctx, t, n, state) {
+  const { neighbors, groups: groups2, origins } = state;
   const bgp = ctx.model.bgp;
   let x;
   if (x = /^router-id ([\d.]+)$/i.exec(t)) bgp.routerId = x[1];
+  else if (/^(?:no )?bgp default ipv4-unicast$/i.test(t)) state.defaultActive = !/^no /i.test(t);
   else if (x = /^network ([\d.]+\/\d+)$/i.exec(t)) {
-    if (!bgp.networks.includes(x[1])) bgp.networks.push(x[1]);
+    if (!origins.has(x[1])) {
+      origins.add(x[1]);
+      bgp.networks.push(x[1]);
+    }
+  } else if (x = /^distance bgp (\d+)(?: (\d+) (\d+))?$/i.exec(t)) {
+    bgp.distance = [Number(x[1]), Number(x[2] ?? x[1]), Number(x[3] ?? x[1])];
+    if (bgp.distance.some((d) => d < 1 || d > 255)) ctx.issue(n, "EOS_BGP_DISTANCE", "Use a BGP administrative distance from 1 to 255 for each route class.");
+  } else if (/^(?:no|default) distance bgp$/i.test(t)) {
+    delete bgp.distance;
   } else if (x = /^maximum-paths (\d+)(?: ecmp (\d+))?$/i.exec(t)) {
     bgp.maximumPaths = Number(x[1]);
-    if (x[2] && Number(x[2]) !== bgp.maximumPaths) ctx.issue(n, "EOS_ECMP", "The selected profile cannot represent unequal BGP and forwarding path limits.");
-  } else if (x = /^neighbor ([\w.-]+) (.+)$/i.exec(t)) {
-    const [, id, command] = x;
+    bgp.ecmpLimit = x[2] ? Number(x[2]) : void 0;
+    if (bgp.ecmpLimit !== void 0 && (bgp.ecmpLimit < bgp.maximumPaths || bgp.ecmpLimit > 65535)) {
+      ctx.issue(n, "EOS_ECMP", "The forwarding limit must be at least the BGP parallel path count and fit the target ECMP group.");
+    } else if (ctx.target !== "eos" && bgp.ecmpLimit !== void 0 && bgp.ecmpLimit !== bgp.maximumPaths) {
+      ctx.issue(n, "EOS_ECMP", "The selected profile cannot represent distinct BGP and forwarding path limits.");
+    }
+  } else if (/^(?:no|default) maximum-paths$/i.test(t)) {
+    delete bgp.maximumPaths;
+    delete bgp.ecmpLimit;
+  } else if (x = /^(no )?neighbor ([\w.-]+) (.+)$/i.exec(t)) {
+    const [, negated, id, command] = x;
+    if (negated && !/^(?:activate|shutdown)$/i.test(command)) return false;
     const isGroup = !/^\d+\.\d+\.\d+\.\d+$/.test(id);
-    const store = isGroup ? groups : neighbors;
+    const store = isGroup ? groups2 : neighbors;
     const peer = store.get(id) ?? { ip: id, remoteAs: "", lines: [] };
     if (x = /^remote-as (\d+)$/i.exec(command)) peer.remoteAs = x[1];
     else if (x = /^route-map ([\w.-]+) (in|out)$/i.exec(command)) peer[x[2].toLowerCase() === "in" ? "in" : "out"] = x[1];
@@ -2313,9 +3040,10 @@ function parseBgp(ctx, t, n, neighbors, groups) {
     } else if (/^send-community$/i.test(command)) peer.community = "all";
     else if (/^send-community .*large.*$/i.test(command)) {
       ctx.issue(n, "EOS_LARGE_COMMUNITY", "An explicit subset with large communities needs a verified representation on the target.");
-    } else if (/^shutdown$/i.test(command)) peer.shutdown = true;
+    } else if (/^shutdown$/i.test(command)) peer.shutdown = !negated;
+    else if (/^activate$/i.test(command)) state.activation.set(id, { active: !negated, line: n });
     else if ((x = /^peer[ -]group ([\w.-]+)$/i.exec(command)) && !isGroup) peer.group = x[1];
-    else if (!(isGroup && /^peer[ -]group$/i.test(command)) && !/^activate$/i.test(command)) return false;
+    else if (!(isGroup && /^peer[ -]group$/i.test(command))) return false;
     peer.lines.push(n);
     store.set(id, peer);
     ctx.mark(n, "BGP " + id);
@@ -2328,17 +3056,22 @@ function parseBgp(ctx, t, n, neighbors, groups) {
 function parse2(ctx) {
   const m = ctx.model;
   let scope = { type: "global" };
-  const peers = /* @__PURE__ */ new Map(), groups = /* @__PURE__ */ new Map();
+  const peers = /* @__PURE__ */ new Map(), groups2 = /* @__PURE__ */ new Map();
   const passive = /* @__PURE__ */ new Map();
-  const seq = /* @__PURE__ */ new Map(), vrfEnabled = /* @__PURE__ */ new Set();
+  const seq = /* @__PURE__ */ new Map();
+  const bgpState = { neighbors: peers, groups: groups2, origins: /* @__PURE__ */ new Set(), defaultActive: true, activation: /* @__PURE__ */ new Map() };
+  const vrfByName = /* @__PURE__ */ new Map();
+  const forwarding = /* @__PURE__ */ new Map();
   const definedFilters = /* @__PURE__ */ new Map();
   const vlanMap = /* @__PURE__ */ new Map();
   let vlanWork = 0;
   let routedDefault = false;
+  let ended = false;
   function addPrefix(text, name, n, header, ipv6) {
     const key2 = "p:" + name;
     const r = parsePrefix(text, name, (seq.get(key2) ?? 0) + 10, header === n ? [n] : [header, n], ipv6);
     if (r) {
+      if (r.seq > 65535) ctx.issue(n, "EOS_PREFIX_SEQ", "EOS prefix-list sequence numbers must be in the range 0–65535.");
       seq.set(key2, Math.max(r.seq, seq.get(key2) ?? 0));
       m.prefixes.push(r);
       ctx.mark(n, name);
@@ -2351,7 +3084,12 @@ function parse2(ctx) {
       ctx.omit(n, "Formatting or comment");
       continue;
     }
+    if (ended) {
+      ctx.issue(n, "EOS_TRAILING", "Commands after end may be a second configuration. Supply one complete export.");
+      continue;
+    }
     if (/^(exit|end|configure terminal)$/i.test(t)) {
+      ended = /^end$/i.test(t);
       ctx.omit(n, "EOS mode delimiter");
       scope = { type: "global" };
       continue;
@@ -2371,6 +3109,10 @@ function parse2(ctx) {
           }
           break;
         case "acl": {
+          if (/^(?:\d+ )?remark(?: |$)/i.test(t)) {
+            ctx.omit(n, "Non-executable ACL remark");
+            break;
+          }
           const key2 = "a:" + scope.name;
           const rule = parseAcl(t, scope.name, (seq.get(key2) ?? 0) + 10, [scope.line, n]);
           if (rule) {
@@ -2396,7 +3138,7 @@ function parse2(ctx) {
           break;
         }
         case "bgp":
-          parseBgp(ctx, t, n, peers, groups);
+          parseBgp(ctx, t, n, bgpState);
           break;
         case "ospf": {
           const o = m.ospf;
@@ -2438,15 +3180,17 @@ function parse2(ctx) {
       const ipv6 = x[2].toLowerCase().startsWith("ipv6");
       if (x[3]) {
         const key2 = (ipv6 ? "6:" : "4:") + x[3];
-        if (x[1]) vrfEnabled.delete(key2);
-        else vrfEnabled.add(key2);
+        forwarding.set(key2, { enabled: !x[1], line: n });
       } else m[ipv6 ? "ipv6Routing" : "ipRouting"] = !x[1];
       ctx.mark(n, ipv6 ? "IPv6 forwarding" : "IPv4 forwarding");
     } else if (x = /^vrf (?:instance|definition) ([\w.-]+)$/i.exec(t)) {
       scope = { type: "vrf" };
-      const existing = m.vrfs.find((v) => v.name === x[1]);
-      if (existing) existing.lines.push(n);
-      else m.vrfs.push({ name: x[1], lines: [n] });
+      const v = vrfByName.get(x[1]) ?? { name: x[1], lines: [] };
+      if (!vrfByName.has(x[1])) {
+        m.vrfs.push(v);
+        vrfByName.set(x[1], v);
+      }
+      v.lines.push(n);
       ctx.mark(n, x[1]);
     } else if (x = /^vlan ([\d,-]+)$/i.exec(t)) {
       const ids = expandVlans(x[1]);
@@ -2467,11 +3211,8 @@ function parse2(ctx) {
       });
       scope = { type: "vlan", vlans };
       ctx.mark(n, "VLAN " + x[1]);
-    } else if (x = /^(ip|ipv6) route (?:vrf ([\w.-]+) )?([\da-f:.]+\/\d+) ([\da-f:.]+)(?: (\d+))?$/i.exec(t)) {
-      const ipv6 = x[1].toLowerCase() === "ipv6";
-      if (ipv6 !== x[3].includes(":") || ipv6 !== x[4].includes(":")) continue;
-      m.routes.push({ prefix: x[3], nextHop: x[4], vrf: x[2], distance: x[5] ? Number(x[5]) : void 0, lines: [n] });
-      ctx.mark(n, x[3]);
+    } else if (/^ip(?:v6)? route /i.test(t)) {
+      staticRoute2(t, n, ctx);
     } else if (x = /^ip access-list ([\w.-]+)$/i.exec(t)) {
       definedFilters.set("a:" + x[1], n);
       scope = { type: "acl", name: x[1], line: n };
@@ -2484,8 +3225,9 @@ function parse2(ctx) {
         scope = { type: "prefix", name: x[2], line: n, ipv6 };
         ctx.mark(n, x[2]);
       }
-    } else if (x = /^route-map ([\w.-]+) (permit|deny) (\d+)$/i.exec(t)) {
-      const policy = { name: x[1], action: x[2].toLowerCase(), seq: Number(x[3]), lines: [n] };
+    } else if (x = /^route-map ([\w.-]+)(?: (permit|deny))?(?: (\d+))?$/i.exec(t)) {
+      const policy = { name: x[1], action: (x[2] ?? "permit").toLowerCase(), seq: Number(x[3] ?? 10), lines: [n] };
+      if (policy.seq < 1 || policy.seq > 16777215) ctx.issue(n, "EOS_POLICY_SEQ", "An EOS route-map term needs a sequence number from 1 to 16777215.");
       m.policies.push(policy);
       scope = { type: "policy", policy };
       ctx.mark(n, policy.name);
@@ -2512,6 +3254,15 @@ function parse2(ctx) {
   for (const [key2, n] of definedFilters) {
     if (!seq.has(key2)) ctx.issue(n, "EOS_EMPTY_FILTER", "Supply the missing filter entries. Empty or truncated filters cannot be migrated safely.");
   }
+  for (const [key2, state] of forwarding) {
+    const v = vrfByName.get(key2.slice(2));
+    if (!v) {
+      ctx.issue(state.line, "EOS_VRF_UNDEFINED", "The routing directive needs a defined VRF instance.");
+      continue;
+    }
+    v[key2.startsWith("6:") ? "ipv6Routing" : "ipRouting"] = state.enabled;
+    v.lines.push(state.line);
+  }
   for (const p of m.ports) {
     if ((p.kind === "physical" || p.kind === "bundle") && p.bundle === void 0) p.mode ??= routedDefault ? "routed" : "access";
     const at = (pattern) => settingLine(p, ctx.lines, pattern);
@@ -2521,8 +3272,8 @@ function parse2(ctx) {
       const field2 = p.mode !== "access" && p.access !== void 0 ? /^switchport\s+access\s+vlan/i : /^switchport\s+trunk\s+(?:native|allowed)/i;
       ctx.issue(at(field2), "EOS_PORT_MODE", "Review inactive VLAN settings and explicitly select the intended switchport mode.");
     }
-    if (p.vrf) for (const v6 of new Set(p.addresses.map((ip2) => ip2.includes(":")))) {
-      if (!vrfEnabled.has((v6 ? "6:" : "4:") + p.vrf))
+    if (p.vrf) for (const v6 of new Set(p.addresses.map((ip) => ip.includes(":")))) {
+      if (!forwarding.get((v6 ? "6:" : "4:") + p.vrf)?.enabled)
         ctx.issue(at(v6 ? /^ipv6\s+address\s/i : /^ip\s+address\s/i), "EOS_VRF_ROUTING", "Confirm forwarding for this VRF and address family before migration.");
     }
     const state = passive.get(p.name) ?? passive.get("default");
@@ -2532,20 +3283,26 @@ function parse2(ctx) {
     }
   }
   for (const r of m.routes) {
-    if (r.vrf && !vrfEnabled.has((r.prefix.includes(":") ? "6:" : "4:") + r.vrf)) {
+    if (r.vrf && !forwarding.get((r.prefix.includes(":") ? "6:" : "4:") + r.vrf)?.enabled) {
       ctx.issue(r.lines[0], "EOS_VRF_ROUTING", "Confirm forwarding for this VRF and address family before migrating a route.");
     }
   }
   for (const [name, state] of passive) {
     if (name !== "default" && !m.ports.some((p) => p.name === name)) ctx.issue(state.line, "EOS_PASSIVE_PORT", "OSPF passive-interface refers to an undefined interface.");
   }
+  const usedGroups = /* @__PURE__ */ new Set();
   for (const p of peers.values()) {
-    const base2 = p.group ? groups.get(p.group) : void 0;
+    const base2 = p.group ? groups2.get(p.group) : void 0;
+    if (p.group) usedGroups.add(p.group);
     if (p.group && !base2) ctx.issue(settingLine(p, ctx.lines, /^neighbor\s+\S+\s+peer[ -]group\s+/i), "EOS_PEER_GROUP", "Define the referenced peer group before translation.");
+    const af = bgpState.activation.get(p.ip) ?? (p.group ? bgpState.activation.get(p.group) : void 0);
+    if (!(af?.active ?? bgpState.defaultActive)) {
+      ctx.issue(af?.line ?? p.lines[0], "EOS_BGP_INACTIVE", "An inactive IPv4 neighbor cannot be migrated as an active session. Review address-family activation.");
+    }
     m.bgp.peers.push(base2 ? { ...base2, ...p, remoteAs: p.remoteAs || base2.remoteAs, lines: [...base2.lines, ...p.lines] } : p);
   }
-  for (const group of groups.values()) {
-    if (!m.bgp.peers.some((p) => p.group === group.ip)) ctx.issue(group.lines[0], "EOS_UNUSED_GROUP", "Unattached BGP peer-group settings need separate review.");
+  for (const group of groups2.values()) {
+    if (!usedGroups.has(group.ip)) ctx.issue(group.lines[0], "EOS_UNUSED_GROUP", "Unattached BGP peer-group settings need separate review.");
   }
 }
 
@@ -2564,8 +3321,35 @@ function statements(ctx) {
   let pending = [];
   let spans = [];
   let comment = 0;
+  let limit = false;
   let mode2;
   const fail = (n, reason) => ctx.issue(n, "JUNOS_SYNTAX", reason);
+  function add(leaf) {
+    const { n, words } = leaf;
+    if (limit) return;
+    if (leaves.length >= 3e4) {
+      fail(n, "Expanded Junos statements exceed the supported 30,000-line limit.");
+      limit = true;
+      return;
+    }
+    const open = words.indexOf("[");
+    if (open === -1 && !words.includes("]")) {
+      leaves.push(leaf);
+      return;
+    }
+    const hops = words.slice(open + 1, -1);
+    if (open < 1 || words[open - 1] !== "next-hop" || words.at(-1) !== "]" || !hops.length || !hops.every((h) => /^[a-fA-F0-9.:]+$/.test(h)) || words.indexOf("]") !== words.length - 1) {
+      fail(n, "Only complete static next-hop address lists are supported. Review the list and its order.");
+      return;
+    }
+    const path = words.slice(0, open);
+    if (leaves.length + hops.length > 3e4) {
+      fail(n, "Expanded Junos statements exceed the supported 30,000-line limit.");
+      limit = true;
+      return;
+    }
+    for (const hop of hops) leaves.push({ ...leaf, words: [...path, hop] });
+  }
   for (const line of ctx.lines) {
     const { n, text, skip } = line;
     if (skip) continue;
@@ -2612,16 +3396,20 @@ function statements(ctx) {
     if (hadComment) line.text = tokens.map((t) => t.quoted ? JSON.stringify(t.value) : t.value).join(" ");
     const first = tokens[0].value;
     if (first === "set" || first === "deactivate") {
-      if (mode2 === "tree" || tokens.length < 3 || tokens.length > 128 || tokens.some((t) => !t.quoted && /^[{};[\]]$/.test(t.value))) {
+      if (mode2 === "tree" || tokens.length < 3 || tokens.length > 128 || tokens.some((t) => !t.quoted && /^[{};]$/.test(t.value))) {
         fail(n, "Expected one complete set statement per line. Check lists and mixed input formats.");
         continue;
       }
       mode2 = "set";
       const words = tokens.slice(1).map((t) => t.value);
       if (first === "deactivate") {
+        if (words.includes("[") || words.includes("]")) {
+          fail(n, "Expand deactivation lists to individual paths before conversion.");
+          continue;
+        }
         disabled.add(JSON.stringify(words));
         ctx.omit(n, "Deactivated Junos configuration path");
-      } else leaves.push({ n, words, lines: [n] });
+      } else add({ n, words, lines: [n] });
       continue;
     }
     if (mode2 === "set" || ["delete", "replace:", "activate", "insert", "rename"].includes(first)) {
@@ -2631,17 +3419,13 @@ function statements(ctx) {
     mode2 = "tree";
     for (const token of tokens) {
       const word = token.value;
-      if (token.quoted || !["{", "}", ";", "[", "]"].includes(word)) {
+      if (token.quoted || !["{", "}", ";"].includes(word)) {
         if (pending.length >= 128) {
           fail(n, "Statement too long. Check missing semicolons.");
           return [];
         }
         pending.push(word);
         if (spans.at(-1) !== n) spans.push(n);
-        continue;
-      }
-      if (word === "[" || word === "]") {
-        fail(n, "Expand the Junos list into explicit statements and review policy ordering.");
         continue;
       }
       if (word === "}") {
@@ -2670,7 +3454,7 @@ function statements(ctx) {
         } else {
           const lines = [.../* @__PURE__ */ new Set([...frames.flatMap((f) => f.lines), ...spans, n])];
           for (const line2 of spans) if (line2 !== n) ctx.omit(line2, "Continued Junos statement");
-          leaves.push({ n, words: frames.flatMap((f) => f.words).concat(pending), lines });
+          add({ n, words: frames.flatMap((f) => f.words).concat(pending), lines });
         }
       }
       pending = [];
@@ -2699,7 +3483,7 @@ var v42 = /^(?:\d{1,3}\.){3}\d{1,3}$/;
 var prefix2 = /^(?:\d{1,3}\.){3}\d{1,3}\/\d{1,2}$/;
 function parseBgp2(ctx, leaves, routerId, routerLines = []) {
   const m = ctx.model;
-  const groups = /* @__PURE__ */ new Map();
+  const groups2 = /* @__PURE__ */ new Map();
   const terms = /* @__PURE__ */ new Map();
   const seq = /* @__PURE__ */ new Map();
   const block = (n, msg) => ctx.issue(n, "JUNOS_POLICY", msg);
@@ -2712,8 +3496,8 @@ function parseBgp2(ctx, leaves, routerId, routerLines = []) {
       bgpLines.push(...lines);
       ctx.mark(n, "Autonomous system");
     } else if (w[0] === "protocols" && w[2] === "group" && identifier(w[3])) {
-      const group = groups.get(w[3]) ?? { lines: [], neighbors: /* @__PURE__ */ new Map() };
-      groups.set(w[3], group);
+      const group = groups2.get(w[3]) ?? { lines: [], neighbors: /* @__PURE__ */ new Map() };
+      groups2.set(w[3], group);
       const neighbor = w[4] === "neighbor";
       const [key2, value, ...extra] = w.slice(neighbor ? 6 : 4);
       let settings = group;
@@ -2775,19 +3559,19 @@ function parseBgp2(ctx, leaves, routerId, routerLines = []) {
       ctx.mark(n, w[2]);
     } else block(n, "Unsupported policy or BGP option. Review group inheritance and routing defaults.");
   }
-  if (groups.size) {
+  if (groups2.size) {
     if (!local) block(bgpLines[0], "Specify a global autonomous system for Junos BGP.");
     const bgp = m.bgp = { asn: local ?? "", routerId, lines: [.../* @__PURE__ */ new Set([...bgpLines, ...routerLines])], peers: [], networks: [] };
-    for (const group of groups.values()) {
+    for (const group of groups2.values()) {
       if (!group.neighbors.size) block(group.lines[0], "BGP group has no peer.");
-      for (const [ip2, peer] of group.neighbors) {
+      for (const [ip, peer] of group.neighbors) {
         const remoteAs = peer.as ?? group.as ?? (group.type === "internal" ? local : void 0);
         if (!remoteAs || group.type && group.type === "internal" !== (remoteAs === local)) {
           block(peer.lines.at(-1), "Specify the peer AS and resolve the BGP group type.");
           continue;
         }
         bgp.peers.push({
-          ip: ip2,
+          ip,
           remoteAs,
           in: peer.in ?? group.in,
           out: peer.out ?? group.out,
@@ -2798,13 +3582,13 @@ function parseBgp2(ctx, leaves, routerId, routerLines = []) {
     }
   } else if (local) block(bgpLines[0], "An autonomous system without a BGP group needs manual review.");
   const out = new Set(m.bgp?.peers.map((p) => p.out));
-  for (const [name, ordered] of terms) {
+  for (const [name, ordered2] of terms) {
     let seq2 = 0;
-    const last = [...ordered.values()].at(-1);
+    const last = [...ordered2.values()].at(-1);
     if (!last.action || last.list || last.bgp && !out.has(name)) {
       block(last.lines.at(-1) ?? 1, "Add an explicit terminal action. Junos policy fall-through may differ from a route map.");
     }
-    for (const [termName, t] of ordered) {
+    for (const [termName, t] of ordered2) {
       if (!t.action) {
         block(t.lines.at(-1) ?? 1, "Each active policy term must terminate.");
         continue;
@@ -2830,8 +3614,12 @@ function renderBgp(m, emit, block) {
   }
   const grouped = /* @__PURE__ */ new Map();
   for (const p of m.policies) {
-    if (!identifier(p.name) || p.prefixList && !identifier(p.prefixList) || p.metric != null) {
-      block(p.lines, "Review the policy name, metric or referenced prefix list.", p.metric != null ? /^set\s+metric\b/i : /^(?:route-map|match)\b/i);
+    if (p.metric != null) {
+      block(p.lines, "An explicit route-map metric needs a verified Junos policy action in the attached protocol.", /^set\s+metric\b/i);
+      continue;
+    }
+    if (!identifier(p.name) || p.prefixList && !identifier(p.prefixList)) {
+      block(p.lines, "Review the policy name or referenced prefix list.", /^(?:route-map|match)\b/i);
       continue;
     }
     const rules = grouped.get(p.name) ?? [];
@@ -2861,11 +3649,18 @@ function renderBgp(m, emit, block) {
   if (bgp.maximumPaths != null) block(bgp.lines, "Multipath requires a separately verified Junos path-selection policy.", /^maximum-paths\s+/i);
   emit("set routing-options autonomous-system " + bgp.asn, bgp.lines);
   for (const [i, p] of bgp.peers.entries()) {
-    if (!v42.test(p.ip) || !asn2(p.remoteAs) || p.in && !identifier(p.in) || p.out && !identifier(p.out) || p.shutdown || p.updateSource || p.community !== "both" && p.community !== "all") {
+    if (p.community !== "both" && p.community !== "all") {
       block(
         p.lines,
-        "Verify peer family, community propagation, update source and shutdown state. This profile requires both standard and extended community propagation.",
-        /^neighbor\s+\S+\s+(?:update-source|shutdown|send-community)\b/i
+        "Junos can propagate communities that this source peer does not send. Verify an explicit community policy before migration.",
+        /^neighbor\s+\S+\s+(?:send-community|remote-as)\b/i
+      );
+    }
+    if (!v42.test(p.ip) || !asn2(p.remoteAs) || p.in && !identifier(p.in) || p.out && !identifier(p.out) || p.shutdown || p.updateSource) {
+      block(
+        p.lines,
+        "Verify the BGP peer family, policy identifiers, update source and shutdown state.",
+        /^neighbor\s+\S+\s+(?:update-source|shutdown|remote-as)\b/i
       );
       continue;
     }
@@ -2878,12 +3673,300 @@ function renderBgp(m, emit, block) {
   }
 }
 
+// src/vendors/junos/static.ts
+var destination = (r) => (r.vrf ?? "") + "|" + prefixKey(r.prefix);
+var validPreference = (value) => /^[1-9]\d{0,2}$/.test(value) && Number(value) <= 254;
+var validTag = (value) => /^\d{1,10}$/.test(value) && Number(value) <= 4294967295;
+function parseStatic(ctx, leaves) {
+  const groups2 = /* @__PURE__ */ new Map();
+  const issue = (n, message) => ctx.issue(n, "JUNOS_STATIC", message);
+  for (const { n, lines, words } of leaves) {
+    const vrf = words[0] === "routing-instances" ? words[1] : void 0;
+    const start = vrf ? 3 : 1;
+    const rib = words[start] === "rib" ? words[start + 1] : void 0;
+    const [key2, route, cidr, option, value, ...extra] = words.slice(start + (rib ? 2 : 0));
+    const network2 = prefix(cidr);
+    const v6 = network2?.bits === 128;
+    const expected = (vrf ? vrf + "." : "") + (v6 ? "inet6.0" : "inet.0");
+    if (key2 !== "static" || route !== "route" || !network2 || (rib !== void 0 || v6) && rib !== expected) {
+      issue(n, "Check the static destination and the IPv4 or IPv6 table for this routing instance.");
+      continue;
+    }
+    const id = destination({ prefix: cidr, vrf });
+    const group = groups2.get(id) ?? { paths: /* @__PURE__ */ new Map() };
+    groups2.set(id, group);
+    const qualified = option === "qualified-next-hop";
+    const discard = option === "discard";
+    const fieldOnly = option === "preference" || option === "tag";
+    const attributes = fieldOnly ? [option, value, ...extra] : discard && value !== void 0 ? [value, ...extra] : extra;
+    if (qualified && attributes.length && !(attributes.length === 2 && attributes[0] === "preference" && validPreference(attributes[1])) || !fieldOnly && !discard && (!qualified && option !== "next-hop" || address(value)?.bits !== network2.bits)) {
+      issue(n, "Use a next hop in the destination family or a qualified next hop with a portable preference. Other qualifiers need separate review.");
+      continue;
+    }
+    if (!qualified) {
+      for (let i = 0; i < attributes.length; i += 2) {
+        const attr = attributes[i], raw = attributes[i + 1];
+        if (!(attr === "tag" && validTag(raw) || attr === "preference" && validPreference(raw))) {
+          issue(n, "Use a numeric tag or a route preference between 1 and 254. Review any additional modifiers.");
+          break;
+        }
+        if (group[attr] && group[attr].value !== Number(raw)) {
+          issue(n, "Route tags or preferences conflict. Supply the effective destination configuration.");
+          break;
+        }
+        group[attr] = { value: Number(raw), lines };
+      }
+      if (fieldOnly) {
+        ctx.mark(n, "Static route attributes");
+        continue;
+      }
+    }
+    const nextHop = discard ? "discard" : hostKey(value);
+    const distance = qualified && extra.length ? Number(extra[1]) : void 0;
+    if (group.paths.size && group.paths.has("discard") !== discard) {
+      issue(n, "A discard route and a forwarding route cannot share the same Junos destination.");
+      continue;
+    }
+    const existing = group.paths.get(nextHop);
+    if (existing) {
+      if (existing.qualified !== qualified || existing.route.distance !== distance) {
+        issue(n, "The same next hop has conflicting qualifications or preferences in this routing table.");
+        continue;
+      }
+      existing.route.lines.push(...lines);
+    } else {
+      const route2 = { prefix: cidr, nextHop: discard ? "" : value, vrf, distance, lines: [...lines] };
+      if (discard) route2.egress = "Null0";
+      group.paths.set(nextHop, { route: route2, qualified });
+    }
+    ctx.mark(n, discard ? "Discard route" : qualified ? "Qualified static next hop" : "Static route");
+    if (v6) ctx.model.ipv6Routing = true;
+  }
+  for (const { paths, preference, tag } of groups2.values()) {
+    const attr = preference ?? tag;
+    if (!paths.size && attr) issue(attr.lines.at(-1), "A static route attribute has no active next hop.");
+    for (const { route } of paths.values()) {
+      if (preference && route.distance == null) {
+        route.distance = preference.value;
+        route.lines.push(...preference.lines);
+      }
+      if (tag) {
+        route.tag = tag.value;
+        route.lines.push(...tag.lines);
+      }
+      route.lines = [...new Set(route.lines)].sort((a, b) => a - b);
+      ctx.model.routes.push(route);
+    }
+  }
+}
+function parseForwarding(ctx, policies) {
+  ctx.model.staticEcmp = "single";
+  const declarations = policies.filter(({ words }) => words[0] === "routing-options" && words[1] === "forwarding-table");
+  if (!declarations.length) return policies;
+  const [bind] = declarations;
+  const name = bind.words[3];
+  const rest = policies.filter((p) => p.words[0] !== "routing-options" || p.words[1] !== "forwarding-table");
+  if (declarations.length !== 1 || bind.words.length !== 4 || bind.words[2] !== "export" || !identifier(name)) {
+    for (const item of declarations) ctx.issue(item.n, "JUNOS_FIB", "Review the forwarding-table policy chain. A single static-only ECMP export policy is supported.");
+    return rest;
+  }
+  const attached = ({ words: w }) => w[0] === "policy-options" && w[1] === "policy-statement" && w[2] === name;
+  const rules = rest.filter(attached);
+  let term;
+  let staticMatch = false, loadBalance = false, valid = true;
+  for (const { words: w, n } of rules) {
+    const current = w[3] === "term" ? w[4] : "";
+    const body = w.slice(current ? 5 : 3);
+    if (term !== void 0 && current !== term || current && !identifier(current)) valid = false;
+    term = current;
+    if (body.length === 3 && body[0] === "from" && body[1] === "protocol" && body[2] === "static") staticMatch = true;
+    else if (body.length === 3 && body[0] === "then" && body[1] === "load-balance" && ["per-flow", "per-packet"].includes(body[2])) loadBalance = true;
+    else {
+      ctx.issue(n, "JUNOS_FIB", "Cannot preserve this forwarding-table action or match. Review its impact on all routing tables.");
+      valid = false;
+    }
+  }
+  if (!valid || !staticMatch || !loadBalance) {
+    ctx.issue(bind.n, "JUNOS_FIB", "Only a single forwarding term matching protocol static with per-flow load balancing is modeled.");
+  } else {
+    ctx.model.staticEcmp = "per-flow";
+    ctx.model.staticEcmpLines = [.../* @__PURE__ */ new Set([...rules.flatMap((r) => r.lines), ...bind.lines])];
+    for (const item of [...rules, bind]) ctx.mark(item.n, "Static ECMP forwarding");
+  }
+  return rest.filter((p) => !attached(p));
+}
+function renderStatic(m, emit, findings) {
+  const groups2 = /* @__PURE__ */ new Map();
+  const vrfs = new Set(m.vrfs.map((v) => v.name));
+  for (const route of m.routes) {
+    const { lines, vrf, distance, nextHop, egress, tag } = route;
+    const network2 = prefix(route.prefix);
+    if (route.label) findings.push({
+      severity: "warning",
+      code: "ROUTE_LABEL_OMITTED",
+      lines,
+      message: "The source route name has no verified Junos equivalent. Retain it in the migration documentation."
+    });
+    if (egress && (egress !== "Null0" || nextHop)) {
+      findings.push({
+        severity: "error",
+        code: "JUNOS_TARGET",
+        lines,
+        message: "An interface-constrained next hop requires a verified Junos link type and resolver. Do not remove the interface constraint."
+      });
+      continue;
+    }
+    if (!network2 || !egress && network2.bits !== address(nextHop)?.bits || tag != null && !validTag(String(tag)) || distance != null && !validPreference(String(distance)) || vrf && (!identifier(vrf) || !vrfs.has(vrf))) {
+      findings.push({ severity: "error", code: "JUNOS_TARGET", lines, message: "Review static route preference, next-hop family or missing routing instance." });
+      continue;
+    }
+    const id = destination(route);
+    const group = groups2.get(id) ?? [];
+    group.push(route);
+    groups2.set(id, group);
+  }
+  const multipath = [];
+  for (const group of groups2.values()) {
+    const costs = /* @__PURE__ */ new Map();
+    for (const r of group) {
+      const key2 = r.distance ?? 5;
+      const paths = costs.get(key2) ?? [];
+      paths.push(r);
+      costs.set(key2, paths);
+    }
+    for (const paths of costs.values()) if (paths.length > 1) {
+      for (const path of paths) multipath.push(...path.lines);
+    }
+  }
+  if (m.staticEcmp === "per-flow" || m.os !== "junos" && multipath.length) {
+    const used = new Set(m.policies.map((p) => p.name));
+    let name = "RS-STATIC-ECMP";
+    for (let i = 1; used.has(name); i++) name = "RS-STATIC-ECMP-" + i;
+    const lines = [.../* @__PURE__ */ new Set([...m.staticEcmpLines ?? [], ...multipath])];
+    const term = "set policy-options policy-statement " + name + " term STATIC ";
+    emit(term + "from protocol static", lines, "Limit forwarding-table load balancing to static paths");
+    emit(term + "then load-balance per-packet", lines, "Install equal-cost static next hops for flow-based forwarding on MX");
+    emit("set routing-options forwarding-table export " + name, lines, "Enable the static forwarding-table policy on the clean target");
+    findings.push({
+      code: "JUNOS_ECMP_LAB",
+      severity: "warning",
+      lines,
+      message: "Verify the forwarding-table export policy, active paths and hash behavior on the chosen Junos release before migration."
+    });
+  }
+  for (const group of groups2.values()) {
+    const { vrf, prefix: cidr } = group[0];
+    const scope = vrf ? "routing-instances " + vrf + " " : "";
+    const table2 = cidr.includes(":") ? "rib " + (vrf ? vrf + "." : "") + "inet6.0 " : "";
+    const command = "set " + scope + "routing-options " + table2 + "static route " + cidr + " ";
+    if (group.some((r) => r.tag !== group[0].tag) || group.length > 1 && group.some((r) => r.egress)) {
+      findings.push({
+        severity: "error",
+        code: "JUNOS_TARGET",
+        lines: group.flatMap((r) => r.lines),
+        message: "This destination combines incompatible tags or a discard action with other paths. Junos requires a single destination-level decision."
+      });
+      continue;
+    }
+    const base2 = group.some((r) => r.distance == null) ? void 0 : Math.min(...group.map((r) => r.distance));
+    const plain = group.filter((r) => r.distance === base2);
+    for (const r of plain) emit(command + (r.egress === "Null0" ? "discard" : "next-hop " + r.nextHop), r.lines);
+    if (base2 !== void 0) emit(command + "preference " + base2, plain.flatMap((r) => r.lines), "Set the preference on the base static route");
+    if (group[0].tag != null) emit(command + "tag " + group[0].tag, group.flatMap((r) => r.lines), "Retain the numeric redistribution tag on the destination");
+    for (const r of group) if (r.distance !== base2) {
+      emit(command + "qualified-next-hop " + r.nextHop + " preference " + r.distance, r.lines, "Keep the preference specific to this alternate next hop");
+    }
+  }
+}
+
+// src/vendors/junos/filters.ts
+var protocols = /* @__PURE__ */ new Set(["tcp", "udp", "icmp"]);
+function ipv4Network(value) {
+  const p = prefix(value);
+  return p?.bits === 32 && p.value === p.first;
+}
+function parseFilters(ctx, leaves) {
+  const filters = /* @__PURE__ */ new Map();
+  const fail = (n, message) => ctx.issue(n, "JUNOS_FILTER", message);
+  for (const { n, lines, words: w } of leaves) {
+    const [, family, inet, filter, name, term, id, section, key2, value] = w;
+    if (family !== "family" || inet !== "inet" || filter !== "filter" || term !== "term" || !identifier(name) || !identifier(id)) {
+      fail(n, "Only named, ordered IPv4 filter terms are supported. Verify the address family, term and filter name.");
+      continue;
+    }
+    const terms = filters.get(name) ?? /* @__PURE__ */ new Map();
+    filters.set(name, terms);
+    const item = terms.get(id) ?? { name, seq: (terms.size + 1) * 10, lines: [] };
+    terms.set(id, item);
+    item.lines.push(...lines);
+    if (section === "then" && w.length === 9 && (key2 === "accept" || key2 === "discard")) {
+      const action = key2 === "accept" ? "permit" : "deny";
+      if (item.action && item.action !== action) {
+        fail(n, "A firewall term has conflicting final actions.");
+        continue;
+      }
+      item.action = action;
+    } else if (section === "from" && w.length === 10) {
+      let field2;
+      if (key2 === "source-address" && ipv4Network(value)) field2 = "src";
+      else if (key2 === "destination-address" && ipv4Network(value)) field2 = "dst";
+      else if (key2 === "protocol" && protocols.has(value)) field2 = "protocol";
+      else if (key2 === "destination-port" && /^\d{1,5}$/.test(value) && +value <= 65535) field2 = "port";
+      else {
+        fail(n, "Unsupported firewall match. Supply one IPv4 prefix per side, a supported protocol and an optional numeric destination port.");
+        continue;
+      }
+      if (item[field2] != null && item[field2] !== value) {
+        fail(n, "Multiple conditions on one firewall field require an explicit ordered expansion.");
+        continue;
+      }
+      item[field2] = value;
+    } else {
+      fail(n, "Only terminal accept and discard actions are modeled. Review reject responses, logging, counters and other actions separately.");
+      continue;
+    }
+    ctx.mark(n, name, "Preserve IPv4 filter term order and first-match behavior.");
+  }
+  for (const terms of filters.values()) for (const t of terms.values()) {
+    if (!t.action || t.port != null && t.protocol !== "tcp" && t.protocol !== "udp") {
+      fail(t.lines.at(-1), "Specify an explicit accept or discard action. Port conditions require TCP or UDP.");
+      continue;
+    }
+    ctx.model.acls.push({ ...t, action: t.action, protocol: t.protocol ?? "ip", src: t.src ?? "any", dst: t.dst ?? "any", lines: [...new Set(t.lines)] });
+  }
+}
+function renderFilters(m, emit, block) {
+  const filters = /* @__PURE__ */ new Map();
+  for (const rule of m.acls) {
+    const rules = filters.get(rule.name) ?? [];
+    rules.push(rule);
+    filters.set(rule.name, rules);
+  }
+  for (const [name, rules] of filters) {
+    if (!identifier(name)) {
+      block(rules.flatMap((rule) => rule.lines), "Choose a portable Junos IPv4 filter name.");
+      continue;
+    }
+    for (const r of rules.sort((a, b) => a.seq - b.seq)) {
+      if (r.protocol !== "ip" && !protocols.has(r.protocol) || [r.src, r.dst].some((s) => s !== "any" && !ipv4Network(s)) || r.port != null && (!["tcp", "udp"].includes(r.protocol) || !/^\d{1,5}$/.test(r.port) || +r.port > 65535)) {
+        block(r.lines, "Unsupported IPv4 filter predicate. Review protocols, address prefixes and destination ports.");
+        continue;
+      }
+      const term = "set firewall family inet filter " + name + " term T" + r.seq + " ";
+      if (r.src !== "any") emit(term + "from source-address " + r.src, r.lines);
+      if (r.dst !== "any") emit(term + "from destination-address " + r.dst, r.lines);
+      if (r.protocol !== "ip") emit(term + "from protocol " + r.protocol, r.lines);
+      if (r.port != null) emit(term + "from destination-port " + r.port, r.lines);
+      emit(term + "then " + (r.action === "permit" ? "accept" : "discard"), r.lines, "Preserve first-match order and the implicit final discard");
+    }
+  }
+}
+
 // src/vendors/junos/index.ts
 var physical = /^(?:ge|xe|et|fe)-\d+\/\d+\/\d+(?::\d+)?$/;
 var management = /^(?:em|fxp|me)\d+$/;
 var address2 = /^[\da-fA-F.:]+\/\d{1,3}$/;
 var ipv42 = /^(?:\d{1,3}\.){3}\d{1,3}$/;
-var ip = /^[a-fA-F\d.:]+$/;
 var base = (name) => name.replace(/\.0$/, "");
 function areaId(value) {
   if (/^\d+$/.test(value) && Number(value) <= 4294967295) return Number(value);
@@ -2907,6 +3990,8 @@ function parse3(input) {
   const instances = /* @__PURE__ */ new Map();
   const bindings = [];
   const policies = [];
+  const routes = [];
+  const filters = [];
   let routerId;
   const routerLines = [];
   const unsupported = (n, why) => ctx.issue(n, "JUNOS_UNSUPPORTED", why);
@@ -2943,6 +4028,14 @@ function parse3(input) {
         if (value === "inet6") model.ipv6Routing = true;
         if (detail === "address" && rest.length === 4 && address2.test(prefix3) && prefix3.includes(":") === (value === "inet6")) {
           if (!port.addresses.includes(prefix3)) port.addresses.push(prefix3);
+        } else if (value === "inet" && detail === "filter" && rest.length === 5 && (prefix3 === "input" || prefix3 === "output") && identifier(rest[4])) {
+          if (port.kind !== "physical") {
+            unsupported(n, "A Junos control-plane or management filter needs a separately verified attachment point.");
+            continue;
+          }
+          const direction = prefix3 === "input" ? "aclIn" : "aclOut";
+          if (port[direction] && port[direction] !== rest[4]) ctx.issue(n, "JUNOS_FILTER", "Conflicting filters are bound in the same direction.");
+          port[direction] = rest[4];
         } else if (rest.length !== 2) {
           unsupported(n, "Verify interface address family, filter, MTU or address modifiers before converting this unit.");
           continue;
@@ -2952,16 +4045,18 @@ function parse3(input) {
         continue;
       }
       ctx.mark(n, a);
+    } else if (top === "firewall") {
+      filters.push(leaf);
     } else if (top === "routing-options" && a === "router-id" && words.length === 3 && ipv42.test(b)) {
       if (routerId && routerId !== b) ctx.issue(n, "JUNOS_OVERRIDE", "Conflicting router IDs.");
       routerId = b;
       routerLines.push(...lines);
       ctx.mark(n, "Router ID");
-    } else if (top === "routing-options" && a === "autonomous-system" || top === "policy-options" || top === "protocols" && a === "bgp") {
+    } else if (top === "routing-options" && (a === "autonomous-system" || a === "forwarding-table") || top === "policy-options" || top === "protocols" && a === "bgp") {
       policies.push(leaf);
     } else if (top === "protocols" && a === "ospf" && b === "area" && words[4] === "interface" && (words.length === 6 || words.length === 7 && words[6] === "passive") && areaId(words[3]) >= 0) {
-      const ospf = model.ospf ??= { process: "1", networks: [], lines: [] };
-      ospf.lines.push(...lines);
+      const ospf2 = model.ospf ??= { process: "1", networks: [], lines: [] };
+      ospf2.lines.push(...lines);
       bindings.push({ name: base(words[5]), area: String(areaId(words[3])), passive: words[6] === "passive", leaf });
       ctx.mark(n, "OSPF interface");
     } else if (top === "routing-options" || top === "routing-instances" && identifier(a)) {
@@ -2973,9 +4068,10 @@ function parse3(input) {
           instances.set(vrf, instance);
           model.vrfs.push({ name: vrf, lines: instance.lines });
         }
-        instance.lines.push(...lines);
+        if (!instance.lines.length) instance.lines.push(...lines);
         if (b === "instance-type" && words.length === 4 && words[3] === "virtual-router") {
           instance.declared = true;
+          instance.lines.splice(0, instance.lines.length, ...lines);
           ctx.mark(n, vrf);
           continue;
         }
@@ -2989,18 +4085,7 @@ function parse3(input) {
           continue;
         }
       }
-      const start = vrf ? 3 : 1;
-      const rib = words[start] === "rib" ? words[start + 1] : void 0;
-      const [key2, route, prefix3, next, nextHop, ...extra] = words.slice(start + (rib ? 2 : 0));
-      const isV6 = prefix3?.includes(":");
-      const expectedRib = (vrf ? vrf + "." : "") + (isV6 ? "inet6.0" : "inet.0");
-      if (key2 !== "static" || route !== "route" || !address2.test(prefix3) || next !== "next-hop" || !ip.test(nextHop) || nextHop.includes(":") !== isV6 || extra.length || (rib || isV6) && rib !== expectedRib) {
-        unsupported(n, "Only unqualified next-hop static routes in the matching IPv4 or IPv6 routing table are supported.");
-        continue;
-      }
-      if (isV6) model.ipv6Routing = true;
-      model.routes.push({ prefix: prefix3, nextHop, vrf, lines });
-      ctx.mark(n, "Static route");
+      routes.push(leaf);
     } else {
       unsupported(n, "Unrecognized Junos configuration path. Review this statement before export.");
     }
@@ -3033,7 +4118,9 @@ function parse3(input) {
     model.ospf.routerId = routerId;
     model.ospf.lines.push(...routerLines);
   }
-  parseBgp2(ctx, policies, routerId, routerLines);
+  parseStatic(ctx, routes);
+  parseFilters(ctx, filters);
+  parseBgp2(ctx, parseForwarding(ctx, policies), routerId, routerLines);
   if (routerId && !model.ospf && !model.bgp) {
     ctx.issue(routerLines.at(-1), "JUNOS_ROUTER_ID", "A standalone router ID has no supported routing process. Review it before migrating.", "warning");
   }
@@ -3044,9 +4131,11 @@ function render3(m, emit, _options, findings, input = []) {
     const exact = match(lines, pattern);
     return exact.length ? exact : lines;
   };
+  const blockers = /* @__PURE__ */ new Map();
   const block = (scope, message, pattern) => {
-    const lines = pattern ? refs(scope, pattern) : scope;
-    findings.push({ lines, message, severity: "error", code: "JUNOS_TARGET", primaryLine: lines.length === 1 ? lines[0] : void 0 });
+    const related = blockers.get(message) ?? /* @__PURE__ */ new Set();
+    for (const n of pattern ? refs(scope, pattern) : scope) related.add(n);
+    blockers.set(message, related);
   };
   if (m.hostname && identifier(m.hostname)) emit("set system host-name " + m.hostname, m.hostnameLines);
   else if (m.hostname) block(m.hostnameLines, "Rename the hostname for Junos.");
@@ -3055,23 +4144,36 @@ function render3(m, emit, _options, findings, input = []) {
     if ((v6 ? m.ipv6Routing : m.ipRouting) !== false) continue;
     const disabled = v6 ? /^no\s+ipv6\s+unicast-routing$/i : /^no\s+ip\s+routing$/i;
     const setting = input.findLast((l) => !l.skip && disabled.test(l.text));
-    const related = m.ports.filter((p) => p.addresses.some((a) => a.includes(":") === v6)).flatMap((p) => p.lines);
-    if (v6 && !related.length && !m.routes.some((r) => r.prefix.includes(":"))) {
+    const affected = (item) => m.os !== "eos" || !item.vrf;
+    const related = m.ports.filter((p) => affected(p) && p.addresses.some((a) => a.includes(":") === v6)).flatMap((p) => p.lines);
+    if (!related.length && !m.routes.some((r) => affected(r) && r.prefix.includes(":") === v6) && (v6 || !m.ospf && !m.bgp)) {
       if (setting) findings.push({
         code: "OMITTED_SETTING",
         severity: "warning",
         lines: [setting.n],
         primaryLine: setting.n,
-        message: "The IPv6 forwarding disable command has no direct Junos equivalent. Keep IPv6 absent until isolation is verified."
+        message: "The global " + family + " forwarding disable command has no direct Junos equivalent. Keep this address family out of the default table until isolation is verified."
       });
       continue;
     }
     const fallback = refs(related, v6 ? /^ipv6\s+address\b/i : /^ip\s+address\b/i);
     block(setting ? [setting.n] : fallback, "Disabled " + family + " forwarding needs an explicit Junos isolation plan.");
   }
-  for (const rule of m.acls) block(rule.lines, "Translate and validate the ordered IP ACL as a Junos firewall filter before enabling these interfaces.", /^(?:(?:\d+|access-list\s+\d+)\s+)?(?:permit|deny)\b/i);
+  renderFilters(m, emit, block);
   for (const vlan of m.vlans) block(vlan.lines, "VLANs require a separate bridge-domain design on this MX profile.");
   for (const vrf of m.vrfs) {
+    for (const v6 of [false, true]) {
+      if ((v6 ? vrf.ipv6Routing : vrf.ipRouting) !== false) continue;
+      const disabled = refs(vrf.lines, v6 ? /^no\s+ipv6\s+unicast-routing\s+vrf\b/i : /^no\s+ip\s+routing\s+vrf\b/i);
+      if (m.ports.some((p) => p.vrf === vrf.name && p.addresses.some((a) => a.includes(":") === v6)) || m.routes.some((r) => r.vrf === vrf.name && r.prefix.includes(":") === v6)) {
+        block(disabled, "Do not enable forwarding on a disabled source routing table. Verify the affected instance and address family.");
+      } else findings.push({
+        code: "OMITTED_SETTING",
+        severity: "warning",
+        lines: disabled,
+        message: "This disabled VRF address family is unused. Keep it unconfigured on the Junos target."
+      });
+    }
     if (!identifier(vrf.name)) block(vrf.lines, "Routing instance name is invalid on the target.");
     else emit("set routing-instances " + vrf.name + " instance-type virtual-router", vrf.lines, "Isolate this VRF without MPLS VPN import or export");
   }
@@ -3091,11 +4193,11 @@ function render3(m, emit, _options, findings, input = []) {
       for (const n of exact) findings.push({ code: "OMITTED_SETTING", severity: "warning", object: name, lines: [n], primaryLine: n, message });
     }
     const lines = p.lines.filter((n) => !omitted.has(n));
-    if (!(physical.test(name) || name === "lo0") || !["physical", "loopback"].includes(p.kind) || p.unit && p.unit !== 0 || p.bundle != null || p.lacp || p.mode && p.mode !== "routed" || p.services.length || p.aclIn || p.aclOut) {
+    if (!(physical.test(name) || name === "lo0") || !["physical", "loopback"].includes(p.kind) || p.unit && p.unit !== 0 || p.bundle != null || p.lacp || p.mode && p.mode !== "routed" || p.services.length) {
       block(
         lines,
-        "Only unfiltered routed physical interfaces and lo0 unit 0 can be emitted for this Junos target.",
-        /^(?:ip\s+access-group|channel-group|switchport|service\s+instance)\b/i
+        "Only routed physical interfaces and lo0 unit 0 can be emitted for this Junos target.",
+        /^(?:channel-group|switchport|service\s+instance)\b/i
       );
       continue;
     }
@@ -3126,6 +4228,13 @@ function render3(m, emit, _options, findings, input = []) {
       if (!address2.test(a)) block(exact ?? lines, "Check the interface prefix before emitting Junos syntax.");
       else emit(root + "unit 0 family " + (a.includes(":") ? "inet6" : "inet") + " address " + a, exact ? [...headers, ...modeRefs, ...exact] : lines);
     }
+    for (const [direction, filter] of [["input", p.aclIn], ["output", p.aclOut]]) {
+      if (!filter) continue;
+      const source = bySetting(direction === "input" ? /^ip\s+access-group\s+\S+\s+in$/i : /^ip\s+access-group\s+\S+\s+out$/i);
+      if (!identifier(filter) || p.kind !== "physical" || !p.addresses.some((a) => !a.includes(":"))) {
+        block(source, "Bind a named IPv4 filter to a routed IPv4 data link. Loopback control-plane filters require a separate design.");
+      } else emit(root + "unit 0 family inet filter " + direction + " " + filter, source, "Keep the IPv4 filter on the same traffic direction");
+    }
     if (p.vrf) {
       if (!identifier(p.vrf) || !m.vrfs.some((v) => v.name === p.vrf)) block(lines, "Define a valid routing instance before assigning its interface.", /^(?:ip\s+)?vrf\s+/i);
       else if (p.shutdown) block(lines, "Review disabled routing-instance members and their dependencies on the target release.", /^shut(?:down)?$/i);
@@ -3140,16 +4249,7 @@ function render3(m, emit, _options, findings, input = []) {
       }
     }
   }
-  for (const route of m.routes) {
-    const { lines, vrf, prefix: prefix3, nextHop } = route;
-    if (route.distance != null || !address2.test(prefix3) || !ip.test(nextHop) || nextHop.includes(":") !== prefix3.includes(":") || vrf && (!identifier(vrf) || !m.vrfs.some((v) => v.name === vrf))) {
-      block(lines, "Review static route preference, next-hop family or missing routing instance.");
-      continue;
-    }
-    const scope = vrf ? "routing-instances " + vrf + " " : "";
-    const table2 = prefix3.includes(":") ? "rib " + (vrf ? vrf + "." : "") + "inet6.0 " : "";
-    emit("set " + scope + "routing-options " + table2 + "static route " + prefix3 + " next-hop " + nextHop, lines);
-  }
+  renderStatic(m, emit, findings);
   const rid = m.ospf?.routerId ?? m.bgp?.routerId;
   if (rid) {
     const lines = [...m.ospf?.lines ?? [], ...m.bgp?.lines ?? []];
@@ -3161,6 +4261,10 @@ function render3(m, emit, _options, findings, input = []) {
   if (m.ospf && !ospfCommands.length) block(m.ospf.lines, "Resolve the OSPF network statements to at least one interface.", /^network\s+/i);
   for (const { command, lines } of ospfCommands) emit(command, lines);
   renderBgp(m, emit, block);
+  for (const [message, related] of blockers) {
+    const lines = [...related];
+    findings.push({ lines, message, severity: "error", code: "JUNOS_TARGET", primaryLine: lines.length === 1 ? lines[0] : void 0 });
+  }
 }
 
 // src/vendors/nxos/index.ts
@@ -3169,6 +4273,368 @@ __export(nxos_exports, {
   parse: () => parse4,
   render: () => render4
 });
+
+// src/vendors/nxos/acl.ts
+var validName3 = (name) => /^[\w.-]{1,64}$/.test(name);
+var validSequence = (seq) => Number.isInteger(seq) && seq >= 1 && seq <= 4294967295;
+var validProtocol = (p) => /^(ip|icmp|tcp|udp)$/.test(p);
+var aliases = /* @__PURE__ */ new Map([["www", "80"], ["ssh", "22"], ["https", "443"], ["domain", "53"]]);
+function endpoint4(tokens) {
+  const first = tokens.shift();
+  if (!first) return;
+  if (first === "any") return first;
+  if (first === "host") return tokens.length ? tokens.shift() + "/32" : void 0;
+  if (first.includes("/")) return first;
+  const mask = tokens.shift();
+  const length = mask && wildcardToLength(mask);
+  if (typeof length === "number" && length >= 0) return first + "/" + length;
+}
+function portable(rule) {
+  if (!validName3(rule.name) || !validSequence(rule.seq) || !validProtocol(rule.protocol)) return false;
+  if (rule.port !== void 0 && (!/^(?:tcp|udp)$/.test(rule.protocol) || !/^\d{1,5}$/.test(rule.port) || +rule.port > 65535)) return false;
+  return [rule.src, rule.dst].every((text) => {
+    if (text === "any") return true;
+    const p = prefix(text);
+    return p?.bits === 32 && p.value === p.first;
+  });
+}
+function aclEntry(name, header, n, text, previous) {
+  const parts = text.toLowerCase().split(" ");
+  const seq = /^\d+$/.test(parts[0]) ? Number(parts.shift()) : previous + 10;
+  const action = parts.shift(), protocol = parts.shift();
+  if (action !== "permit" && action !== "deny" || !protocol || !validProtocol(protocol)) return;
+  const src = endpoint4(parts), dst = endpoint4(parts);
+  if (!src || !dst) return;
+  const rule = { name, seq, action, protocol, src, dst, lines: [header, n] };
+  if (parts.length) {
+    if (parts.length !== 2 || parts[0] !== "eq") return;
+    rule.port = aliases.get(parts[1]) ?? parts[1];
+  }
+  return portable(rule) ? rule : void 0;
+}
+function bindAcl(ctx, port, n, text) {
+  const match = /^(no )?ip access-group ([\w.-]+) (in|out)$/i.exec(text);
+  if (!match) return false;
+  const field2 = match[3].toLowerCase() === "in" ? "aclIn" : "aclOut";
+  if (!validName3(match[2])) ctx.issue(n, "NX_ACL_NAME", "Use a valid IPv4 access-list name up to 64 characters.");
+  else if (match[1]) {
+    if (port[field2] !== match[2]) ctx.issue(n, "NX_ACL_REMOVE", "The removed filter does not match the configured attachment. Verify the source state.");
+    else delete port[field2];
+  } else if (port[field2] && port[field2] !== match[2]) ctx.issue(n, "NX_ACL_CONFLICT", "Resolve conflicting access lists in the same direction before conversion.");
+  else port[field2] = match[2];
+  return true;
+}
+function routerPort(p) {
+  return p.kind === "svi" || (p.kind === "physical" || p.kind === "bundle") && p.bundle === void 0 && (p.mode === "routed" || !p.mode && p.addresses.length > 0);
+}
+function formatAddress(s) {
+  return s.endsWith("/32") ? "host " + s.slice(0, -3) : s;
+}
+function emitAcls(m, emit, findings) {
+  const lists = /* @__PURE__ */ new Map();
+  for (const rule of m.acls) {
+    const rules = lists.get(rule.name) ?? [];
+    rules.push(rule);
+    lists.set(rule.name, rules);
+  }
+  const valid = /* @__PURE__ */ new Set();
+  for (const [name, rules] of lists) {
+    rules.sort((a, b) => a.seq - b.seq);
+    const bad = rules.filter((r, i) => !portable(r) || rules[i - 1]?.seq === r.seq);
+    if (bad.length) {
+      findings.push({
+        severity: "error",
+        code: "NX_ACL",
+        lines: [...new Set(bad.flatMap((r) => r.lines))],
+        message: "The ordered IPv4 access list contains an invalid name, sequence or match. Resolve it before attaching the filter."
+      });
+      continue;
+    }
+    const header = rules[0].lines[0];
+    emit("ip access-list " + name, [header], "Create the complete IPv4 ACL before binding it.");
+    for (const rule of rules) {
+      const term = [String(rule.seq), rule.action, rule.protocol, formatAddress(rule.src), formatAddress(rule.dst)];
+      if (rule.port !== void 0) term.push("eq", rule.port);
+      emit("  " + term.join(" "), rule.lines, "Keep the first-match order and exact IPv4 endpoints.");
+    }
+    emit("exit", [header]);
+    valid.add(name);
+  }
+  return valid;
+}
+
+// src/vendors/nxos/bgp.ts
+var nameOk = (s) => /^[\w.-]{1,63}$/.test(s);
+var validPrefix = (r) => nameOk(r.name) && !r.prefix.includes(":") && r.seq >= 1 && r.seq <= 4294967294;
+var validPolicy = (r) => nameOk(r.name) && r.seq >= 1 && r.seq <= 65535 && (!r.prefixList || nameOk(r.prefixList));
+var unique = (lines) => [...new Set(lines)].sort((a, b) => a - b);
+function routingReader(ctx, normalize) {
+  const { model: m, issue, mark, omit } = ctx;
+  let policy;
+  let router, af;
+  let neighbor;
+  const activated = /* @__PURE__ */ new Set();
+  const networks = /* @__PURE__ */ new Set();
+  let feature;
+  function consume(line, n, indent) {
+    let a;
+    if (policy && indent <= policy.indent) policy = void 0;
+    if (router !== void 0 && indent <= router) {
+      router = void 0;
+      neighbor = void 0;
+      af = void 0;
+    }
+    if (neighbor && indent <= neighbor.indent) neighbor = void 0;
+    if (af !== void 0 && indent <= af) af = void 0;
+    if (policy) {
+      const p = policy.rule;
+      if (/^exit$/i.test(line)) {
+        policy = void 0;
+        omit(n, "Route-map boundary");
+        return true;
+      }
+      if ((a = /^match ip address prefix-list ([\w.-]+)$/i.exec(line)) && !p.prefixList) p.prefixList = a[1];
+      else if ((a = /^set local-preference (\d+)$/i.exec(line)) && p.localPref === void 0) p.localPref = +a[1];
+      else if ((a = /^set metric (\d+)$/i.exec(line)) && p.metric === void 0) p.metric = +a[1];
+      else {
+        issue(n, "NX_ROUTING_POLICY", "Review the route map. Only one prefix-list match, local preference and metric per term are modeled.");
+        return true;
+      }
+      p.lines.push(n);
+      mark(n, p.name);
+      return true;
+    }
+    if (router !== void 0 && m.bgp) {
+      const b = m.bgp;
+      const p = neighbor?.peer;
+      if (/^exit(?:-address-family)?$/i.test(line)) {
+        omit(n, "BGP mode boundary");
+        return true;
+      }
+      if (af !== void 0) {
+        if (p) {
+          if (a = /^route-map ([\w.-]{1,63}) (in|out)$/i.exec(line)) {
+            const direction = a[2].toLowerCase();
+            if (p[direction] && p[direction] !== a[1]) issue(n, "NX_BGP_POLICY", "Conflicting route maps for one neighbor direction require review.");
+            else p[direction] = a[1];
+          } else if (a = /^send-community(?: (both|standard|extended))?$/i.exec(line)) {
+            const mode2 = a[1]?.toLowerCase() ?? "standard";
+            p.community = p.community && p.community !== mode2 ? "both" : mode2;
+          } else {
+            issue(n, "NX_BGP_NEIGHBOR_AF", "Unsupported neighbor address-family setting. Check filtering, path attributes and community propagation.");
+            return true;
+          }
+        } else if (a = /^network ([\d.]+\/\d+)$/i.exec(line)) {
+          if (!networks.has(a[1])) {
+            networks.add(a[1]);
+            b.networks.push(a[1]);
+          }
+        } else if ((a = /^distance (\d+) (\d+) (\d+)$/i.exec(line)) && !b.distance) b.distance = [+a[1], +a[2], +a[3]];
+        else if ((a = /^maximum-paths (\d+)$/i.exec(line)) && b.maximumPaths === void 0) b.maximumPaths = +a[1];
+        else {
+          issue(n, "NX_BGP_AF", "Only IPv4 unicast network origination, distances and compatible eBGP path limits are modeled.");
+          return true;
+        }
+      } else if (/^address-family ipv4 unicast$/i.test(line)) {
+        af = indent;
+        if (p) activated.add(p);
+      } else if (p) {
+        if ((a = /^remote-as (\d+)$/i.exec(line)) && !p.remoteAs) p.remoteAs = a[1];
+        else if ((a = /^update-source (.+)$/i.exec(line)) && normalize(a[1])) p.updateSource = normalize(a[1]);
+        else if (/^(no )?shutdown$/i.test(line)) p.shutdown = !/^no /i.test(line);
+        else {
+          issue(n, "NX_BGP_NEIGHBOR", "Review the BGP neighbor scope. A concrete remote AS and supported IPv4 unicast settings are required.");
+          return true;
+        }
+      } else if (a = /^neighbor ([\d.]+)(?: remote-as (\d+))?$/i.exec(line)) {
+        const peer = { ip: a[1], remoteAs: a[2] ?? "", lines: [n] };
+        b.peers.push(peer);
+        neighbor = { peer, indent };
+        mark(n, "BGP neighbor " + peer.ip);
+        return true;
+      } else if (a = /^router-id ([\d.]+)$/i.exec(line)) b.routerId = a[1];
+      else if (/^(?:no )?log-neighbor-changes$/i.test(line)) {
+        omit(n, "BGP neighbor change logging omitted. Review logging on the target.", "setting");
+        return true;
+      } else {
+        issue(n, "NX_BGP", "Only the default routing table with IPv4 unicast and explicit neighbor settings is supported.");
+        return true;
+      }
+      const scope = p ?? b;
+      scope.lines.push(n);
+      mark(n, p ? "BGP neighbor " + p.ip : "BGP");
+      return true;
+    }
+    if (/^feature bgp$/i.test(line)) {
+      if (feature) omit(feature, "Duplicate BGP feature enable command.");
+      feature = n;
+      mark(n, "BGP");
+      return true;
+    }
+    if (a = /^router bgp (\d+)$/i.exec(line)) {
+      if (m.bgp && m.bgp.asn !== a[1]) {
+        issue(n, "NX_BGP", "Multiple BGP processes cannot be combined.");
+        return true;
+      }
+      m.bgp ??= { asn: a[1], lines: [], networks: [], peers: [] };
+      m.bgp.lines.push(n);
+      router = indent;
+      mark(n, "BGP");
+      return true;
+    }
+    if (a = /^ip prefix-list ([\w.-]+) seq (\d+) (permit|deny) ([\d.]+\/\d+)(?: ge (\d+))?(?: le (\d+))?$/i.exec(line)) {
+      const rule = { name: a[1], seq: +a[2], action: a[3].toLowerCase(), prefix: a[4], lines: [n] };
+      if (a[5]) rule.ge = +a[5];
+      if (a[6]) rule.le = +a[6];
+      if (!validPrefix(rule)) issue(n, "NX_PREFIX", "Review the IPv4 prefix-list name and sequence number.");
+      else {
+        m.prefixes.push(rule);
+        mark(n, rule.name);
+      }
+      return true;
+    }
+    if (a = /^route-map ([\w.-]+) (permit|deny)(?: (\d+))?$/i.exec(line)) {
+      const rule = { name: a[1], action: a[2].toLowerCase(), seq: a[3] ? +a[3] : 10, lines: [n] };
+      if (!validPolicy(rule)) issue(n, "NX_ROUTING_POLICY", "Review the route-map name and sequence number.");
+      else {
+        m.policies.push(rule);
+        policy = { rule, indent };
+        mark(n, rule.name);
+      }
+      return true;
+    }
+    return false;
+  }
+  function finish() {
+    if (!m.bgp) {
+      if (feature) omit(feature, "The BGP feature has no associated routing process. Verify feature enablement separately.", "setting");
+      return;
+    }
+    if (!feature) issue(m.bgp.lines[0], "NX_BGP_FEATURE", "Confirm the source BGP feature is enabled.");
+    else m.bgp.lines.push(feature);
+    for (const peer of m.bgp.peers) if (!activated.has(peer)) {
+      issue(peer.lines[0], "NX_BGP_ACTIVATION", "A neighbor without an explicit IPv4 unicast address family cannot be activated implicitly.");
+    }
+    if (m.bgp.maximumPaths !== void 0 && (m.bgp.maximumPaths > 64 || m.bgp.peers.some((p) => p.remoteAs === m.bgp.asn))) {
+      issue(m.bgp.lines[0], "NX_BGP_PATHS", "Separate iBGP and eBGP path limits or more than 64 paths require a verified profile.");
+    }
+  }
+  return { consume, finish };
+}
+function groups(rules) {
+  const result = /* @__PURE__ */ new Map();
+  for (const r of rules.toSorted((a, b) => a.seq - b.seq)) {
+    const entries = result.get(r.name) ?? [];
+    entries.push(r);
+    result.set(r.name, entries);
+  }
+  return result;
+}
+function emitPolicies(m, emit, findings) {
+  const seen = /* @__PURE__ */ new Map();
+  for (const [name, rules] of groups(m.prefixes)) {
+    const key2 = name.toLowerCase();
+    if (rules.some((r) => !validPrefix(r)) || seen.has(key2)) {
+      findings.push({
+        severity: "error",
+        code: "NX_PREFIX",
+        object: name,
+        lines: unique(rules.flatMap((r) => r.lines)),
+        message: "Verify unique case-insensitive names, IPv4 address family and supported prefix-list sequences."
+      });
+      continue;
+    }
+    seen.set(key2, name);
+    for (const r of rules) {
+      const fields3 = ["ip prefix-list", name, "seq", String(r.seq), r.action, r.prefix];
+      if (r.ge !== void 0) fields3.push("ge", String(r.ge));
+      if (r.le !== void 0) fields3.push("le", String(r.le));
+      emit(fields3.join(" "), r.lines, "Preserve prefix order and exact permitted length bounds.");
+    }
+  }
+  for (const [name, rules] of groups(m.policies)) {
+    if (rules.some((r) => !validPolicy(r) || r.prefixList && seen.get(r.prefixList.toLowerCase()) !== r.prefixList)) {
+      findings.push({
+        severity: "error",
+        code: "NX_ROUTING_POLICY",
+        object: name,
+        lines: unique(rules.flatMap((r) => r.lines)),
+        message: "Verify the route-map sequence, identifier and each referenced IPv4 prefix list."
+      });
+      continue;
+    }
+    for (const r of rules) {
+      emit("route-map " + name + " " + r.action + " " + r.seq, r.lines);
+      if (r.prefixList) emit("  match ip address prefix-list " + r.prefixList, r.lines);
+      if (r.localPref !== void 0) emit("  set local-preference " + r.localPref, r.lines);
+      if (r.metric !== void 0) emit("  set metric " + r.metric, r.lines);
+      emit("exit", r.lines);
+    }
+  }
+}
+function emitBgp(m, emit, findings, input) {
+  const b = m.bgp;
+  if (!b) return;
+  const lines = unique([...b.lines, ...b.peers.flatMap((p) => p.lines)]);
+  if (b.maximumPaths !== void 0 && (b.maximumPaths > 64 || b.peers.some((p) => p.remoteAs === b.asn)) || b.ecmpLimit !== void 0 && b.ecmpLimit !== b.maximumPaths) {
+    findings.push({
+      severity: "error",
+      code: "NX_BGP",
+      lines,
+      message: "Separate iBGP and eBGP path limits, unequal ECMP limits or more than 64 paths require a verified profile."
+    });
+    return;
+  }
+  const refs = (pattern) => b.lines.filter((n) => pattern.test(input[n - 1]?.text.trim() ?? ""));
+  const headers = refs(/^(?:feature bgp|router bgp\s)/i);
+  if (!headers.length) headers.push(b.lines[0]);
+  const origin2 = (pattern) => {
+    const matches = refs(pattern);
+    return matches.length ? matches : headers;
+  };
+  const networks = /* @__PURE__ */ new Map();
+  for (const line of b.lines) {
+    const addr = /^network\s+([\d.]+)/i.exec(input[line - 1]?.text.trim() ?? "")?.[1];
+    if (addr) {
+      const group = networks.get(addr) ?? [];
+      group.push(line);
+      networks.set(addr, group);
+    }
+  }
+  emit("router bgp " + b.asn, headers);
+  if (b.routerId) emit("  router-id " + b.routerId, origin2(/^(?:bgp )?router-id\s/i));
+  emit("  address-family ipv4 unicast", origin2(/^address-family ipv4/i));
+  if (b.distance || supportsDistance(m.os) && m.os !== "nxos") {
+    emit("    distance " + bgpDistance(m).join(" "), origin2(/^distance\s/i), "Keep BGP route preferences across OS defaults.");
+  }
+  if (b.maximumPaths !== void 0) emit("    maximum-paths " + b.maximumPaths, origin2(/^maximum-paths\s/i));
+  for (const prefix3 of b.networks) emit("    network " + prefix3, networks.get(prefix3.split("/")[0]) ?? headers);
+  emit("  exit", headers);
+  for (const p of b.peers) {
+    if (p.community === "all" || p.updateSource && !/^(?:Ethernet\d+\/\d+|Loopback\d+|Vlan\d+|Port-Channel\d+)$/i.test(p.updateSource)) {
+      findings.push({
+        severity: "error",
+        code: "NX_BGP_NEIGHBOR",
+        lines: unique(p.lines),
+        object: p.ip,
+        message: p.community === "all" ? "Large-community propagation is unverified. Standard and extended communities alone are insufficient." : "A BGP update source must map to a supported interface."
+      });
+      continue;
+    }
+    emit("  neighbor " + p.ip + " remote-as " + p.remoteAs, p.lines);
+    if (p.shutdown) emit("    shutdown", p.lines);
+    if (p.updateSource) emit("    update-source " + p.updateSource, p.lines);
+    emit("    address-family ipv4 unicast", p.lines);
+    if (p.community) emit("      send-community " + p.community, p.lines);
+    if (p.in) emit("      route-map " + p.in + " in", p.lines);
+    if (p.out) emit("      route-map " + p.out + " out", p.lines);
+    emit("    exit", p.lines);
+    emit("  exit", p.lines);
+  }
+  emit("exit", headers);
+}
+
+// src/vendors/nxos/index.ts
 function portName2(s) {
   const m = /^(ethernet|eth|port-channel|po|vlan|loopback|lo|mgmt)\s*(\d+(?:\/\d+){0,2})$/i.exec(s);
   if (!m) return;
@@ -3193,18 +4659,44 @@ function vlanList(s) {
   }
   return expandVlans(s);
 }
-function parseStatic(line, n, vrf, m, issue) {
-  const a = /^(ip|ipv6) route ([\da-f:.]+)(?:\/(\d{1,3})| ([\d.]+)) ([\da-f:.]+)(?: (\d{1,3}))?$/i.exec(line);
+function parseStatic2(line, n, vrf, m, issue) {
+  const a = /^(ip|ipv6) route ([\da-f:.]+)(?:\/(\d{1,3})| ([\d.]+)) (.+)$/i.exec(line);
   if (!a) return false;
   const v6 = a[1].toLowerCase() === "ipv6";
   const len = a[3] ? Number(a[3]) : maskToLength(a[4]);
-  if (len < 0 || len > (v6 ? 128 : 32) || a[2].includes(":") !== v6 || a[5].includes(":") !== v6 || a[6] && (+a[6] > 255 || +a[6] < 1)) {
-    issue(n, "NX_ROUTE", "Invalid static route family, prefix length, or preference.");
+  const invalid2 = () => {
+    issue(n, "NX_ROUTE", "Check the static route family, network, next hop, outgoing interface, name, tag and preference.");
     return true;
-  }
-  const route = { prefix: a[2] + "/" + len, nextHop: a[5], lines: [n] };
+  };
+  if (len < 0 || len > (v6 ? 128 : 32) || a[2].includes(":") !== v6 || v6 && a[4]) return invalid2();
+  const route = { prefix: a[2] + "/" + len, nextHop: "", lines: [n] };
   if (vrf) route.vrf = vrf.name;
-  if (a[6]) route.distance = +a[6];
+  const fields3 = a[5].split(" ");
+  function takeEgress() {
+    const token = fields3[0];
+    if (!token) return;
+    const separated = /^(?:eth(?:ernet)?|po(?:rt-channel)?|vlan|null)$/i.test(token);
+    const name = separated ? token + fields3[1] : token;
+    const port = portName2(name);
+    if (/^null0$/i.test(name)) route.egress = "Null0";
+    else if (port && ["physical", "svi", "bundle"].includes(port[1])) route.egress = port[0];
+    else return;
+    fields3.splice(0, separated ? 2 : 1);
+  }
+  takeEgress();
+  if (/^[\da-f:.]+$/i.test(fields3[0] ?? "") && /[.:]/.test(fields3[0])) {
+    route.nextHop = fields3.shift();
+    if (route.nextHop.includes(":") !== v6 || route.egress === "Null0") return invalid2();
+    if (!route.egress && v6) takeEgress();
+  }
+  if (!route.nextHop && !route.egress) return invalid2();
+  while (fields3.length) {
+    const option = fields3.shift().toLowerCase();
+    if (option === "name" && !route.label && /^[\w.-]{1,32}$/.test(fields3[0] ?? "")) route.label = fields3.shift();
+    else if (option === "tag" && route.tag === void 0 && /^\d{1,10}$/.test(fields3[0] ?? "") && +fields3[0] <= 4294967295) route.tag = Number(fields3.shift());
+    else if (/^\d{1,3}$/.test(option) && +option >= 1 && +option <= 255 && route.distance === void 0) route.distance = +option;
+    else return invalid2();
+  }
   m.routes.push(route);
   return true;
 }
@@ -3217,14 +4709,16 @@ function portSetting(line, port, n, issue) {
   else if (a = /^vrf member ([\w.-]{1,32})$/i.exec(line)) {
     if (port.addresses.length && a[1] !== port.vrf) issue(n, "NX_VRF_ORDER", "Selecting a VRF after addressing may clear the addresses. Place VRF membership first.");
     port.vrf = a[1];
-  } else if (a = /^(ip|ipv6) address ([\da-f:.]+)(?:\/(\d{1,3})| ([\d.]+))$/i.exec(line)) {
+  } else if (a = /^(ip|ipv6) address ([\da-f:.]+)(?:\/(\d{1,3})| ([\d.]+))( secondary)?$/i.exec(line)) {
     const v6 = a[1].toLowerCase() === "ipv6";
     const len = a[3] ? Number(a[3]) : maskToLength(a[4]);
     if (len < 0 || len > (v6 ? 128 : 32) || a[2].includes(":") !== v6) issue(n, "NX_ADDRESS", "Verify address family and subnet mask.");
     else {
       const addr = a[2] + "/" + len;
-      if (port.addresses.some((x) => x.includes(":") === v6 && !v6 && x !== addr)) issue(n, "NX_SECONDARY", "An additional IPv4 address requires explicit secondary semantics.");
-      if (!port.addresses.includes(addr)) port.addresses.push(addr);
+      const primary = port.addresses.find((x) => !x.includes(":"));
+      if (a[5] && (v6 || !primary || primary === addr)) issue(n, "NX_SECONDARY", "A secondary address requires a distinct primary IPv4 address first.");
+      else if (!a[5] && !v6 && primary && primary !== addr) issue(n, "NX_SECONDARY", "An additional IPv4 address requires explicit secondary semantics.");
+      else if (!port.addresses.includes(addr)) port.addresses.push(addr);
     }
   } else if (/^no (?:ip|ipv6) address$/i.test(line)) port.addresses = port.addresses.filter((x) => x.includes(":") !== (lower === "no ipv6 address"));
   else if (lower === "no switchport") {
@@ -3322,6 +4816,12 @@ function parse4(ctx) {
   const bareSwitchports = /* @__PURE__ */ new Set();
   const vlanMap = /* @__PURE__ */ new Map();
   const vrfMap = /* @__PURE__ */ new Map();
+  const aclSequences = /* @__PURE__ */ new Map();
+  const aclSlots = /* @__PURE__ */ new Set();
+  const aclHeaders = /* @__PURE__ */ new Map();
+  const ospfPorts = /* @__PURE__ */ new Map();
+  const routing = routingReader(ctx, (s) => portName2(s)?.[0]);
+  let passiveDefault = false;
   let scope = {};
   let defaultMode = "routed";
   let defaultShut = false;
@@ -3332,6 +4832,10 @@ function parse4(ctx) {
     const line = /^description\s/i.test(text) ? text.trim() : text.trim().replace(/\s+/g, " ");
     const lower = line.toLowerCase();
     let a;
+    if (routing.consume(line, n, indent)) {
+      scope = {};
+      continue;
+    }
     if (/^(?:!.*|end|exit|configure terminal)$/i.test(line)) {
       scope = {};
       omit(n, "CLI mode boundary");
@@ -3344,6 +4848,61 @@ function parse4(ctx) {
     if (/^(?:feature vpc|vpc|peer-keepalive|peer-gateway|peer-switch)(?: |$)/i.test(line)) {
       issue(n, "NX_VPC", "vPC needs a separate two-switch design including peer link, keepalive and failover. Automatic conversion is blocked.");
       scope = {};
+      continue;
+    }
+    if (scope.acl && (indent > (scope.indent ?? 0) || /^(?:\d+ )?(?:permit|deny|remark) /i.test(line))) {
+      const { name, header } = scope.acl;
+      const previous = aclSequences.get(name) ?? 0;
+      const remark = /^(?:(\d+) )?remark /i.exec(line);
+      const term = remark ? void 0 : aclEntry(name, header, n, line, previous);
+      if (!term && !remark) {
+        issue(n, "NX_ACL_TERM", "Only complete IPv4 permit or deny terms with supported address and destination-port matches can be translated.");
+        continue;
+      }
+      const seq = term?.seq ?? (remark?.[1] ? +remark[1] : previous + 10);
+      const slot = name + ":" + seq;
+      if (seq < 1 || seq > 4294967295 || aclSlots.has(slot)) {
+        issue(n, "NX_ACL_SEQUENCE", "Each ACL entry, including a remark, needs a unique sequence number from 1 to 4294967295.");
+        continue;
+      }
+      aclSlots.add(slot);
+      aclSequences.set(name, Math.max(previous, seq));
+      if (!term) {
+        omit(n, "ACL remark omitted. Review its documentation separately.", "setting");
+        continue;
+      }
+      m.acls.push(term);
+      aclHeaders.delete(header);
+      mark(n, name);
+      continue;
+    }
+    if (a = /^ip access-list ([\w.-]{1,64})$/i.exec(line)) {
+      scope = { acl: { name: a[1], header: n }, indent };
+      aclHeaders.set(n, a[1]);
+      mark(n, a[1]);
+      continue;
+    }
+    if (a = /^router ospf ([1-9]\d{0,4})$/i.exec(line)) {
+      if (+a[1] > 65535 || m.ospf && m.ospf.process !== a[1]) {
+        scope = {};
+        issue(n, "NX_OSPF_PROCESS", "Use a single numeric OSPFv2 process ID from 1 to 65535.");
+        continue;
+      }
+      m.ospf ??= { process: a[1], networks: [], lines: [] };
+      m.ospf.lines.push(n);
+      scope = { ospf: true, indent };
+      mark(n, "OSPF");
+      continue;
+    }
+    if (scope.ospf && m.ospf && (indent > (scope.indent ?? 0) || /^(?:router-id |(?:no )?passive-interface )/i.test(line))) {
+      if (a = /^router-id ([\d.]+)$/i.exec(line)) m.ospf.routerId = a[1];
+      else if (/^(no )?passive-interface default$/i.test(line)) passiveDefault = !lower.startsWith("no ");
+      else {
+        issue(n, "NX_OSPF_SCOPE", "This OSPFv2 command requires separate validation. Check the routing table, redistribution and process defaults.");
+        continue;
+      }
+      m.ospf.lines.push(n);
+      mark(n, "OSPF");
       continue;
     }
     if (a = /^interface (.+)$/i.exec(line)) {
@@ -3396,7 +4955,7 @@ function parse4(ctx) {
       mark(n, "hostname");
       continue;
     }
-    if (a = /^feature (lacp|interface-vlan)$/i.exec(line)) {
+    if (a = /^feature (lacp|interface-vlan|ospf)$/i.exec(line)) {
       scope = {};
       const id = a[1].toLowerCase();
       const previous = features.get(id);
@@ -3422,12 +4981,30 @@ function parse4(ctx) {
       continue;
     }
     const nested = scope.vrf && indent > (scope.indent ?? 0) ? scope.vrf : void 0;
-    if (parseStatic(line, n, nested, m, issue)) {
+    if (parseStatic2(line, n, nested, m, issue)) {
       if (!nested) scope = {};
       mark(n, nested?.name ?? "Static routes");
       continue;
     }
-    if (scope.port && portSetting(line, scope.port, n, issue)) {
+    if (scope.port && (a = /^ip router ospf ([1-9]\d{0,4}) area ([\d.]+)$/i.exec(line))) {
+      const p = scope.port;
+      if (areaNumber(a[2]) === void 0 || p.ospfArea !== void 0 && (areaNumber(p.ospfArea) !== areaNumber(a[2]) || ospfPorts.get(p)?.process !== a[1])) {
+        issue(n, "NX_OSPF_AREA", "Check the OSPF area and resolve conflicting area or process assignments.");
+        continue;
+      }
+      p.ospfArea = a[2];
+      ospfPorts.set(p, { process: a[1], line: n });
+      p.lines.push(n);
+      mark(n, p.name);
+      continue;
+    }
+    if (scope.port && /^(no )?ip ospf passive-interface$/i.test(line)) {
+      scope.port.passive = !lower.startsWith("no ");
+      scope.port.lines.push(n);
+      mark(n, scope.port.name);
+      continue;
+    }
+    if (scope.port && (bindAcl(ctx, scope.port, n, line) || portSetting(line, scope.port, n, issue))) {
       if (/^(no )?shut(?:down)?$/i.test(line)) explicitState.add(scope.port);
       if (lower === "switchport") bareSwitchports.add(scope.port);
       else if (/^(?:no switchport|switchport mode )/.test(lower)) bareSwitchports.delete(scope.port);
@@ -3457,6 +5034,16 @@ function parse4(ctx) {
   }
   const bundles = new Map(m.ports.filter((p) => p.kind === "bundle").map((p) => [Number(p.name.slice(12)), p]));
   const usedFeatures = /* @__PURE__ */ new Set();
+  routing.finish();
+  for (const n of aclHeaders.keys()) issue(n, "NX_ACL_EMPTY", "An empty access list cannot be safely activated or omitted.");
+  if (m.ospf) {
+    const feature = features.get("ospf");
+    if (feature) {
+      usedFeatures.add("ospf");
+      m.ospf.lines.push(feature);
+    } else issue(m.ospf.lines[0], "NX_OSPF_FEATURE", "Confirm feature ospf is enabled before translating OSPFv2.");
+    if (!ospfPorts.size) issue(m.ospf.lines[0], "NX_OSPF_EMPTY", "No interface participates in the selected OSPFv2 process.");
+  }
   for (const p of m.ports) {
     const parent = p.bundle !== void 0 ? bundles.get(p.bundle) : void 0;
     if (parent?.mode === "trunk" && bareSwitchports.has(p) && p.access === void 0) delete p.mode;
@@ -3466,6 +5053,22 @@ function parse4(ctx) {
     if (!explicitState.has(p) && (p.kind === "physical" || p.kind === "svi")) {
       p.shutdown = p.kind === "svi" || (p.mode ?? parent?.mode ?? defaultMode) === "routed" || defaultShut;
       issue(p.lines[0], "NX_DEFAULT_STATE", "No explicit admin state. Check the Nexus system defaults before lab testing.", "info");
+    }
+    const membership = ospfPorts.get(p);
+    if (membership) {
+      if (membership.process !== m.ospf?.process || p.vrf || !routerPort(p) && p.kind !== "loopback") {
+        issue(membership.line, "NX_OSPF_INTERFACE", "OSPFv2 requires the declared process and a default-table routed interface.");
+      }
+      p.passive ??= passiveDefault;
+    } else if (p.passive !== void 0) {
+      issue(
+        origin(p, ctx.lines, /^(no )?ip ospf passive-interface$/i).primaryLine ?? p.lines[0],
+        "NX_OSPF_PASSIVE",
+        "Confirm the associated OSPF area before translating this passive state."
+      );
+    }
+    if ((p.aclIn || p.aclOut) && !routerPort(p)) {
+      for (const binding of scopedLines(p, ctx.lines, /^ip\s+access-group\s/i)) issue(binding, "NX_ACL_PORT", "Preserve IPv4 router filters only on supported routed interfaces. Check port ACL semantics separately.");
     }
     const required = p.kind === "svi" ? "interface-vlan" : p.lacp && p.lacp !== "on" ? "lacp" : void 0;
     if (required) {
@@ -3492,31 +5095,16 @@ function render4(m, emit, _options, findings, input = []) {
     const refs = [...new Set(lines)].sort((a, b) => a - b);
     findings.push({ severity: "error", lines: refs, code, message, object });
   };
-  const unsupported = (rules, code, label2) => {
-    const scopes = /* @__PURE__ */ new Map();
-    for (const rule of rules) {
-      const group = scopes.get(rule.name) ?? [];
-      for (const n of rule.lines) group.push(n);
-      scopes.set(rule.name, group);
-    }
-    for (const [name, lines] of scopes) block(lines, code, label2 + " requires separate NX-OS translation. Review every term and its references.", name);
-  };
   validate(m, fail, input);
-  if (m.bgp) block(
-    [...m.bgp.lines, ...m.bgp.peers.flatMap((peer) => peer.lines)],
-    "NX_BGP",
-    "BGP translation is unavailable in this NX-OS profile. Review the process, peers, advertised routes and policies.",
-    "BGP"
-  );
-  if (m.ospf) block(
-    m.ospf.lines,
+  const ospf2 = m.ospf;
+  const ospfPorts = m.ports.filter((p) => p.ospfArea !== void 0);
+  const supportedOspf = ospf2 && !ospf2.redistributeConnected && /^[1-9]\d{0,4}$/.test(ospf2.process) && +ospf2.process <= 65535 && ospfPorts.length > 0;
+  if (ospf2 && !supportedOspf) block(
+    ospf2.lines,
     "NX_OSPF",
-    "OSPF translation is unavailable in this NX-OS profile. Review areas, neighbor formation and redistribution.",
+    "This NX-OS profile requires a single numeric OSPFv2 process with active area assignments and no redistribution.",
     "OSPF"
   );
-  unsupported(m.acls, "NX_ACL", "This access list");
-  unsupported(m.prefixes, "NX_PREFIX", "This prefix list");
-  unsupported(m.policies, "NX_ROUTING_POLICY", "This route map");
   for (const ipv6 of [false, true]) {
     if ((ipv6 ? m.ipv6Routing : m.ipRouting) !== false) continue;
     const routes = m.routes.filter((r) => !r.vrf && r.prefix.includes(":") === ipv6);
@@ -3529,6 +5117,22 @@ function render4(m, emit, _options, findings, input = []) {
     block(refs, "NX_FORWARDING", "Verify " + (ipv6 ? "IPv6" : "IPv4") + " forwarding on the source. The destination must not enable unintended routing.");
   }
   if (m.hostname) emit("hostname " + m.hostname, m.hostnameLines);
+  if (m.bgp) emit("feature bgp", [m.bgp.lines[0]], "Enable BGP before configuring the routing process.");
+  emitPolicies(m, emit, findings);
+  const acls = emitAcls(m, emit, findings);
+  if (ospf2 && supportedOspf) {
+    const process2 = scopedLines(ospf2, input, /^(?:feature ospf|router ospf\s)/i);
+    emit("feature ospf", process2, "Enable OSPFv2 before declaring the routing process.");
+    emit("router ospf " + ospf2.process, process2);
+    if (ospf2.routerId) emit("  router-id " + ospf2.routerId, scopedLines(ospf2, input, /^router-id\s/i));
+    emit("exit", process2);
+    if (m.os !== "nxos") findings.push({
+      code: "NX_OSPF_COST",
+      severity: "warning",
+      lines: process2,
+      message: "Verify OSPF reference bandwidth, link costs, router ID and designated-router election against the original lab before relying on path selection."
+    });
+  }
   const lacp = m.ports.filter((p) => p.lacp && p.lacp !== "on");
   if (lacp.length) emit("feature lacp", lacp.flatMap((p) => scopedLines(p, input, /^channel-group\s/i)), "Enable LACP before adding members.");
   const svis = m.ports.filter((p) => p.kind === "svi");
@@ -3545,8 +5149,8 @@ function render4(m, emit, _options, findings, input = []) {
     emit("exit", v.lines);
   }
   const bundles = new Map(m.ports.filter((p) => p.kind === "bundle").map((p) => [Number(p.name.match(/\d+$/)?.[0]), p]));
-  const ordered = [...m.ports].sort((a, b) => Number(b.kind === "bundle") - Number(a.kind === "bundle"));
-  for (const p of ordered) {
+  const ordered2 = [...m.ports].sort((a, b) => Number(b.kind === "bundle") - Number(a.kind === "bundle"));
+  for (const p of ordered2) {
     const parent = p.bundle !== void 0 ? bundles.get(p.bundle) : void 0;
     const n = p.lines[0];
     const incompatible = portName2(p.name)?.[1] !== p.kind;
@@ -3557,29 +5161,23 @@ function render4(m, emit, _options, findings, input = []) {
       "This Ethernet service needs separate verification on the NX-OS target.",
       p.name
     );
-    if (p.aclIn) block(
-      scopedLines(p, input, /^ip\s+access-group\s+\S+\s+in$/i),
-      "NX_INTERFACE",
-      "The inbound access list binding cannot be translated to this NX-OS profile.",
-      p.name
-    );
-    if (p.aclOut) block(
-      scopedLines(p, input, /^ip\s+access-group\s+\S+\s+out$/i),
-      "NX_INTERFACE",
-      "The outbound access list binding cannot be translated to this NX-OS profile.",
-      p.name
-    );
-    if (p.ospfArea !== void 0) block(
-      scopedLines(p, input, /^ip\s+ospf\s+area\s/i),
-      "NX_INTERFACE",
-      "The interface OSPF area requires separate NX-OS configuration.",
-      p.name
-    );
+    let incomplete = false;
+    for (const [binding, re] of [[p.aclIn, /^ip\s+access-group\s+\S+\s+in$/i], [p.aclOut, /^ip\s+access-group\s+\S+\s+out$/i]]) {
+      if (binding && (!routerPort(p) || !acls.has(binding))) {
+        incomplete = true;
+        block(scopedLines(p, input, re), "NX_INTERFACE", "This IPv4 filter needs a fully translated access list and a compatible routed interface.", p.name);
+      }
+    }
+    const areaRefs = scopedLines(p, input, /^ip\s+(?:router\s+)?ospf\s+(?:\S+\s+)?area\s/i);
+    if (p.ospfArea !== void 0 && (!supportedOspf || p.vrf || !routerPort(p) && p.kind !== "loopback")) {
+      incomplete = true;
+      block(areaRefs, "NX_INTERFACE", "The interface OSPF area requires a supported process in the default routing table.", p.name);
+    }
     const badSpeed = !!p.speed && !/^(?:auto|\d+)$/i.test(p.speed);
     if (badSpeed) block(scopedLines(p, input, /^speed\s/i), "NX_SPEED", "Verify this vendor-specific speed setting and negotiate a compatible link.", p.name);
-    const secondary = p.addresses.filter((a) => !a.includes(":")).length > 1;
-    if (secondary) block(scopedLines(p, input, /^ip\s+address\s/i), "NX_SECONDARY", "Verify secondary addressing before exporting to NX-OS.", p.name);
-    if (incompatible || p.services.length || p.aclIn || p.aclOut || p.ospfArea !== void 0 || badSpeed || secondary) continue;
+    const secondary = p.addresses.filter((a) => !a.includes(":")).length > 1 && !["ios", "iosxe", "nxos", "eos"].includes(m.os);
+    if (secondary) block(scopedLines(p, input, /^ip\s+address\s/i), "NX_SECONDARY", "Verify primary and secondary address selection before exporting to NX-OS.", p.name);
+    if (incompatible || p.services.length || incomplete || badSpeed || secondary) continue;
     emit("interface " + p.name, p.lines);
     if (p.description) emit("  description " + p.description, p.lines);
     if (p.kind === "physical" || p.kind === "bundle") {
@@ -3598,16 +5196,44 @@ function render4(m, emit, _options, findings, input = []) {
     if (p.speed) emit("  speed " + p.speed, p.lines);
     if (p.mtu !== void 0) emit("  mtu " + p.mtu, p.lines);
     if (p.vrf) emit("  vrf member " + p.vrf, p.lines);
-    for (const addr of p.addresses) emit("  " + (addr.includes(":") ? "ipv6" : "ip") + " address " + addr, p.lines);
+    let v43 = 0;
+    for (const addr of p.addresses) {
+      const ipv6 = addr.includes(":");
+      emit("  " + (ipv6 ? "ipv6" : "ip") + " address " + addr + (!ipv6 && v43++ ? " secondary" : ""), p.lines);
+    }
+    if (p.aclIn) emit("  ip access-group " + p.aclIn + " in", scopedLines(p, input, /^ip\s+access-group\s+\S+\s+in$/i));
+    if (p.aclOut) emit("  ip access-group " + p.aclOut + " out", scopedLines(p, input, /^ip\s+access-group\s+\S+\s+out$/i));
+    if (ospf2 && p.ospfArea !== void 0) {
+      const selectors = ospf2.networks.length ? scopedLines(ospf2, input, /^network\s/i) : [];
+      emit(
+        "  ip router ospf " + ospf2.process + " area " + p.ospfArea,
+        [...areaRefs, ...selectors],
+        "Set the effective OSPFv2 area explicitly on this routed interface."
+      );
+      if (p.passive) emit("  ip ospf passive-interface", scopedLines(p, input, /^(?:ip ospf passive-interface|passive-interface\s)/i));
+    }
     if (p.bundle !== void 0) emit("  channel-group " + p.bundle + " mode " + (p.lacp ?? "on"), p.lines);
     emit("  " + (p.shutdown ? "shutdown" : "no shutdown"), p.lines);
     emit("exit", p.lines);
   }
   for (const r of m.routes) {
+    const ipv6 = r.prefix.includes(":");
+    if (r.egress && r.egress !== "Null0" && !["physical", "bundle", "svi"].includes(portName2(r.egress)?.[1] ?? "") || !r.nextHop && !r.egress || r.nextHop && r.egress === "Null0" || r.label !== void 0 && !/^[\w.-]{1,32}$/.test(r.label) || r.tag !== void 0 && (!Number.isInteger(r.tag) || r.tag < 0 || r.tag > 4294967295)) {
+      block(r.lines, "NX_ROUTE", "Review the NX-OS egress, next hop, label or route tag before exporting.");
+      continue;
+    }
+    const fields3 = [ipv6 ? "ipv6" : "ip", "route", r.prefix];
+    if (r.egress && !ipv6) fields3.push(r.egress);
+    if (r.nextHop) fields3.push(r.nextHop);
+    if (r.egress && ipv6) fields3.push(r.egress);
+    if (r.label) fields3.push("name", r.label);
+    if (r.tag !== void 0) fields3.push("tag", String(r.tag));
+    if (r.distance !== void 0) fields3.push(String(r.distance));
     if (r.vrf) emit("vrf context " + r.vrf, r.lines);
-    emit((r.vrf ? "  " : "") + (r.prefix.includes(":") ? "ipv6" : "ip") + " route " + r.prefix + " " + r.nextHop + (r.distance !== void 0 ? " " + r.distance : ""), r.lines);
+    emit((r.vrf ? "  " : "") + fields3.join(" "), r.lines);
     if (r.vrf) emit("exit", r.lines);
   }
+  emitBgp(m, emit, findings, input);
 }
 
 // src/vendors/frr/index.ts
@@ -3665,6 +5291,9 @@ var BgpReader = class {
     else if (/^(no )?bgp network import-check$/.test(s)) this.importCheck = !s.startsWith("no ");
     else if (m = /^network ([\d.]+\/\d+)$/.exec(s)) {
       if (!b.networks.includes(m[1])) b.networks.push(m[1]);
+    } else if (m = /^distance bgp (\d+) (\d+) (\d+)$/.exec(s)) {
+      b.distance = [Number(m[1]), Number(m[2]), Number(m[3])];
+      if (b.distance.some((v) => v < 1 || v > 255)) ctx.issue(n, "FRR_BGP_DISTANCE", "BGP distances must be in the range 1 through 255.");
     } else if (m = /^maximum-paths (\d+)$/.exec(s)) b.maximumPaths = Number(m[1]);
     else if (m = /^(no )?neighbor ([\w.-]+) (.+)$/.exec(s)) {
       const [, no, name, statement] = m;
@@ -3724,7 +5353,7 @@ var BgpReader = class {
         continue;
       }
       if (!(p.active ?? base2?.active ?? this.defaultIpv4)) {
-        ctx.issue(n, "FRR_PEER_INACTIVE", "An inactive IPv4 unicast neighbor must not be activated implicitly on EOS.");
+        ctx.issue(n, "FRR_PEER_INACTIVE", "An inactive IPv4 unicast neighbor must not be activated implicitly on the target.");
       }
       const state = { ...base2, ...p };
       const peer = {
@@ -3753,8 +5382,26 @@ var BgpReader = class {
     }
   }
 };
-function renderBgp2(b, emit, findings) {
-  const add = (s) => emit(s, b.lines, "IPv4 unicast BGP process");
+function networkIndex(b, input) {
+  const origins = /* @__PURE__ */ new Map();
+  const process2 = [];
+  for (const line of b.lines) {
+    const value = input?.[line - 1]?.text ?? "";
+    const m = /^network\s+([\d.]+)(?:\/(\d+)|\s+mask\s+([\d.]+))?$/i.exec(value);
+    if (!m) {
+      process2.push(line);
+      continue;
+    }
+    const prefix3 = m[1] + (m[2] ? "/" + m[2] : m[3] ? "/" + maskToLength(m[3]) : "");
+    if (!origins.has(prefix3)) origins.set(prefix3, []);
+    origins.get(prefix3).push(line);
+  }
+  const fallback = process2.length ? process2 : b.lines.slice(0, 1);
+  return { process: fallback, network: (prefix3) => origins.get(prefix3) ?? origins.get(prefix3.split("/")[0]) ?? fallback.slice(0, 1) };
+}
+function renderBgp2(b, emit, findings, source, input) {
+  const refs = networkIndex(b, input);
+  const add = (s) => emit(s, refs.process, "IPv4 unicast BGP process");
   const unfiltered = b.peers.filter((p) => p.remoteAs !== b.asn && (!p.in || !p.out));
   add("router bgp " + b.asn);
   if (b.routerId) add(" bgp router-id " + b.routerId);
@@ -3780,9 +5427,17 @@ function renderBgp2(b, emit, findings) {
     if (p.shutdown) emit(cmd + "shutdown", p.lines);
   }
   add(" address-family ipv4 unicast");
+  const distance = b.distance ?? (source === "eos" ? [200, 200, 200] : source === "nxos" ? [20, 200, 220] : void 0);
+  if (distance) {
+    if (distance.some((v) => !Number.isInteger(v) || v < 1 || v > 255)) findings.push({ severity: "error", code: "FRR_BGP_DISTANCE", lines: refs.process, message: "FRR BGP distances must be in the range 1 through 255." });
+    else add("  distance bgp " + distance.join(" "));
+  }
   for (const network2 of b.networks) {
-    if (network2.includes(":")) findings.push({ severity: "error", code: "FRR_BGP_V6", lines: b.lines, message: "IPv6 BGP origination requires a separate verified address family." });
-    else add("  network " + network2);
+    if (network2.includes(":")) findings.push({ severity: "error", code: "FRR_BGP_V6", lines: refs.network(network2), message: "IPv6 BGP origination requires a separate verified address family." });
+    else emit("  network " + network2, refs.network(network2), "Originate this IPv4 unicast prefix.");
+  }
+  if (b.ecmpLimit !== void 0 && b.ecmpLimit !== b.maximumPaths) {
+    findings.push({ severity: "error", code: "FRR_BGP_ECMP", lines: refs.process, message: "A distinct forwarding path limit needs an independently checked Linux forwarding configuration." });
   }
   if (b.maximumPaths !== void 0) add("  maximum-paths " + b.maximumPaths);
   for (const p of b.peers) {
@@ -3836,11 +5491,65 @@ function policyLine(ctx, p, n, s) {
   p.lines.push(n);
   ctx.mark(n, p.name);
 }
+function staticRoute3(ctx, n, s, indent, links, inherited) {
+  const m = /^(ip|ipv6) route ([\da-fA-F:.]+\/\d+|[\d.]+ [\d.]+) ([\da-fA-F:.]+|Null0|blackhole)(?: (.+))?$/.exec(s);
+  if (!m) return false;
+  const [, family, destination2, hop, tail] = m;
+  const discard = hop === "Null0" || hop === "blackhole";
+  const nextHop = discard ? "" : hop;
+  const extra = tail ? tail.split(" ") : [];
+  let egress = discard ? "Null0" : void 0, explicitVrf, tag, distance;
+  if (!discard && extra.length && /^[A-Za-z_][\w.-]{0,14}$/.test(extra[0]) && !/^(?:tag|vrf|nexthop-vrf|label|table|onlink|bfd|color|segments|Null0|blackhole|reject)$/.test(extra[0])) {
+    if (!links.has(extra[0])) {
+      ctx.issue(n, "FRR_ROUTE_EGRESS", "The static route specifies an unknown link or unsupported attribute. Check its egress and route options.");
+      return true;
+    }
+    egress = extra.shift();
+  }
+  for (let i = 0; i < extra.length; i++) {
+    const item = extra[i];
+    if (/^\d+$/.test(item)) {
+      if (distance !== void 0) {
+        ctx.issue(n, "FRR_ROUTE_DISTANCE", "Use one administrative distance per static next hop.");
+        return true;
+      }
+      distance = Number(item);
+    } else if (item === "vrf" && !explicitVrf && /^[\w.-]+$/.test(extra[i + 1] ?? "")) {
+      explicitVrf = extra[++i];
+    } else if (item === "tag" && tag === void 0 && /^\d+$/.test(extra[i + 1] ?? "")) {
+      tag = Number(extra[++i]);
+      if (tag < 1 || tag > 4294967295) {
+        ctx.issue(n, "FRR_ROUTE_TAG", "A static route tag must be in the range 1 through 4294967295.");
+        return true;
+      }
+    } else return false;
+  }
+  const [address3, mask] = destination2.split(" ");
+  const length = mask ? maskToLength(mask) : void 0;
+  if (length === -1) {
+    ctx.issue(n, "FRR_ROUTE_MASK", "The static route needs a contiguous IPv4 mask. Check the original prefix.");
+  } else if (family === "ipv6" !== address3.includes(":") || !discard && address3.includes(":") !== nextHop.includes(":")) {
+    ctx.issue(n, "FRR_ROUTE_FAMILY", "Static route and next hop must use the declared IP family.");
+  } else if (inherited && (explicitVrf || !indent)) {
+    ctx.issue(n, "FRR_ROUTE_SCOPE", "Close the preceding VRF or express its static routes as an indented VRF block.");
+  } else {
+    const prefix3 = mask ? address3 + "/" + length : address3;
+    ctx.model.routes.push({ prefix: prefix3, nextHop, vrf: explicitVrf ?? inherited, distance, egress, tag, lines: [n] });
+    ctx.mark(n, prefix3, discard ? "Retain the explicit silent discard action." : "Preserve the prefix, next hop, distance and routing table.");
+  }
+  return true;
+}
 function parse5(ctx) {
   const model = ctx.model;
   let scope;
   const bgp = new BgpReader();
   const sequences = /* @__PURE__ */ new Map();
+  const passive = /* @__PURE__ */ new Map();
+  const links = /* @__PURE__ */ new Set();
+  for (const line of ctx.lines) {
+    const match = !line.skip && /^(?:interface|int)\s+([\w.-]+)(?:\s+vrf\s+[\w.-]+)?$/.exec(line.text);
+    if (match) links.add(match[1]);
+  }
   const first = ctx.lines.find((l) => !l.skip);
   if (first) ctx.issue(first.n, "FRR_HOST_STATE", hostChecks, "info");
   for (const { n, text, indent, skip } of ctx.lines) {
@@ -3852,7 +5561,7 @@ function parse5(ctx) {
       scope = void 0;
       continue;
     }
-    if (m = /^frr version (\d+)(?:\.\d+)*(?:[-+~][\w.~+-]+)?$/.exec(s)) {
+    if (m = /^frr version (\d+)(?:\.\d+)*(?:[-+~_][\w.~+-]+)?$/.exec(s)) {
       if (+m[1] < 8 || +m[1] > 10) ctx.issue(n, "FRR_VERSION", "This FRR version is outside the 8.x–10.x profiles. Verify defaults and syntax before translation.");
       else ctx.omit(n, "FRR version header. Profile syntax and original release are recorded separately.");
       continue;
@@ -3894,9 +5603,9 @@ function parse5(ctx) {
       ctx.mark(n, name, "Map the Linux routing table to a dedicated VRF.");
       continue;
     }
-    if (m = /^interface ([\w.-]+)(?: vrf ([\w.-]+))?$/.exec(s)) {
+    if (m = /^(?:interface|int) ([\w.-]+)(?: vrf ([\w.-]+))?$/.exec(s)) {
       const port = getPort(model, m[1], n);
-      if (port.vrf && port.vrf !== m[2]) ctx.issue(n, "FRR_LINK_VRF", "This Linux link appears in conflicting routing contexts.");
+      if (port.lines.length > 1 && port.vrf !== m[2]) ctx.issue(n, "FRR_LINK_VRF", "This Linux link appears in conflicting routing contexts.");
       port.mode = "routed";
       if (m[2]) {
         port.vrf = m[2];
@@ -3906,35 +5615,43 @@ function parse5(ctx) {
       ctx.mark(n, port.name, "Map a Linux link or loopback to the selected interface.");
       continue;
     }
-    if (m = /^(ip|ipv6) route ([\da-fA-F:.]+\/\d+) ([\da-fA-F:.]+)(?: (\d+))?(?: vrf ([\w.-]+))?$/.exec(s)) {
-      const [, family, prefix3, nextHop, distance, explicitVrf] = m;
+    if (/^(?:ip|ipv6) route /.test(s)) {
       const inherited = scope && typeof scope === "object" && "vrf" in scope ? scope.vrf : void 0;
-      if (family === "ipv6" !== prefix3.includes(":") || prefix3.includes(":") !== nextHop.includes(":")) {
-        ctx.issue(n, "FRR_ROUTE_FAMILY", "Static route and next hop must use the declared IP family.");
-      } else if (inherited && (explicitVrf || !indent)) {
-        ctx.issue(n, "FRR_ROUTE_SCOPE", "Close the preceding VRF or express its static routes as an indented VRF block.");
-      } else {
-        const vrf = explicitVrf ?? inherited;
-        model.routes.push({ prefix: prefix3, nextHop, vrf, distance: distance ? Number(distance) : void 0, lines: [n] });
-        ctx.mark(n, prefix3, "Preserve the prefix, next hop and routing table.");
+      if (!staticRoute3(ctx, n, s, indent, links, inherited) && / (?:nexthop-vrf|onlink|blackhole|reject|Null0|table|from|bfd)(?: |$)/.test(s)) {
+        ctx.issue(n, "FRR_ROUTE_ATTRIBUTES", "Review the original route action, table, next-hop scope or tracking. A bare IP next hop cannot preserve these settings.");
       }
       if (!inherited) scope = void 0;
       continue;
     }
-    if (m = /^ip prefix-list ([\w.-]+)(?: seq (\d+))? (permit|deny) ([\d.]+\/\d+|any)(?: ge (\d+))?(?: le (\d+))?$/.exec(s)) {
-      const [, name, seqText, action, prefix3, ge, le] = m;
-      const max = sequences.get(name) ?? 0;
+    if (m = /^(ip|ipv6) prefix-list ([\w.-]+)(?: seq (\d+))? (permit|deny) ([\da-fA-F:.]+\/\d+|any)(?: ge (\d+))?(?: le (\d+)(?: ge (\d+))?)?$/.exec(s)) {
+      const [, family, name, seqText, action, prefix3, firstGe, le, lastGe] = m;
+      const ipv6 = family === "ipv6", ge = firstGe ?? lastGe;
+      if (firstGe && lastGe) {
+        ctx.issue(n, "FRR_PREFIX_RANGE", "Remove duplicate lower bounds on this prefix-list entry.");
+        continue;
+      }
+      if (prefix3 !== "any" && ipv6 !== prefix3.includes(":")) {
+        ctx.issue(n, "FRR_PREFIX_FAMILY", "The prefix must match its configured address family.");
+        continue;
+      }
+      const key2 = family + " " + name;
+      const max = sequences.get(key2) ?? 0;
       const seq = seqText ? Number(seqText) : (Math.floor(max / 5) + 1) * 5;
-      sequences.set(name, Math.max(max, seq));
+      sequences.set(key2, Math.max(max, seq));
       if (prefix3 === "any" && (ge || le)) {
         ctx.issue(n, "FRR_PREFIX_ANY", "Prefix length bounds are invalid on an any entry.");
         continue;
       }
-      const rule = { name, seq, action, prefix: prefix3 === "any" ? "0.0.0.0/0" : prefix3, lines: [n] };
+      const rule = { name, seq, action, prefix: prefix3 === "any" ? ipv6 ? "::/0" : "0.0.0.0/0" : prefix3, lines: [n] };
       if (ge) rule.ge = Number(ge);
-      if (le || prefix3 === "any") rule.le = Number(le ?? 32);
+      if (le || prefix3 === "any") rule.le = Number(le ?? (ipv6 ? 128 : 32));
       model.prefixes.push(rule);
       ctx.mark(n, name, "Preserve ordered prefix-list matching.");
+      scope = void 0;
+      continue;
+    }
+    if (/^(?:ip|ipv6) prefix-list [\w.-]+ description .+/.test(s)) {
+      ctx.omit(n, "Prefix list annotation omitted. Restore the description separately.", "setting");
       scope = void 0;
       continue;
     }
@@ -3964,6 +5681,7 @@ function parse5(ctx) {
     else if (scope === "ospf" && model.ospf) {
       if (m = /^ospf router-id ([\d.]+)$/.exec(s)) model.ospf.routerId = m[1];
       else if (m = /^network ([\d.]+\/\d+) area ([\d.]+)$/.exec(s)) model.ospf.networks.push({ prefix: m[1], area: m[2] });
+      else if (m = /^(no )?passive-interface ([\w.-]+)$/.exec(s)) passive.set(m[2], { line: n, value: !m[1] });
       else if (s === "redistribute connected") model.ospf.redistributeConnected = true;
       else continue;
       model.ospf.lines.push(n);
@@ -3972,6 +5690,19 @@ function parse5(ctx) {
     else if (scope && typeof scope === "object" && "policy" in scope) policyLine(ctx, scope.policy, n, s);
   }
   if (model.bgp) bgp.finish(ctx, model.bgp);
+  for (const port of model.ports) {
+    const setting = passive.get(port.name) ?? (port.vrf ? void 0 : passive.get("default"));
+    if (!setting) continue;
+    if (passive.has(port.name) && (port.vrf || port.passive !== void 0 && setting.value !== port.passive)) {
+      ctx.issue(setting.line, "FRR_OSPF_PASSIVE", "Resolve conflicting or VRF-scoped passive-interface settings.");
+    } else if (port.passive === void 0) {
+      port.passive = setting.value;
+      port.lines.push(setting.line);
+    }
+  }
+  for (const [name, setting] of passive) {
+    if (name !== "default" && !model.ports.some((p) => p.name === name)) ctx.issue(setting.line, "FRR_OSPF_PASSIVE", "This passive-interface entry references a missing Linux link.");
+  }
   if (model.ospf?.networks.length && model.ports.some((p) => p.ospfArea !== void 0)) {
     ctx.issue(model.ospf.lines[0], "FRR_OSPF_MIX", "Use either FRR network selectors or interface areas in a single OSPF process.");
   }
@@ -3984,7 +5715,8 @@ function render5(model, emit, options2, findings, input) {
   };
   const daemons = ["zebra", model.routes.length ? "staticd" : "", model.bgp ? "bgpd" : "", model.ospf ? "ospfd" : ""].filter(Boolean);
   findings.push({ severity: "info", code: "FRR_HOST_PREREQUISITES", message: hostChecks + " Confirm FRR " + (options2.targetVersion ?? "10.x") + " integrated configuration and daemons " + daemons.join(", ") + ".", lines: [] });
-  emit("frr defaults traditional", [], "Use an explicit FRR default profile.");
+  const profile = model.os === "frr" ? input?.findLast((l) => !l.skip && /^frr\s+defaults\s+(?:traditional|datacenter)$/.test(l.text)) : void 0;
+  emit("frr defaults " + (profile?.text.endsWith("datacenter") ? "datacenter" : "traditional"), profile ? [profile.n] : [], "Use an explicit FRR default profile.");
   if (model.hostname) emit("hostname " + model.hostname, model.hostnameLines);
   if (model.acls.length) error2("FRR_PACKET_FILTER", "FRR route filters do not enforce transit ACLs. Translate and validate the Linux firewall separately.", [...new Set(model.acls.flatMap((a) => a.lines))], /^ip\s+access-list\s/i);
   if (model.vlans.length) error2("FRR_VLANS", "Linux bridge and VLAN membership require an independent host configuration.", model.vlans.flatMap((v) => v.lines), /^vlan\s/i);
@@ -4016,12 +5748,30 @@ function render5(model, emit, options2, findings, input) {
   }
   for (const r of model.routes) {
     const family = r.prefix.includes(":") ? "ipv6" : "ip";
-    if (!/^[\da-fA-F:.]+$/.test(r.nextHop)) error2("FRR_NEXT_HOP", "This FRR profile only supports static routes via explicit IP next hops.", r.lines);
-    else emit(family + " route " + r.prefix + " " + r.nextHop + (r.distance != null ? " " + r.distance : "") + (r.vrf ? " vrf " + r.vrf : ""), r.lines);
+    const discard = r.egress === "Null0" && !r.nextHop;
+    if (!discard && !/^[\da-fA-F:.]+$/.test(r.nextHop)) {
+      error2("FRR_NEXT_HOP", "This FRR profile only supports static routes via explicit IP next hops.", r.lines);
+      continue;
+    }
+    if (r.tag !== void 0 && (!Number.isInteger(r.tag) || r.tag < 1 || r.tag > 4294967295)) {
+      error2("FRR_ROUTE_TAG", "FRR requires numeric static route tags in the range 1 through 4294967295.", r.lines);
+      continue;
+    }
+    if (r.label !== void 0) {
+      findings.push({
+        severity: "warning",
+        code: "ROUTE_LABEL_OMITTED",
+        lines: r.lines,
+        message: "FRR has no equivalent static route name. The descriptive name is omitted. Keep it in the migration record."
+      });
+    }
+    const via = discard ? "Null0" : r.nextHop + (r.egress ? " " + r.egress : "");
+    const suffix = (r.tag !== void 0 ? " tag " + r.tag : "") + (r.distance != null ? " " + r.distance : "") + (r.vrf ? " vrf " + r.vrf : "");
+    emit(family + " route " + r.prefix + " " + via + suffix, r.lines);
   }
   for (const r of model.prefixes) {
-    if (r.prefix.includes(":")) error2("FRR_PREFIX_V6", "IPv6 routing policy is outside the FRR IPv4 unicast policy profile.", r.lines);
-    else emit("ip prefix-list " + r.name + " seq " + r.seq + " " + r.action + " " + r.prefix + (r.ge != null ? " ge " + r.ge : "") + (r.le != null ? " le " + r.le : ""), r.lines);
+    const family = r.prefix.includes(":") ? "ipv6" : "ip";
+    emit(family + " prefix-list " + r.name + " seq " + r.seq + " " + r.action + " " + r.prefix + (r.ge != null ? " ge " + r.ge : "") + (r.le != null ? " le " + r.le : ""), r.lines);
   }
   for (const p of model.policies) {
     emit("route-map " + p.name + " " + p.action + " " + p.seq, p.lines);
@@ -4041,15 +5791,15 @@ function render5(model, emit, options2, findings, input) {
     }
     add("exit");
   }
-  if (model.bgp) renderBgp2(model.bgp, emit, findings);
+  if (model.bgp) renderBgp2(model.bgp, emit, findings, model.os, input);
 }
 
 // src/engine.ts
 var adapters = { ios: cisco_ios_exports, iosxe: cisco_ios_exports, eos: eos_exports, junos: junos_exports, nxos: nxos_exports, frr: frr_exports };
-var version = "0.1.1";
+var version = "0.2.0";
 var supported = (value) => typeof value === "string" && Object.hasOwn(adapters, value);
 var error = (code, message, lines = []) => ({ code, message, severity: "error", lines });
-function parse6(os, input) {
+function parse6(os, input, target) {
   const model = emptyModel(os), findings = [...input.findings];
   const statements2 = input.lines.map((l) => ({
     line: l.n,
@@ -4060,6 +5810,7 @@ function parse6(os, input) {
   }));
   const ctx = {
     os,
+    target,
     model,
     lines: input.lines,
     mark(n, object, reason) {
@@ -4126,18 +5877,19 @@ function compareInterfaces(a, b, findings) {
     if (differences.length) findings.push(error("PORT_DRIFT", "Re-reading " + p.name + " changed " + differences.join(", ") + ".", p.lines));
   }
   if (byName.size || b.ports.length !== a.ports.length) findings.push(error("PORT_SET", "Target interface count or identity changed. Review the port map.", a.ports.map((p) => p.lines[0])));
-  const globalOnly = b.os === "eos";
-  const v6 = a.routes.some((r) => (!globalOnly || !r.vrf) && r.prefix.includes(":")) || a.ports.some((p) => (!globalOnly || !p.vrf) && p.addresses.some((ip2) => ip2.includes(":")));
-  const v43 = a.routes.some((r) => (!globalOnly || !r.vrf) && !r.prefix.includes(":")) || a.ports.some((p) => (!globalOnly || !p.vrf) && p.addresses.some((ip2) => ip2.includes(".")));
+  const hasFamily = (os, v62) => a.routes.some((r) => (os !== "eos" || !r.vrf) && r.prefix.includes(":") === v62) || a.ports.some((p) => (os !== "eos" || !p.vrf) && p.addresses.some((ip) => ip.includes(":") === v62));
+  const v6 = hasFamily(b.os, true), v43 = hasFamily(b.os, false);
   const refs = (ipv6) => [
     ...a.routes.filter((r) => r.prefix.includes(":") === ipv6).flatMap((r) => r.lines),
-    ...a.ports.filter((p) => p.addresses.some((ip2) => ip2.includes(":") === ipv6)).flatMap((p) => p.lines),
+    ...a.ports.filter((p) => p.addresses.some((ip) => ip.includes(":") === ipv6)).flatMap((p) => p.lines),
     ...!ipv6 ? [...a.bgp?.lines ?? [], ...a.ospf?.lines ?? []] : []
   ];
   if (b.os === "eos" && (v43 || a.bgp || a.ospf) && b.ipRouting !== true) findings.push(error("FORWARDING_V4", "EOS IPv4 routing has not been enabled.", refs(false)));
-  if ((b.os === "eos" || b.os === "iosxe") && v6 && b.ipv6Routing !== true) findings.push(error("FORWARDING_V6", "IPv6 routing has not been enabled.", refs(true)));
-  if (a.ipRouting === false && b.ipRouting !== false && v43) findings.push(error("FORWARDING_CHANGED", "Source IPv4 routing was disabled.", refs(false)));
-  if (a.ipv6Routing === false && b.ipv6Routing !== false && v6) findings.push(error("FORWARDING_CHANGED", "Source IPv6 routing was disabled.", refs(true)));
+  if ((b.os === "iosxe" || b.os === "ios") && b.ipRouting === false && (a.routes.some((r) => !r.prefix.includes(":")) || a.bgp || a.ospf || a.ports.some((p) => !p.shutdown && p.kind !== "loopback" && p.addresses.some((ip) => !ip.includes(":")))))
+    findings.push(error("FORWARDING_V4", "Cisco IPv4 forwarding is disabled for a routed service.", refs(false)));
+  if ((b.os === "eos" || b.os === "iosxe" || b.os === "ios") && v6 && b.ipv6Routing !== true) findings.push(error("FORWARDING_V6", "IPv6 routing has not been enabled.", refs(true)));
+  if (a.ipRouting === false && b.ipRouting !== false && hasFamily(a.os, false)) findings.push(error("FORWARDING_CHANGED", "Source IPv4 routing was disabled.", refs(false)));
+  if (a.ipv6Routing === false && b.ipv6Routing !== false && hasFamily(a.os, true)) findings.push(error("FORWARDING_CHANGED", "Source IPv6 routing was disabled.", refs(true)));
 }
 function resolveOptions(opt, detection, problems) {
   let source = opt.source === "auto" ? detection.os : opt.source;
@@ -4154,8 +5906,9 @@ function resolveOptions(opt, detection, problems) {
   const result = { source, target, fragment: opt.fragment === true, confirmed: opt.confirmed === true };
   for (const side of ["source", "target"]) {
     const profile = profiles[side === "source" ? source : target];
-    const model = opt[`${side}Model`] || profile.models[0];
-    const release = opt[`${side}Version`] || profile.versions[0];
+    const detected = side === "source" && detection.os === source ? detection : void 0;
+    const model = opt[`${side}Model`] || detected?.model || profile.models[0];
+    const release = opt[`${side}Version`] || detected?.version || profile.versions[0];
     if (!profile.models.includes(model) || !profile.versions.includes(release)) {
       problems.push(error("UNSUPPORTED_PROFILE", "Select a supported " + side + " model and release template."));
     } else {
@@ -4182,7 +5935,7 @@ function convert(raw, opt) {
   const problems = [];
   const options2 = resolveOptions(opt, detection, problems);
   const { source, target } = options2;
-  const { model: before, findings, statements: statements2 } = parse6(source, input);
+  const { model: before, findings, statements: statements2 } = parse6(source, input, target);
   if (!input.lines.length) {
     return { version, status: "blocked", options: options2, detection, before, after: emptyModel(target), mappings: [], statements: statements2, output: [], findings, candidate: null };
   }
@@ -4219,7 +5972,7 @@ function convert(raw, opt) {
     if (!failed()) {
       indexTrace(statements2, output, mappings);
       const native2 = output.map((o) => o.text).join("\n") + "\n";
-      const check = parse6(target, prepare(native2));
+      const check = parse6(target, prepare(native2), target);
       after = check.model;
       for (const f of check.findings.filter((f2) => f2.severity === "error")) {
         const lines = [...new Set(f.lines.flatMap((n) => output[n - 1]?.lines ?? []))];
@@ -4299,16 +6052,16 @@ function convert(raw, opt) {
 
 // src/reports/locations.ts
 function lineRanges(lines, limit = Infinity) {
-  const ordered = [...new Set(lines.filter((n) => Number.isSafeInteger(n) && n > 0))].sort((a, b) => a - b);
+  const ordered2 = [...new Set(lines.filter((n) => Number.isSafeInteger(n) && n > 0))].sort((a, b) => a - b);
   const ranges = [];
-  for (let i = 0; i < ordered.length; i++) {
+  for (let i = 0; i < ordered2.length; i++) {
     if (ranges.length === limit) {
-      ranges.push("+" + (ordered.length - i) + " more");
+      ranges.push("+" + (ordered2.length - i) + " more");
       break;
     }
-    const first = ordered[i];
-    while (ordered[i + 1] === ordered[i] + 1) i++;
-    ranges.push(first === ordered[i] ? String(first) : first + "-" + ordered[i]);
+    const first = ordered2[i];
+    while (ordered2[i + 1] === ordered2[i] + 1) i++;
+    ranges.push(first === ordered2[i] ? String(first) : first + "-" + ordered2[i]);
   }
   return ranges.join(", ");
 }
@@ -4716,8 +6469,8 @@ var maxRanges = 6;
 var labels = ["error", "warning", "info"];
 function diagnostics(findings) {
   if (!findings.length) return "";
-  const ordered = labels.flatMap((severity) => findings.filter((f) => f.severity === severity));
-  const shown = ordered.slice(0, maxRows);
+  const ordered2 = labels.flatMap((severity) => findings.filter((f) => f.severity === severity));
+  const shown = ordered2.slice(0, maxRows);
   const rows = shown.map((f) => {
     const code = /^[A-Z][A-Z0-9_]{0,63}$/.test(f.code) ? f.code : "REVIEW";
     const { source, main: main2, target } = locations(f, maxRanges);
@@ -4725,7 +6478,7 @@ function diagnostics(findings) {
     const sourceText = /^\d/.test(source) ? describe("Source", source) + (main2 ? " (main " + main2 + ")" : "") : source;
     return [f.severity.toUpperCase() + " " + code, sourceText, ...target ? [describe("Output", target)] : [], explanation(code, f.message)].join(" | ");
   });
-  const hidden = ordered.length - shown.length;
+  const hidden = ordered2.length - shown.length;
   if (hidden) rows.push(hidden + " more " + (hidden === 1 ? "finding" : "findings") + " omitted from the terminal.");
   rows.push("See report.md and audit.json in the output folder for all findings and line numbers.");
   return rows.join("\n");

@@ -1,0 +1,830 @@
+set system host-name REGIONAL-A
+set interfaces lo0 description "Router identity"
+set interfaces lo0 unit 0 family inet address 10.255.0.2/32
+set interfaces lo0 unit 0 family inet6 address 2001:db8:ffff::2/128
+set interfaces ge-0/0/0 description "CLINIC transit"
+set interfaces ge-0/0/0 unit 0 family inet address 198.51.100.1/24
+set interfaces ge-0/0/0 unit 0 family inet6 address 2001:db8:ff10::1/64
+set interfaces ge-0/0/1 description "FREIGHT transit"
+set interfaces ge-0/0/1 unit 0 family inet address 198.51.100.1/24
+set interfaces ge-0/0/1 unit 0 family inet6 address 2001:db8:ff10::1/64
+set routing-instances CLINIC instance-type virtual-router
+set routing-instances CLINIC interface ge-0/0/0.0
+set routing-instances CLINIC routing-options static route 172.16.0.0/21 next-hop 198.51.100.2
+set routing-instances CLINIC routing-options static route 172.16.3.192/26 next-hop 198.51.100.230
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2000:1000::/52 next-hop 2001:db8:ff10::2
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2000:1011::/64 next-hop 2001:db8:ff10::e6
+set routing-instances CLINIC routing-options static route 172.16.8.0/21 next-hop 198.51.100.3
+set routing-instances CLINIC routing-options static route 172.16.11.192/26 next-hop 198.51.100.231
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2001:1000::/52 next-hop 2001:db8:ff10::3
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2001:1011::/64 next-hop 2001:db8:ff10::e7
+set routing-instances CLINIC routing-options static route 172.16.16.0/21 next-hop 198.51.100.4
+set routing-instances CLINIC routing-options static route 172.16.19.192/26 next-hop 198.51.100.232
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2002:1000::/52 next-hop 2001:db8:ff10::4
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2002:1011::/64 next-hop 2001:db8:ff10::e8
+set routing-instances CLINIC routing-options static route 172.16.24.0/21 next-hop 198.51.100.5
+set routing-instances CLINIC routing-options static route 172.16.27.192/26 next-hop 198.51.100.233
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2003:1000::/52 next-hop 2001:db8:ff10::5
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2003:1011::/64 next-hop 2001:db8:ff10::e9
+set routing-instances CLINIC routing-options static route 172.16.32.0/21 next-hop 198.51.100.6
+set routing-instances CLINIC routing-options static route 172.16.35.192/26 next-hop 198.51.100.234
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2004:1000::/52 next-hop 2001:db8:ff10::6
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2004:1011::/64 next-hop 2001:db8:ff10::ea
+set routing-instances CLINIC routing-options static route 172.16.40.0/21 next-hop 198.51.100.7
+set routing-instances CLINIC routing-options static route 172.16.43.192/26 next-hop 198.51.100.230
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2005:1000::/52 next-hop 2001:db8:ff10::7
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2005:1011::/64 next-hop 2001:db8:ff10::e6
+set routing-instances CLINIC routing-options static route 172.16.48.0/21 next-hop 198.51.100.8
+set routing-instances CLINIC routing-options static route 172.16.51.192/26 next-hop 198.51.100.231
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2006:1000::/52 next-hop 2001:db8:ff10::8
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2006:1011::/64 next-hop 2001:db8:ff10::e7
+set routing-instances CLINIC routing-options static route 172.16.56.0/21 next-hop 198.51.100.9
+set routing-instances CLINIC routing-options static route 172.16.59.192/26 next-hop 198.51.100.232
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2007:1000::/52 next-hop 2001:db8:ff10::9
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2007:1011::/64 next-hop 2001:db8:ff10::e8
+set routing-instances CLINIC routing-options static route 172.16.64.0/21 next-hop 198.51.100.10
+set routing-instances CLINIC routing-options static route 172.16.67.192/26 next-hop 198.51.100.233
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2008:1000::/52 next-hop 2001:db8:ff10::a
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2008:1011::/64 next-hop 2001:db8:ff10::e9
+set routing-instances CLINIC routing-options static route 172.16.72.0/21 next-hop 198.51.100.11
+set routing-instances CLINIC routing-options static route 172.16.75.192/26 next-hop 198.51.100.234
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2009:1000::/52 next-hop 2001:db8:ff10::b
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2009:1011::/64 next-hop 2001:db8:ff10::ea
+set routing-instances CLINIC routing-options static route 172.16.80.0/21 next-hop 198.51.100.12
+set routing-instances CLINIC routing-options static route 172.16.83.192/26 next-hop 198.51.100.230
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:200a:1000::/52 next-hop 2001:db8:ff10::c
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:200a:1011::/64 next-hop 2001:db8:ff10::e6
+set routing-instances CLINIC routing-options static route 172.16.88.0/21 next-hop 198.51.100.13
+set routing-instances CLINIC routing-options static route 172.16.91.192/26 next-hop 198.51.100.231
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:200b:1000::/52 next-hop 2001:db8:ff10::d
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:200b:1011::/64 next-hop 2001:db8:ff10::e7
+set routing-instances CLINIC routing-options static route 172.16.96.0/21 next-hop 198.51.100.14
+set routing-instances CLINIC routing-options static route 172.16.99.192/26 next-hop 198.51.100.232
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:200c:1000::/52 next-hop 2001:db8:ff10::e
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:200c:1011::/64 next-hop 2001:db8:ff10::e8
+set routing-instances CLINIC routing-options static route 172.16.104.0/21 next-hop 198.51.100.15
+set routing-instances CLINIC routing-options static route 172.16.107.192/26 next-hop 198.51.100.233
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:200d:1000::/52 next-hop 2001:db8:ff10::f
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:200d:1011::/64 next-hop 2001:db8:ff10::e9
+set routing-instances CLINIC routing-options static route 172.16.112.0/21 next-hop 198.51.100.16
+set routing-instances CLINIC routing-options static route 172.16.115.192/26 next-hop 198.51.100.234
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:200e:1000::/52 next-hop 2001:db8:ff10::10
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:200e:1011::/64 next-hop 2001:db8:ff10::ea
+set routing-instances CLINIC routing-options static route 172.16.120.0/21 next-hop 198.51.100.17
+set routing-instances CLINIC routing-options static route 172.16.123.192/26 next-hop 198.51.100.230
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:200f:1000::/52 next-hop 2001:db8:ff10::11
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:200f:1011::/64 next-hop 2001:db8:ff10::e6
+set routing-instances CLINIC routing-options static route 172.16.128.0/21 next-hop 198.51.100.18
+set routing-instances CLINIC routing-options static route 172.16.131.192/26 next-hop 198.51.100.231
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2010:1000::/52 next-hop 2001:db8:ff10::12
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2010:1011::/64 next-hop 2001:db8:ff10::e7
+set routing-instances CLINIC routing-options static route 172.16.136.0/21 next-hop 198.51.100.19
+set routing-instances CLINIC routing-options static route 172.16.139.192/26 next-hop 198.51.100.232
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2011:1000::/52 next-hop 2001:db8:ff10::13
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2011:1011::/64 next-hop 2001:db8:ff10::e8
+set routing-instances CLINIC routing-options static route 172.16.144.0/21 next-hop 198.51.100.20
+set routing-instances CLINIC routing-options static route 172.16.147.192/26 next-hop 198.51.100.233
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2012:1000::/52 next-hop 2001:db8:ff10::14
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2012:1011::/64 next-hop 2001:db8:ff10::e9
+set routing-instances CLINIC routing-options static route 172.16.152.0/21 next-hop 198.51.100.21
+set routing-instances CLINIC routing-options static route 172.16.155.192/26 next-hop 198.51.100.234
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2013:1000::/52 next-hop 2001:db8:ff10::15
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2013:1011::/64 next-hop 2001:db8:ff10::ea
+set routing-instances CLINIC routing-options static route 172.16.160.0/21 next-hop 198.51.100.22
+set routing-instances CLINIC routing-options static route 172.16.163.192/26 next-hop 198.51.100.230
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2014:1000::/52 next-hop 2001:db8:ff10::16
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2014:1011::/64 next-hop 2001:db8:ff10::e6
+set routing-instances CLINIC routing-options static route 172.16.168.0/21 next-hop 198.51.100.23
+set routing-instances CLINIC routing-options static route 172.16.171.192/26 next-hop 198.51.100.231
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2015:1000::/52 next-hop 2001:db8:ff10::17
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2015:1011::/64 next-hop 2001:db8:ff10::e7
+set routing-instances CLINIC routing-options static route 172.16.176.0/21 next-hop 198.51.100.24
+set routing-instances CLINIC routing-options static route 172.16.179.192/26 next-hop 198.51.100.232
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2016:1000::/52 next-hop 2001:db8:ff10::18
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2016:1011::/64 next-hop 2001:db8:ff10::e8
+set routing-instances CLINIC routing-options static route 172.16.184.0/21 next-hop 198.51.100.25
+set routing-instances CLINIC routing-options static route 172.16.187.192/26 next-hop 198.51.100.233
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2017:1000::/52 next-hop 2001:db8:ff10::19
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2017:1011::/64 next-hop 2001:db8:ff10::e9
+set routing-instances CLINIC routing-options static route 172.16.192.0/21 next-hop 198.51.100.26
+set routing-instances CLINIC routing-options static route 172.16.195.192/26 next-hop 198.51.100.234
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2018:1000::/52 next-hop 2001:db8:ff10::1a
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2018:1011::/64 next-hop 2001:db8:ff10::ea
+set routing-instances CLINIC routing-options static route 172.16.200.0/21 next-hop 198.51.100.27
+set routing-instances CLINIC routing-options static route 172.16.203.192/26 next-hop 198.51.100.230
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2019:1000::/52 next-hop 2001:db8:ff10::1b
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2019:1011::/64 next-hop 2001:db8:ff10::e6
+set routing-instances CLINIC routing-options static route 172.16.208.0/21 next-hop 198.51.100.28
+set routing-instances CLINIC routing-options static route 172.16.211.192/26 next-hop 198.51.100.231
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:201a:1000::/52 next-hop 2001:db8:ff10::1c
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:201a:1011::/64 next-hop 2001:db8:ff10::e7
+set routing-instances CLINIC routing-options static route 172.16.216.0/21 next-hop 198.51.100.29
+set routing-instances CLINIC routing-options static route 172.16.219.192/26 next-hop 198.51.100.232
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:201b:1000::/52 next-hop 2001:db8:ff10::1d
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:201b:1011::/64 next-hop 2001:db8:ff10::e8
+set routing-instances CLINIC routing-options static route 172.16.224.0/21 next-hop 198.51.100.30
+set routing-instances CLINIC routing-options static route 172.16.227.192/26 next-hop 198.51.100.233
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:201c:1000::/52 next-hop 2001:db8:ff10::1e
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:201c:1011::/64 next-hop 2001:db8:ff10::e9
+set routing-instances CLINIC routing-options static route 172.16.232.0/21 next-hop 198.51.100.31
+set routing-instances CLINIC routing-options static route 172.16.235.192/26 next-hop 198.51.100.234
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:201d:1000::/52 next-hop 2001:db8:ff10::1f
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:201d:1011::/64 next-hop 2001:db8:ff10::ea
+set routing-instances CLINIC routing-options static route 172.16.240.0/21 next-hop 198.51.100.32
+set routing-instances CLINIC routing-options static route 172.16.243.192/26 next-hop 198.51.100.230
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:201e:1000::/52 next-hop 2001:db8:ff10::20
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:201e:1011::/64 next-hop 2001:db8:ff10::e6
+set routing-instances CLINIC routing-options static route 172.16.248.0/21 next-hop 198.51.100.33
+set routing-instances CLINIC routing-options static route 172.16.251.192/26 next-hop 198.51.100.231
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:201f:1000::/52 next-hop 2001:db8:ff10::21
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:201f:1011::/64 next-hop 2001:db8:ff10::e7
+set routing-instances CLINIC routing-options static route 172.17.0.0/21 next-hop 198.51.100.34
+set routing-instances CLINIC routing-options static route 172.17.3.192/26 next-hop 198.51.100.232
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2020:1000::/52 next-hop 2001:db8:ff10::22
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2020:1011::/64 next-hop 2001:db8:ff10::e8
+set routing-instances CLINIC routing-options static route 172.17.8.0/21 next-hop 198.51.100.35
+set routing-instances CLINIC routing-options static route 172.17.11.192/26 next-hop 198.51.100.233
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2021:1000::/52 next-hop 2001:db8:ff10::23
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2021:1011::/64 next-hop 2001:db8:ff10::e9
+set routing-instances CLINIC routing-options static route 172.17.16.0/21 next-hop 198.51.100.36
+set routing-instances CLINIC routing-options static route 172.17.19.192/26 next-hop 198.51.100.234
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2022:1000::/52 next-hop 2001:db8:ff10::24
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2022:1011::/64 next-hop 2001:db8:ff10::ea
+set routing-instances CLINIC routing-options static route 172.17.24.0/21 next-hop 198.51.100.37
+set routing-instances CLINIC routing-options static route 172.17.27.192/26 next-hop 198.51.100.230
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2023:1000::/52 next-hop 2001:db8:ff10::25
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2023:1011::/64 next-hop 2001:db8:ff10::e6
+set routing-instances CLINIC routing-options static route 172.17.32.0/21 next-hop 198.51.100.38
+set routing-instances CLINIC routing-options static route 172.17.35.192/26 next-hop 198.51.100.231
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2024:1000::/52 next-hop 2001:db8:ff10::26
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2024:1011::/64 next-hop 2001:db8:ff10::e7
+set routing-instances CLINIC routing-options static route 172.17.40.0/21 next-hop 198.51.100.39
+set routing-instances CLINIC routing-options static route 172.17.43.192/26 next-hop 198.51.100.232
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2025:1000::/52 next-hop 2001:db8:ff10::27
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2025:1011::/64 next-hop 2001:db8:ff10::e8
+set routing-instances CLINIC routing-options static route 172.17.48.0/21 next-hop 198.51.100.40
+set routing-instances CLINIC routing-options static route 172.17.51.192/26 next-hop 198.51.100.233
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2026:1000::/52 next-hop 2001:db8:ff10::28
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2026:1011::/64 next-hop 2001:db8:ff10::e9
+set routing-instances CLINIC routing-options static route 172.17.56.0/21 next-hop 198.51.100.41
+set routing-instances CLINIC routing-options static route 172.17.59.192/26 next-hop 198.51.100.234
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2027:1000::/52 next-hop 2001:db8:ff10::29
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2027:1011::/64 next-hop 2001:db8:ff10::ea
+set routing-instances CLINIC routing-options static route 172.17.64.0/21 next-hop 198.51.100.42
+set routing-instances CLINIC routing-options static route 172.17.67.192/26 next-hop 198.51.100.230
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2028:1000::/52 next-hop 2001:db8:ff10::2a
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2028:1011::/64 next-hop 2001:db8:ff10::e6
+set routing-instances CLINIC routing-options static route 172.17.72.0/21 next-hop 198.51.100.43
+set routing-instances CLINIC routing-options static route 172.17.75.192/26 next-hop 198.51.100.231
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2029:1000::/52 next-hop 2001:db8:ff10::2b
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2029:1011::/64 next-hop 2001:db8:ff10::e7
+set routing-instances CLINIC routing-options static route 172.17.80.0/21 next-hop 198.51.100.44
+set routing-instances CLINIC routing-options static route 172.17.83.192/26 next-hop 198.51.100.232
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:202a:1000::/52 next-hop 2001:db8:ff10::2c
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:202a:1011::/64 next-hop 2001:db8:ff10::e8
+set routing-instances CLINIC routing-options static route 172.17.88.0/21 next-hop 198.51.100.45
+set routing-instances CLINIC routing-options static route 172.17.91.192/26 next-hop 198.51.100.233
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:202b:1000::/52 next-hop 2001:db8:ff10::2d
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:202b:1011::/64 next-hop 2001:db8:ff10::e9
+set routing-instances CLINIC routing-options static route 172.17.96.0/21 next-hop 198.51.100.46
+set routing-instances CLINIC routing-options static route 172.17.99.192/26 next-hop 198.51.100.234
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:202c:1000::/52 next-hop 2001:db8:ff10::2e
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:202c:1011::/64 next-hop 2001:db8:ff10::ea
+set routing-instances CLINIC routing-options static route 172.17.104.0/21 next-hop 198.51.100.47
+set routing-instances CLINIC routing-options static route 172.17.107.192/26 next-hop 198.51.100.230
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:202d:1000::/52 next-hop 2001:db8:ff10::2f
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:202d:1011::/64 next-hop 2001:db8:ff10::e6
+set routing-instances CLINIC routing-options static route 172.17.112.0/21 next-hop 198.51.100.48
+set routing-instances CLINIC routing-options static route 172.17.115.192/26 next-hop 198.51.100.231
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:202e:1000::/52 next-hop 2001:db8:ff10::30
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:202e:1011::/64 next-hop 2001:db8:ff10::e7
+set routing-instances CLINIC routing-options static route 172.17.120.0/21 next-hop 198.51.100.49
+set routing-instances CLINIC routing-options static route 172.17.123.192/26 next-hop 198.51.100.232
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:202f:1000::/52 next-hop 2001:db8:ff10::31
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:202f:1011::/64 next-hop 2001:db8:ff10::e8
+set routing-instances CLINIC routing-options static route 172.17.128.0/21 next-hop 198.51.100.50
+set routing-instances CLINIC routing-options static route 172.17.131.192/26 next-hop 198.51.100.233
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2030:1000::/52 next-hop 2001:db8:ff10::32
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2030:1011::/64 next-hop 2001:db8:ff10::e9
+set routing-instances CLINIC routing-options static route 172.17.136.0/21 next-hop 198.51.100.51
+set routing-instances CLINIC routing-options static route 172.17.139.192/26 next-hop 198.51.100.234
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2031:1000::/52 next-hop 2001:db8:ff10::33
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2031:1011::/64 next-hop 2001:db8:ff10::ea
+set routing-instances CLINIC routing-options static route 172.17.144.0/21 next-hop 198.51.100.52
+set routing-instances CLINIC routing-options static route 172.17.147.192/26 next-hop 198.51.100.230
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2032:1000::/52 next-hop 2001:db8:ff10::34
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2032:1011::/64 next-hop 2001:db8:ff10::e6
+set routing-instances CLINIC routing-options static route 172.17.152.0/21 next-hop 198.51.100.53
+set routing-instances CLINIC routing-options static route 172.17.155.192/26 next-hop 198.51.100.231
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2033:1000::/52 next-hop 2001:db8:ff10::35
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2033:1011::/64 next-hop 2001:db8:ff10::e7
+set routing-instances CLINIC routing-options static route 172.17.160.0/21 next-hop 198.51.100.54
+set routing-instances CLINIC routing-options static route 172.17.163.192/26 next-hop 198.51.100.232
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2034:1000::/52 next-hop 2001:db8:ff10::36
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2034:1011::/64 next-hop 2001:db8:ff10::e8
+set routing-instances CLINIC routing-options static route 172.17.168.0/21 next-hop 198.51.100.55
+set routing-instances CLINIC routing-options static route 172.17.171.192/26 next-hop 198.51.100.233
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2035:1000::/52 next-hop 2001:db8:ff10::37
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2035:1011::/64 next-hop 2001:db8:ff10::e9
+set routing-instances CLINIC routing-options static route 172.17.176.0/21 next-hop 198.51.100.56
+set routing-instances CLINIC routing-options static route 172.17.179.192/26 next-hop 198.51.100.234
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2036:1000::/52 next-hop 2001:db8:ff10::38
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2036:1011::/64 next-hop 2001:db8:ff10::ea
+set routing-instances CLINIC routing-options static route 172.17.184.0/21 next-hop 198.51.100.57
+set routing-instances CLINIC routing-options static route 172.17.187.192/26 next-hop 198.51.100.230
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2037:1000::/52 next-hop 2001:db8:ff10::39
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2037:1011::/64 next-hop 2001:db8:ff10::e6
+set routing-instances CLINIC routing-options static route 172.17.192.0/21 next-hop 198.51.100.58
+set routing-instances CLINIC routing-options static route 172.17.195.192/26 next-hop 198.51.100.231
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2038:1000::/52 next-hop 2001:db8:ff10::3a
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2038:1011::/64 next-hop 2001:db8:ff10::e7
+set routing-instances CLINIC routing-options static route 172.17.200.0/21 next-hop 198.51.100.59
+set routing-instances CLINIC routing-options static route 172.17.203.192/26 next-hop 198.51.100.232
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2039:1000::/52 next-hop 2001:db8:ff10::3b
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2039:1011::/64 next-hop 2001:db8:ff10::e8
+set routing-instances CLINIC routing-options static route 172.17.208.0/21 next-hop 198.51.100.60
+set routing-instances CLINIC routing-options static route 172.17.211.192/26 next-hop 198.51.100.233
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:203a:1000::/52 next-hop 2001:db8:ff10::3c
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:203a:1011::/64 next-hop 2001:db8:ff10::e9
+set routing-instances CLINIC routing-options static route 172.17.216.0/21 next-hop 198.51.100.61
+set routing-instances CLINIC routing-options static route 172.17.219.192/26 next-hop 198.51.100.234
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:203b:1000::/52 next-hop 2001:db8:ff10::3d
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:203b:1011::/64 next-hop 2001:db8:ff10::ea
+set routing-instances CLINIC routing-options static route 172.17.224.0/21 next-hop 198.51.100.62
+set routing-instances CLINIC routing-options static route 172.17.227.192/26 next-hop 198.51.100.230
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:203c:1000::/52 next-hop 2001:db8:ff10::3e
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:203c:1011::/64 next-hop 2001:db8:ff10::e6
+set routing-instances CLINIC routing-options static route 172.17.232.0/21 next-hop 198.51.100.63
+set routing-instances CLINIC routing-options static route 172.17.235.192/26 next-hop 198.51.100.231
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:203d:1000::/52 next-hop 2001:db8:ff10::3f
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:203d:1011::/64 next-hop 2001:db8:ff10::e7
+set routing-instances CLINIC routing-options static route 172.17.240.0/21 next-hop 198.51.100.64
+set routing-instances CLINIC routing-options static route 172.17.243.192/26 next-hop 198.51.100.232
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:203e:1000::/52 next-hop 2001:db8:ff10::40
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:203e:1011::/64 next-hop 2001:db8:ff10::e8
+set routing-instances CLINIC routing-options static route 172.17.248.0/21 next-hop 198.51.100.65
+set routing-instances CLINIC routing-options static route 172.17.251.192/26 next-hop 198.51.100.233
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:203f:1000::/52 next-hop 2001:db8:ff10::41
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:203f:1011::/64 next-hop 2001:db8:ff10::e9
+set routing-instances CLINIC routing-options static route 172.18.0.0/21 next-hop 198.51.100.66
+set routing-instances CLINIC routing-options static route 172.18.3.192/26 next-hop 198.51.100.234
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2040:1000::/52 next-hop 2001:db8:ff10::42
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2040:1011::/64 next-hop 2001:db8:ff10::ea
+set routing-instances CLINIC routing-options static route 172.18.8.0/21 next-hop 198.51.100.67
+set routing-instances CLINIC routing-options static route 172.18.11.192/26 next-hop 198.51.100.230
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2041:1000::/52 next-hop 2001:db8:ff10::43
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2041:1011::/64 next-hop 2001:db8:ff10::e6
+set routing-instances CLINIC routing-options static route 172.18.16.0/21 next-hop 198.51.100.68
+set routing-instances CLINIC routing-options static route 172.18.19.192/26 next-hop 198.51.100.231
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2042:1000::/52 next-hop 2001:db8:ff10::44
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2042:1011::/64 next-hop 2001:db8:ff10::e7
+set routing-instances CLINIC routing-options static route 172.18.24.0/21 next-hop 198.51.100.69
+set routing-instances CLINIC routing-options static route 172.18.27.192/26 next-hop 198.51.100.232
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2043:1000::/52 next-hop 2001:db8:ff10::45
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2043:1011::/64 next-hop 2001:db8:ff10::e8
+set routing-instances CLINIC routing-options static route 172.18.32.0/21 next-hop 198.51.100.70
+set routing-instances CLINIC routing-options static route 172.18.35.192/26 next-hop 198.51.100.233
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2044:1000::/52 next-hop 2001:db8:ff10::46
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2044:1011::/64 next-hop 2001:db8:ff10::e9
+set routing-instances CLINIC routing-options static route 172.18.40.0/21 next-hop 198.51.100.71
+set routing-instances CLINIC routing-options static route 172.18.43.192/26 next-hop 198.51.100.234
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2045:1000::/52 next-hop 2001:db8:ff10::47
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2045:1011::/64 next-hop 2001:db8:ff10::ea
+set routing-instances CLINIC routing-options static route 172.18.48.0/21 next-hop 198.51.100.72
+set routing-instances CLINIC routing-options static route 172.18.51.192/26 next-hop 198.51.100.230
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2046:1000::/52 next-hop 2001:db8:ff10::48
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2046:1011::/64 next-hop 2001:db8:ff10::e6
+set routing-instances CLINIC routing-options static route 172.18.56.0/21 next-hop 198.51.100.73
+set routing-instances CLINIC routing-options static route 172.18.59.192/26 next-hop 198.51.100.231
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2047:1000::/52 next-hop 2001:db8:ff10::49
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2047:1011::/64 next-hop 2001:db8:ff10::e7
+set routing-instances CLINIC routing-options static route 172.18.64.0/21 next-hop 198.51.100.74
+set routing-instances CLINIC routing-options static route 172.18.67.192/26 next-hop 198.51.100.232
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2048:1000::/52 next-hop 2001:db8:ff10::4a
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2048:1011::/64 next-hop 2001:db8:ff10::e8
+set routing-instances CLINIC routing-options static route 172.18.72.0/21 next-hop 198.51.100.75
+set routing-instances CLINIC routing-options static route 172.18.75.192/26 next-hop 198.51.100.233
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2049:1000::/52 next-hop 2001:db8:ff10::4b
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2049:1011::/64 next-hop 2001:db8:ff10::e9
+set routing-instances CLINIC routing-options static route 172.18.80.0/21 next-hop 198.51.100.76
+set routing-instances CLINIC routing-options static route 172.18.83.192/26 next-hop 198.51.100.234
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:204a:1000::/52 next-hop 2001:db8:ff10::4c
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:204a:1011::/64 next-hop 2001:db8:ff10::ea
+set routing-instances CLINIC routing-options static route 172.18.88.0/21 next-hop 198.51.100.77
+set routing-instances CLINIC routing-options static route 172.18.91.192/26 next-hop 198.51.100.230
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:204b:1000::/52 next-hop 2001:db8:ff10::4d
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:204b:1011::/64 next-hop 2001:db8:ff10::e6
+set routing-instances CLINIC routing-options static route 172.18.96.0/21 next-hop 198.51.100.78
+set routing-instances CLINIC routing-options static route 172.18.99.192/26 next-hop 198.51.100.231
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:204c:1000::/52 next-hop 2001:db8:ff10::4e
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:204c:1011::/64 next-hop 2001:db8:ff10::e7
+set routing-instances CLINIC routing-options static route 172.18.104.0/21 next-hop 198.51.100.79
+set routing-instances CLINIC routing-options static route 172.18.107.192/26 next-hop 198.51.100.232
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:204d:1000::/52 next-hop 2001:db8:ff10::4f
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:204d:1011::/64 next-hop 2001:db8:ff10::e8
+set routing-instances CLINIC routing-options static route 172.18.112.0/21 next-hop 198.51.100.80
+set routing-instances CLINIC routing-options static route 172.18.115.192/26 next-hop 198.51.100.233
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:204e:1000::/52 next-hop 2001:db8:ff10::50
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:204e:1011::/64 next-hop 2001:db8:ff10::e9
+set routing-instances CLINIC routing-options static route 172.18.120.0/21 next-hop 198.51.100.81
+set routing-instances CLINIC routing-options static route 172.18.123.192/26 next-hop 198.51.100.234
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:204f:1000::/52 next-hop 2001:db8:ff10::51
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:204f:1011::/64 next-hop 2001:db8:ff10::ea
+set routing-instances CLINIC routing-options static route 172.18.128.0/21 next-hop 198.51.100.82
+set routing-instances CLINIC routing-options static route 172.18.131.192/26 next-hop 198.51.100.230
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2050:1000::/52 next-hop 2001:db8:ff10::52
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2050:1011::/64 next-hop 2001:db8:ff10::e6
+set routing-instances CLINIC routing-options static route 172.18.136.0/21 next-hop 198.51.100.83
+set routing-instances CLINIC routing-options static route 172.18.139.192/26 next-hop 198.51.100.231
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2051:1000::/52 next-hop 2001:db8:ff10::53
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2051:1011::/64 next-hop 2001:db8:ff10::e7
+set routing-instances CLINIC routing-options static route 172.18.144.0/21 next-hop 198.51.100.84
+set routing-instances CLINIC routing-options static route 172.18.147.192/26 next-hop 198.51.100.232
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2052:1000::/52 next-hop 2001:db8:ff10::54
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2052:1011::/64 next-hop 2001:db8:ff10::e8
+set routing-instances CLINIC routing-options static route 172.18.152.0/21 next-hop 198.51.100.85
+set routing-instances CLINIC routing-options static route 172.18.155.192/26 next-hop 198.51.100.233
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2053:1000::/52 next-hop 2001:db8:ff10::55
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2053:1011::/64 next-hop 2001:db8:ff10::e9
+set routing-instances CLINIC routing-options static route 172.18.160.0/21 next-hop 198.51.100.86
+set routing-instances CLINIC routing-options static route 172.18.163.192/26 next-hop 198.51.100.234
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2054:1000::/52 next-hop 2001:db8:ff10::56
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2054:1011::/64 next-hop 2001:db8:ff10::ea
+set routing-instances CLINIC routing-options static route 172.18.168.0/21 next-hop 198.51.100.87
+set routing-instances CLINIC routing-options static route 172.18.171.192/26 next-hop 198.51.100.230
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2055:1000::/52 next-hop 2001:db8:ff10::57
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2055:1011::/64 next-hop 2001:db8:ff10::e6
+set routing-instances CLINIC routing-options static route 172.18.176.0/21 next-hop 198.51.100.88
+set routing-instances CLINIC routing-options static route 172.18.179.192/26 next-hop 198.51.100.231
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2056:1000::/52 next-hop 2001:db8:ff10::58
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2056:1011::/64 next-hop 2001:db8:ff10::e7
+set routing-instances CLINIC routing-options static route 172.18.184.0/21 next-hop 198.51.100.89
+set routing-instances CLINIC routing-options static route 172.18.187.192/26 next-hop 198.51.100.232
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2057:1000::/52 next-hop 2001:db8:ff10::59
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2057:1011::/64 next-hop 2001:db8:ff10::e8
+set routing-instances CLINIC routing-options static route 172.18.192.0/21 next-hop 198.51.100.90
+set routing-instances CLINIC routing-options static route 172.18.195.192/26 next-hop 198.51.100.233
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2058:1000::/52 next-hop 2001:db8:ff10::5a
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2058:1011::/64 next-hop 2001:db8:ff10::e9
+set routing-instances CLINIC routing-options static route 172.18.200.0/21 next-hop 198.51.100.91
+set routing-instances CLINIC routing-options static route 172.18.203.192/26 next-hop 198.51.100.234
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2059:1000::/52 next-hop 2001:db8:ff10::5b
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2059:1011::/64 next-hop 2001:db8:ff10::ea
+set routing-instances CLINIC routing-options static route 172.18.208.0/21 next-hop 198.51.100.92
+set routing-instances CLINIC routing-options static route 172.18.211.192/26 next-hop 198.51.100.230
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:205a:1000::/52 next-hop 2001:db8:ff10::5c
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:205a:1011::/64 next-hop 2001:db8:ff10::e6
+set routing-instances CLINIC routing-options static route 172.18.216.0/21 next-hop 198.51.100.93
+set routing-instances CLINIC routing-options static route 172.18.219.192/26 next-hop 198.51.100.231
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:205b:1000::/52 next-hop 2001:db8:ff10::5d
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:205b:1011::/64 next-hop 2001:db8:ff10::e7
+set routing-instances CLINIC routing-options static route 172.18.224.0/21 next-hop 198.51.100.94
+set routing-instances CLINIC routing-options static route 172.18.227.192/26 next-hop 198.51.100.232
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:205c:1000::/52 next-hop 2001:db8:ff10::5e
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:205c:1011::/64 next-hop 2001:db8:ff10::e8
+set routing-instances CLINIC routing-options static route 172.18.232.0/21 next-hop 198.51.100.95
+set routing-instances CLINIC routing-options static route 172.18.235.192/26 next-hop 198.51.100.233
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:205d:1000::/52 next-hop 2001:db8:ff10::5f
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:205d:1011::/64 next-hop 2001:db8:ff10::e9
+set routing-instances CLINIC routing-options static route 172.18.240.0/21 next-hop 198.51.100.96
+set routing-instances CLINIC routing-options static route 172.18.243.192/26 next-hop 198.51.100.234
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:205e:1000::/52 next-hop 2001:db8:ff10::60
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:205e:1011::/64 next-hop 2001:db8:ff10::ea
+set routing-instances CLINIC routing-options static route 172.18.248.0/21 next-hop 198.51.100.97
+set routing-instances CLINIC routing-options static route 172.18.251.192/26 next-hop 198.51.100.230
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:205f:1000::/52 next-hop 2001:db8:ff10::61
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:205f:1011::/64 next-hop 2001:db8:ff10::e6
+set routing-instances CLINIC routing-options static route 172.19.0.0/21 next-hop 198.51.100.98
+set routing-instances CLINIC routing-options static route 172.19.3.192/26 next-hop 198.51.100.231
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2060:1000::/52 next-hop 2001:db8:ff10::62
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2060:1011::/64 next-hop 2001:db8:ff10::e7
+set routing-instances CLINIC routing-options static route 172.19.8.0/21 next-hop 198.51.100.99
+set routing-instances CLINIC routing-options static route 172.19.11.192/26 next-hop 198.51.100.232
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2061:1000::/52 next-hop 2001:db8:ff10::63
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2061:1011::/64 next-hop 2001:db8:ff10::e8
+set routing-instances CLINIC routing-options static route 172.19.16.0/21 next-hop 198.51.100.100
+set routing-instances CLINIC routing-options static route 172.19.19.192/26 next-hop 198.51.100.233
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2062:1000::/52 next-hop 2001:db8:ff10::64
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2062:1011::/64 next-hop 2001:db8:ff10::e9
+set routing-instances CLINIC routing-options static route 172.19.24.0/21 next-hop 198.51.100.101
+set routing-instances CLINIC routing-options static route 172.19.27.192/26 next-hop 198.51.100.234
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2063:1000::/52 next-hop 2001:db8:ff10::65
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2063:1011::/64 next-hop 2001:db8:ff10::ea
+set routing-instances CLINIC routing-options static route 172.19.32.0/21 next-hop 198.51.100.102
+set routing-instances CLINIC routing-options static route 172.19.35.192/26 next-hop 198.51.100.230
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2064:1000::/52 next-hop 2001:db8:ff10::66
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2064:1011::/64 next-hop 2001:db8:ff10::e6
+set routing-instances CLINIC routing-options static route 172.19.40.0/21 next-hop 198.51.100.103
+set routing-instances CLINIC routing-options static route 172.19.43.192/26 next-hop 198.51.100.231
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2065:1000::/52 next-hop 2001:db8:ff10::67
+set routing-instances CLINIC routing-options rib CLINIC.inet6.0 static route 2001:db8:2065:1011::/64 next-hop 2001:db8:ff10::e7
+set routing-instances FREIGHT instance-type virtual-router
+set routing-instances FREIGHT interface ge-0/0/1.0
+set routing-instances FREIGHT routing-options static route 172.16.0.0/21 next-hop 198.51.100.112
+set routing-instances FREIGHT routing-options static route 172.16.3.192/26 next-hop 198.51.100.240
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2000:1000::/52 next-hop 2001:db8:ff10::70
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2000:1011::/64 next-hop 2001:db8:ff10::f0
+set routing-instances FREIGHT routing-options static route 172.16.8.0/21 next-hop 198.51.100.113
+set routing-instances FREIGHT routing-options static route 172.16.11.192/26 next-hop 198.51.100.241
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2001:1000::/52 next-hop 2001:db8:ff10::71
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2001:1011::/64 next-hop 2001:db8:ff10::f1
+set routing-instances FREIGHT routing-options static route 172.16.16.0/21 next-hop 198.51.100.114
+set routing-instances FREIGHT routing-options static route 172.16.19.192/26 next-hop 198.51.100.242
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2002:1000::/52 next-hop 2001:db8:ff10::72
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2002:1011::/64 next-hop 2001:db8:ff10::f2
+set routing-instances FREIGHT routing-options static route 172.16.24.0/21 next-hop 198.51.100.115
+set routing-instances FREIGHT routing-options static route 172.16.27.192/26 next-hop 198.51.100.243
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2003:1000::/52 next-hop 2001:db8:ff10::73
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2003:1011::/64 next-hop 2001:db8:ff10::f3
+set routing-instances FREIGHT routing-options static route 172.16.32.0/21 next-hop 198.51.100.116
+set routing-instances FREIGHT routing-options static route 172.16.35.192/26 next-hop 198.51.100.244
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2004:1000::/52 next-hop 2001:db8:ff10::74
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2004:1011::/64 next-hop 2001:db8:ff10::f4
+set routing-instances FREIGHT routing-options static route 172.16.40.0/21 next-hop 198.51.100.117
+set routing-instances FREIGHT routing-options static route 172.16.43.192/26 next-hop 198.51.100.240
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2005:1000::/52 next-hop 2001:db8:ff10::75
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2005:1011::/64 next-hop 2001:db8:ff10::f0
+set routing-instances FREIGHT routing-options static route 172.16.48.0/21 next-hop 198.51.100.118
+set routing-instances FREIGHT routing-options static route 172.16.51.192/26 next-hop 198.51.100.241
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2006:1000::/52 next-hop 2001:db8:ff10::76
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2006:1011::/64 next-hop 2001:db8:ff10::f1
+set routing-instances FREIGHT routing-options static route 172.16.56.0/21 next-hop 198.51.100.119
+set routing-instances FREIGHT routing-options static route 172.16.59.192/26 next-hop 198.51.100.242
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2007:1000::/52 next-hop 2001:db8:ff10::77
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2007:1011::/64 next-hop 2001:db8:ff10::f2
+set routing-instances FREIGHT routing-options static route 172.16.64.0/21 next-hop 198.51.100.120
+set routing-instances FREIGHT routing-options static route 172.16.67.192/26 next-hop 198.51.100.243
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2008:1000::/52 next-hop 2001:db8:ff10::78
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2008:1011::/64 next-hop 2001:db8:ff10::f3
+set routing-instances FREIGHT routing-options static route 172.16.72.0/21 next-hop 198.51.100.121
+set routing-instances FREIGHT routing-options static route 172.16.75.192/26 next-hop 198.51.100.244
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2009:1000::/52 next-hop 2001:db8:ff10::79
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2009:1011::/64 next-hop 2001:db8:ff10::f4
+set routing-instances FREIGHT routing-options static route 172.16.80.0/21 next-hop 198.51.100.122
+set routing-instances FREIGHT routing-options static route 172.16.83.192/26 next-hop 198.51.100.240
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:200a:1000::/52 next-hop 2001:db8:ff10::7a
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:200a:1011::/64 next-hop 2001:db8:ff10::f0
+set routing-instances FREIGHT routing-options static route 172.16.88.0/21 next-hop 198.51.100.123
+set routing-instances FREIGHT routing-options static route 172.16.91.192/26 next-hop 198.51.100.241
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:200b:1000::/52 next-hop 2001:db8:ff10::7b
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:200b:1011::/64 next-hop 2001:db8:ff10::f1
+set routing-instances FREIGHT routing-options static route 172.16.96.0/21 next-hop 198.51.100.124
+set routing-instances FREIGHT routing-options static route 172.16.99.192/26 next-hop 198.51.100.242
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:200c:1000::/52 next-hop 2001:db8:ff10::7c
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:200c:1011::/64 next-hop 2001:db8:ff10::f2
+set routing-instances FREIGHT routing-options static route 172.16.104.0/21 next-hop 198.51.100.125
+set routing-instances FREIGHT routing-options static route 172.16.107.192/26 next-hop 198.51.100.243
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:200d:1000::/52 next-hop 2001:db8:ff10::7d
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:200d:1011::/64 next-hop 2001:db8:ff10::f3
+set routing-instances FREIGHT routing-options static route 172.16.112.0/21 next-hop 198.51.100.126
+set routing-instances FREIGHT routing-options static route 172.16.115.192/26 next-hop 198.51.100.244
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:200e:1000::/52 next-hop 2001:db8:ff10::7e
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:200e:1011::/64 next-hop 2001:db8:ff10::f4
+set routing-instances FREIGHT routing-options static route 172.16.120.0/21 next-hop 198.51.100.127
+set routing-instances FREIGHT routing-options static route 172.16.123.192/26 next-hop 198.51.100.240
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:200f:1000::/52 next-hop 2001:db8:ff10::7f
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:200f:1011::/64 next-hop 2001:db8:ff10::f0
+set routing-instances FREIGHT routing-options static route 172.16.128.0/21 next-hop 198.51.100.128
+set routing-instances FREIGHT routing-options static route 172.16.131.192/26 next-hop 198.51.100.241
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2010:1000::/52 next-hop 2001:db8:ff10::80
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2010:1011::/64 next-hop 2001:db8:ff10::f1
+set routing-instances FREIGHT routing-options static route 172.16.136.0/21 next-hop 198.51.100.129
+set routing-instances FREIGHT routing-options static route 172.16.139.192/26 next-hop 198.51.100.242
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2011:1000::/52 next-hop 2001:db8:ff10::81
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2011:1011::/64 next-hop 2001:db8:ff10::f2
+set routing-instances FREIGHT routing-options static route 172.16.144.0/21 next-hop 198.51.100.130
+set routing-instances FREIGHT routing-options static route 172.16.147.192/26 next-hop 198.51.100.243
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2012:1000::/52 next-hop 2001:db8:ff10::82
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2012:1011::/64 next-hop 2001:db8:ff10::f3
+set routing-instances FREIGHT routing-options static route 172.16.152.0/21 next-hop 198.51.100.131
+set routing-instances FREIGHT routing-options static route 172.16.155.192/26 next-hop 198.51.100.244
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2013:1000::/52 next-hop 2001:db8:ff10::83
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2013:1011::/64 next-hop 2001:db8:ff10::f4
+set routing-instances FREIGHT routing-options static route 172.16.160.0/21 next-hop 198.51.100.132
+set routing-instances FREIGHT routing-options static route 172.16.163.192/26 next-hop 198.51.100.240
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2014:1000::/52 next-hop 2001:db8:ff10::84
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2014:1011::/64 next-hop 2001:db8:ff10::f0
+set routing-instances FREIGHT routing-options static route 172.16.168.0/21 next-hop 198.51.100.133
+set routing-instances FREIGHT routing-options static route 172.16.171.192/26 next-hop 198.51.100.241
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2015:1000::/52 next-hop 2001:db8:ff10::85
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2015:1011::/64 next-hop 2001:db8:ff10::f1
+set routing-instances FREIGHT routing-options static route 172.16.176.0/21 next-hop 198.51.100.134
+set routing-instances FREIGHT routing-options static route 172.16.179.192/26 next-hop 198.51.100.242
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2016:1000::/52 next-hop 2001:db8:ff10::86
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2016:1011::/64 next-hop 2001:db8:ff10::f2
+set routing-instances FREIGHT routing-options static route 172.16.184.0/21 next-hop 198.51.100.135
+set routing-instances FREIGHT routing-options static route 172.16.187.192/26 next-hop 198.51.100.243
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2017:1000::/52 next-hop 2001:db8:ff10::87
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2017:1011::/64 next-hop 2001:db8:ff10::f3
+set routing-instances FREIGHT routing-options static route 172.16.192.0/21 next-hop 198.51.100.136
+set routing-instances FREIGHT routing-options static route 172.16.195.192/26 next-hop 198.51.100.244
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2018:1000::/52 next-hop 2001:db8:ff10::88
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2018:1011::/64 next-hop 2001:db8:ff10::f4
+set routing-instances FREIGHT routing-options static route 172.16.200.0/21 next-hop 198.51.100.137
+set routing-instances FREIGHT routing-options static route 172.16.203.192/26 next-hop 198.51.100.240
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2019:1000::/52 next-hop 2001:db8:ff10::89
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2019:1011::/64 next-hop 2001:db8:ff10::f0
+set routing-instances FREIGHT routing-options static route 172.16.208.0/21 next-hop 198.51.100.138
+set routing-instances FREIGHT routing-options static route 172.16.211.192/26 next-hop 198.51.100.241
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:201a:1000::/52 next-hop 2001:db8:ff10::8a
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:201a:1011::/64 next-hop 2001:db8:ff10::f1
+set routing-instances FREIGHT routing-options static route 172.16.216.0/21 next-hop 198.51.100.139
+set routing-instances FREIGHT routing-options static route 172.16.219.192/26 next-hop 198.51.100.242
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:201b:1000::/52 next-hop 2001:db8:ff10::8b
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:201b:1011::/64 next-hop 2001:db8:ff10::f2
+set routing-instances FREIGHT routing-options static route 172.16.224.0/21 next-hop 198.51.100.140
+set routing-instances FREIGHT routing-options static route 172.16.227.192/26 next-hop 198.51.100.243
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:201c:1000::/52 next-hop 2001:db8:ff10::8c
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:201c:1011::/64 next-hop 2001:db8:ff10::f3
+set routing-instances FREIGHT routing-options static route 172.16.232.0/21 next-hop 198.51.100.141
+set routing-instances FREIGHT routing-options static route 172.16.235.192/26 next-hop 198.51.100.244
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:201d:1000::/52 next-hop 2001:db8:ff10::8d
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:201d:1011::/64 next-hop 2001:db8:ff10::f4
+set routing-instances FREIGHT routing-options static route 172.16.240.0/21 next-hop 198.51.100.142
+set routing-instances FREIGHT routing-options static route 172.16.243.192/26 next-hop 198.51.100.240
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:201e:1000::/52 next-hop 2001:db8:ff10::8e
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:201e:1011::/64 next-hop 2001:db8:ff10::f0
+set routing-instances FREIGHT routing-options static route 172.16.248.0/21 next-hop 198.51.100.143
+set routing-instances FREIGHT routing-options static route 172.16.251.192/26 next-hop 198.51.100.241
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:201f:1000::/52 next-hop 2001:db8:ff10::8f
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:201f:1011::/64 next-hop 2001:db8:ff10::f1
+set routing-instances FREIGHT routing-options static route 172.17.0.0/21 next-hop 198.51.100.144
+set routing-instances FREIGHT routing-options static route 172.17.3.192/26 next-hop 198.51.100.242
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2020:1000::/52 next-hop 2001:db8:ff10::90
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2020:1011::/64 next-hop 2001:db8:ff10::f2
+set routing-instances FREIGHT routing-options static route 172.17.8.0/21 next-hop 198.51.100.145
+set routing-instances FREIGHT routing-options static route 172.17.11.192/26 next-hop 198.51.100.243
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2021:1000::/52 next-hop 2001:db8:ff10::91
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2021:1011::/64 next-hop 2001:db8:ff10::f3
+set routing-instances FREIGHT routing-options static route 172.17.16.0/21 next-hop 198.51.100.146
+set routing-instances FREIGHT routing-options static route 172.17.19.192/26 next-hop 198.51.100.244
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2022:1000::/52 next-hop 2001:db8:ff10::92
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2022:1011::/64 next-hop 2001:db8:ff10::f4
+set routing-instances FREIGHT routing-options static route 172.17.24.0/21 next-hop 198.51.100.147
+set routing-instances FREIGHT routing-options static route 172.17.27.192/26 next-hop 198.51.100.240
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2023:1000::/52 next-hop 2001:db8:ff10::93
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2023:1011::/64 next-hop 2001:db8:ff10::f0
+set routing-instances FREIGHT routing-options static route 172.17.32.0/21 next-hop 198.51.100.148
+set routing-instances FREIGHT routing-options static route 172.17.35.192/26 next-hop 198.51.100.241
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2024:1000::/52 next-hop 2001:db8:ff10::94
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2024:1011::/64 next-hop 2001:db8:ff10::f1
+set routing-instances FREIGHT routing-options static route 172.17.40.0/21 next-hop 198.51.100.149
+set routing-instances FREIGHT routing-options static route 172.17.43.192/26 next-hop 198.51.100.242
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2025:1000::/52 next-hop 2001:db8:ff10::95
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2025:1011::/64 next-hop 2001:db8:ff10::f2
+set routing-instances FREIGHT routing-options static route 172.17.48.0/21 next-hop 198.51.100.150
+set routing-instances FREIGHT routing-options static route 172.17.51.192/26 next-hop 198.51.100.243
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2026:1000::/52 next-hop 2001:db8:ff10::96
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2026:1011::/64 next-hop 2001:db8:ff10::f3
+set routing-instances FREIGHT routing-options static route 172.17.56.0/21 next-hop 198.51.100.151
+set routing-instances FREIGHT routing-options static route 172.17.59.192/26 next-hop 198.51.100.244
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2027:1000::/52 next-hop 2001:db8:ff10::97
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2027:1011::/64 next-hop 2001:db8:ff10::f4
+set routing-instances FREIGHT routing-options static route 172.17.64.0/21 next-hop 198.51.100.152
+set routing-instances FREIGHT routing-options static route 172.17.67.192/26 next-hop 198.51.100.240
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2028:1000::/52 next-hop 2001:db8:ff10::98
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2028:1011::/64 next-hop 2001:db8:ff10::f0
+set routing-instances FREIGHT routing-options static route 172.17.72.0/21 next-hop 198.51.100.153
+set routing-instances FREIGHT routing-options static route 172.17.75.192/26 next-hop 198.51.100.241
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2029:1000::/52 next-hop 2001:db8:ff10::99
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2029:1011::/64 next-hop 2001:db8:ff10::f1
+set routing-instances FREIGHT routing-options static route 172.17.80.0/21 next-hop 198.51.100.154
+set routing-instances FREIGHT routing-options static route 172.17.83.192/26 next-hop 198.51.100.242
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:202a:1000::/52 next-hop 2001:db8:ff10::9a
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:202a:1011::/64 next-hop 2001:db8:ff10::f2
+set routing-instances FREIGHT routing-options static route 172.17.88.0/21 next-hop 198.51.100.155
+set routing-instances FREIGHT routing-options static route 172.17.91.192/26 next-hop 198.51.100.243
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:202b:1000::/52 next-hop 2001:db8:ff10::9b
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:202b:1011::/64 next-hop 2001:db8:ff10::f3
+set routing-instances FREIGHT routing-options static route 172.17.96.0/21 next-hop 198.51.100.156
+set routing-instances FREIGHT routing-options static route 172.17.99.192/26 next-hop 198.51.100.244
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:202c:1000::/52 next-hop 2001:db8:ff10::9c
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:202c:1011::/64 next-hop 2001:db8:ff10::f4
+set routing-instances FREIGHT routing-options static route 172.17.104.0/21 next-hop 198.51.100.157
+set routing-instances FREIGHT routing-options static route 172.17.107.192/26 next-hop 198.51.100.240
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:202d:1000::/52 next-hop 2001:db8:ff10::9d
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:202d:1011::/64 next-hop 2001:db8:ff10::f0
+set routing-instances FREIGHT routing-options static route 172.17.112.0/21 next-hop 198.51.100.158
+set routing-instances FREIGHT routing-options static route 172.17.115.192/26 next-hop 198.51.100.241
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:202e:1000::/52 next-hop 2001:db8:ff10::9e
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:202e:1011::/64 next-hop 2001:db8:ff10::f1
+set routing-instances FREIGHT routing-options static route 172.17.120.0/21 next-hop 198.51.100.159
+set routing-instances FREIGHT routing-options static route 172.17.123.192/26 next-hop 198.51.100.242
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:202f:1000::/52 next-hop 2001:db8:ff10::9f
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:202f:1011::/64 next-hop 2001:db8:ff10::f2
+set routing-instances FREIGHT routing-options static route 172.17.128.0/21 next-hop 198.51.100.160
+set routing-instances FREIGHT routing-options static route 172.17.131.192/26 next-hop 198.51.100.243
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2030:1000::/52 next-hop 2001:db8:ff10::a0
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2030:1011::/64 next-hop 2001:db8:ff10::f3
+set routing-instances FREIGHT routing-options static route 172.17.136.0/21 next-hop 198.51.100.161
+set routing-instances FREIGHT routing-options static route 172.17.139.192/26 next-hop 198.51.100.244
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2031:1000::/52 next-hop 2001:db8:ff10::a1
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2031:1011::/64 next-hop 2001:db8:ff10::f4
+set routing-instances FREIGHT routing-options static route 172.17.144.0/21 next-hop 198.51.100.162
+set routing-instances FREIGHT routing-options static route 172.17.147.192/26 next-hop 198.51.100.240
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2032:1000::/52 next-hop 2001:db8:ff10::a2
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2032:1011::/64 next-hop 2001:db8:ff10::f0
+set routing-instances FREIGHT routing-options static route 172.17.152.0/21 next-hop 198.51.100.163
+set routing-instances FREIGHT routing-options static route 172.17.155.192/26 next-hop 198.51.100.241
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2033:1000::/52 next-hop 2001:db8:ff10::a3
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2033:1011::/64 next-hop 2001:db8:ff10::f1
+set routing-instances FREIGHT routing-options static route 172.17.160.0/21 next-hop 198.51.100.164
+set routing-instances FREIGHT routing-options static route 172.17.163.192/26 next-hop 198.51.100.242
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2034:1000::/52 next-hop 2001:db8:ff10::a4
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2034:1011::/64 next-hop 2001:db8:ff10::f2
+set routing-instances FREIGHT routing-options static route 172.17.168.0/21 next-hop 198.51.100.165
+set routing-instances FREIGHT routing-options static route 172.17.171.192/26 next-hop 198.51.100.243
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2035:1000::/52 next-hop 2001:db8:ff10::a5
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2035:1011::/64 next-hop 2001:db8:ff10::f3
+set routing-instances FREIGHT routing-options static route 172.17.176.0/21 next-hop 198.51.100.166
+set routing-instances FREIGHT routing-options static route 172.17.179.192/26 next-hop 198.51.100.244
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2036:1000::/52 next-hop 2001:db8:ff10::a6
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2036:1011::/64 next-hop 2001:db8:ff10::f4
+set routing-instances FREIGHT routing-options static route 172.17.184.0/21 next-hop 198.51.100.167
+set routing-instances FREIGHT routing-options static route 172.17.187.192/26 next-hop 198.51.100.240
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2037:1000::/52 next-hop 2001:db8:ff10::a7
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2037:1011::/64 next-hop 2001:db8:ff10::f0
+set routing-instances FREIGHT routing-options static route 172.17.192.0/21 next-hop 198.51.100.168
+set routing-instances FREIGHT routing-options static route 172.17.195.192/26 next-hop 198.51.100.241
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2038:1000::/52 next-hop 2001:db8:ff10::a8
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2038:1011::/64 next-hop 2001:db8:ff10::f1
+set routing-instances FREIGHT routing-options static route 172.17.200.0/21 next-hop 198.51.100.169
+set routing-instances FREIGHT routing-options static route 172.17.203.192/26 next-hop 198.51.100.242
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2039:1000::/52 next-hop 2001:db8:ff10::a9
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2039:1011::/64 next-hop 2001:db8:ff10::f2
+set routing-instances FREIGHT routing-options static route 172.17.208.0/21 next-hop 198.51.100.170
+set routing-instances FREIGHT routing-options static route 172.17.211.192/26 next-hop 198.51.100.243
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:203a:1000::/52 next-hop 2001:db8:ff10::aa
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:203a:1011::/64 next-hop 2001:db8:ff10::f3
+set routing-instances FREIGHT routing-options static route 172.17.216.0/21 next-hop 198.51.100.171
+set routing-instances FREIGHT routing-options static route 172.17.219.192/26 next-hop 198.51.100.244
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:203b:1000::/52 next-hop 2001:db8:ff10::ab
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:203b:1011::/64 next-hop 2001:db8:ff10::f4
+set routing-instances FREIGHT routing-options static route 172.17.224.0/21 next-hop 198.51.100.172
+set routing-instances FREIGHT routing-options static route 172.17.227.192/26 next-hop 198.51.100.240
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:203c:1000::/52 next-hop 2001:db8:ff10::ac
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:203c:1011::/64 next-hop 2001:db8:ff10::f0
+set routing-instances FREIGHT routing-options static route 172.17.232.0/21 next-hop 198.51.100.173
+set routing-instances FREIGHT routing-options static route 172.17.235.192/26 next-hop 198.51.100.241
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:203d:1000::/52 next-hop 2001:db8:ff10::ad
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:203d:1011::/64 next-hop 2001:db8:ff10::f1
+set routing-instances FREIGHT routing-options static route 172.17.240.0/21 next-hop 198.51.100.174
+set routing-instances FREIGHT routing-options static route 172.17.243.192/26 next-hop 198.51.100.242
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:203e:1000::/52 next-hop 2001:db8:ff10::ae
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:203e:1011::/64 next-hop 2001:db8:ff10::f2
+set routing-instances FREIGHT routing-options static route 172.17.248.0/21 next-hop 198.51.100.175
+set routing-instances FREIGHT routing-options static route 172.17.251.192/26 next-hop 198.51.100.243
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:203f:1000::/52 next-hop 2001:db8:ff10::af
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:203f:1011::/64 next-hop 2001:db8:ff10::f3
+set routing-instances FREIGHT routing-options static route 172.18.0.0/21 next-hop 198.51.100.176
+set routing-instances FREIGHT routing-options static route 172.18.3.192/26 next-hop 198.51.100.244
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2040:1000::/52 next-hop 2001:db8:ff10::b0
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2040:1011::/64 next-hop 2001:db8:ff10::f4
+set routing-instances FREIGHT routing-options static route 172.18.8.0/21 next-hop 198.51.100.177
+set routing-instances FREIGHT routing-options static route 172.18.11.192/26 next-hop 198.51.100.240
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2041:1000::/52 next-hop 2001:db8:ff10::b1
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2041:1011::/64 next-hop 2001:db8:ff10::f0
+set routing-instances FREIGHT routing-options static route 172.18.16.0/21 next-hop 198.51.100.178
+set routing-instances FREIGHT routing-options static route 172.18.19.192/26 next-hop 198.51.100.241
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2042:1000::/52 next-hop 2001:db8:ff10::b2
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2042:1011::/64 next-hop 2001:db8:ff10::f1
+set routing-instances FREIGHT routing-options static route 172.18.24.0/21 next-hop 198.51.100.179
+set routing-instances FREIGHT routing-options static route 172.18.27.192/26 next-hop 198.51.100.242
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2043:1000::/52 next-hop 2001:db8:ff10::b3
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2043:1011::/64 next-hop 2001:db8:ff10::f2
+set routing-instances FREIGHT routing-options static route 172.18.32.0/21 next-hop 198.51.100.180
+set routing-instances FREIGHT routing-options static route 172.18.35.192/26 next-hop 198.51.100.243
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2044:1000::/52 next-hop 2001:db8:ff10::b4
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2044:1011::/64 next-hop 2001:db8:ff10::f3
+set routing-instances FREIGHT routing-options static route 172.18.40.0/21 next-hop 198.51.100.181
+set routing-instances FREIGHT routing-options static route 172.18.43.192/26 next-hop 198.51.100.244
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2045:1000::/52 next-hop 2001:db8:ff10::b5
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2045:1011::/64 next-hop 2001:db8:ff10::f4
+set routing-instances FREIGHT routing-options static route 172.18.48.0/21 next-hop 198.51.100.182
+set routing-instances FREIGHT routing-options static route 172.18.51.192/26 next-hop 198.51.100.240
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2046:1000::/52 next-hop 2001:db8:ff10::b6
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2046:1011::/64 next-hop 2001:db8:ff10::f0
+set routing-instances FREIGHT routing-options static route 172.18.56.0/21 next-hop 198.51.100.183
+set routing-instances FREIGHT routing-options static route 172.18.59.192/26 next-hop 198.51.100.241
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2047:1000::/52 next-hop 2001:db8:ff10::b7
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2047:1011::/64 next-hop 2001:db8:ff10::f1
+set routing-instances FREIGHT routing-options static route 172.18.64.0/21 next-hop 198.51.100.184
+set routing-instances FREIGHT routing-options static route 172.18.67.192/26 next-hop 198.51.100.242
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2048:1000::/52 next-hop 2001:db8:ff10::b8
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2048:1011::/64 next-hop 2001:db8:ff10::f2
+set routing-instances FREIGHT routing-options static route 172.18.72.0/21 next-hop 198.51.100.185
+set routing-instances FREIGHT routing-options static route 172.18.75.192/26 next-hop 198.51.100.243
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2049:1000::/52 next-hop 2001:db8:ff10::b9
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2049:1011::/64 next-hop 2001:db8:ff10::f3
+set routing-instances FREIGHT routing-options static route 172.18.80.0/21 next-hop 198.51.100.186
+set routing-instances FREIGHT routing-options static route 172.18.83.192/26 next-hop 198.51.100.244
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:204a:1000::/52 next-hop 2001:db8:ff10::ba
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:204a:1011::/64 next-hop 2001:db8:ff10::f4
+set routing-instances FREIGHT routing-options static route 172.18.88.0/21 next-hop 198.51.100.187
+set routing-instances FREIGHT routing-options static route 172.18.91.192/26 next-hop 198.51.100.240
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:204b:1000::/52 next-hop 2001:db8:ff10::bb
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:204b:1011::/64 next-hop 2001:db8:ff10::f0
+set routing-instances FREIGHT routing-options static route 172.18.96.0/21 next-hop 198.51.100.188
+set routing-instances FREIGHT routing-options static route 172.18.99.192/26 next-hop 198.51.100.241
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:204c:1000::/52 next-hop 2001:db8:ff10::bc
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:204c:1011::/64 next-hop 2001:db8:ff10::f1
+set routing-instances FREIGHT routing-options static route 172.18.104.0/21 next-hop 198.51.100.189
+set routing-instances FREIGHT routing-options static route 172.18.107.192/26 next-hop 198.51.100.242
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:204d:1000::/52 next-hop 2001:db8:ff10::bd
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:204d:1011::/64 next-hop 2001:db8:ff10::f2
+set routing-instances FREIGHT routing-options static route 172.18.112.0/21 next-hop 198.51.100.190
+set routing-instances FREIGHT routing-options static route 172.18.115.192/26 next-hop 198.51.100.243
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:204e:1000::/52 next-hop 2001:db8:ff10::be
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:204e:1011::/64 next-hop 2001:db8:ff10::f3
+set routing-instances FREIGHT routing-options static route 172.18.120.0/21 next-hop 198.51.100.191
+set routing-instances FREIGHT routing-options static route 172.18.123.192/26 next-hop 198.51.100.244
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:204f:1000::/52 next-hop 2001:db8:ff10::bf
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:204f:1011::/64 next-hop 2001:db8:ff10::f4
+set routing-instances FREIGHT routing-options static route 172.18.128.0/21 next-hop 198.51.100.192
+set routing-instances FREIGHT routing-options static route 172.18.131.192/26 next-hop 198.51.100.240
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2050:1000::/52 next-hop 2001:db8:ff10::c0
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2050:1011::/64 next-hop 2001:db8:ff10::f0
+set routing-instances FREIGHT routing-options static route 172.18.136.0/21 next-hop 198.51.100.193
+set routing-instances FREIGHT routing-options static route 172.18.139.192/26 next-hop 198.51.100.241
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2051:1000::/52 next-hop 2001:db8:ff10::c1
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2051:1011::/64 next-hop 2001:db8:ff10::f1
+set routing-instances FREIGHT routing-options static route 172.18.144.0/21 next-hop 198.51.100.194
+set routing-instances FREIGHT routing-options static route 172.18.147.192/26 next-hop 198.51.100.242
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2052:1000::/52 next-hop 2001:db8:ff10::c2
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2052:1011::/64 next-hop 2001:db8:ff10::f2
+set routing-instances FREIGHT routing-options static route 172.18.152.0/21 next-hop 198.51.100.195
+set routing-instances FREIGHT routing-options static route 172.18.155.192/26 next-hop 198.51.100.243
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2053:1000::/52 next-hop 2001:db8:ff10::c3
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2053:1011::/64 next-hop 2001:db8:ff10::f3
+set routing-instances FREIGHT routing-options static route 172.18.160.0/21 next-hop 198.51.100.196
+set routing-instances FREIGHT routing-options static route 172.18.163.192/26 next-hop 198.51.100.244
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2054:1000::/52 next-hop 2001:db8:ff10::c4
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2054:1011::/64 next-hop 2001:db8:ff10::f4
+set routing-instances FREIGHT routing-options static route 172.18.168.0/21 next-hop 198.51.100.197
+set routing-instances FREIGHT routing-options static route 172.18.171.192/26 next-hop 198.51.100.240
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2055:1000::/52 next-hop 2001:db8:ff10::c5
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2055:1011::/64 next-hop 2001:db8:ff10::f0
+set routing-instances FREIGHT routing-options static route 172.18.176.0/21 next-hop 198.51.100.198
+set routing-instances FREIGHT routing-options static route 172.18.179.192/26 next-hop 198.51.100.241
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2056:1000::/52 next-hop 2001:db8:ff10::c6
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2056:1011::/64 next-hop 2001:db8:ff10::f1
+set routing-instances FREIGHT routing-options static route 172.18.184.0/21 next-hop 198.51.100.199
+set routing-instances FREIGHT routing-options static route 172.18.187.192/26 next-hop 198.51.100.242
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2057:1000::/52 next-hop 2001:db8:ff10::c7
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2057:1011::/64 next-hop 2001:db8:ff10::f2
+set routing-instances FREIGHT routing-options static route 172.18.192.0/21 next-hop 198.51.100.200
+set routing-instances FREIGHT routing-options static route 172.18.195.192/26 next-hop 198.51.100.243
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2058:1000::/52 next-hop 2001:db8:ff10::c8
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2058:1011::/64 next-hop 2001:db8:ff10::f3
+set routing-instances FREIGHT routing-options static route 172.18.200.0/21 next-hop 198.51.100.201
+set routing-instances FREIGHT routing-options static route 172.18.203.192/26 next-hop 198.51.100.244
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2059:1000::/52 next-hop 2001:db8:ff10::c9
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2059:1011::/64 next-hop 2001:db8:ff10::f4
+set routing-instances FREIGHT routing-options static route 172.18.208.0/21 next-hop 198.51.100.202
+set routing-instances FREIGHT routing-options static route 172.18.211.192/26 next-hop 198.51.100.240
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:205a:1000::/52 next-hop 2001:db8:ff10::ca
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:205a:1011::/64 next-hop 2001:db8:ff10::f0
+set routing-instances FREIGHT routing-options static route 172.18.216.0/21 next-hop 198.51.100.203
+set routing-instances FREIGHT routing-options static route 172.18.219.192/26 next-hop 198.51.100.241
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:205b:1000::/52 next-hop 2001:db8:ff10::cb
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:205b:1011::/64 next-hop 2001:db8:ff10::f1
+set routing-instances FREIGHT routing-options static route 172.18.224.0/21 next-hop 198.51.100.204
+set routing-instances FREIGHT routing-options static route 172.18.227.192/26 next-hop 198.51.100.242
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:205c:1000::/52 next-hop 2001:db8:ff10::cc
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:205c:1011::/64 next-hop 2001:db8:ff10::f2
+set routing-instances FREIGHT routing-options static route 172.18.232.0/21 next-hop 198.51.100.205
+set routing-instances FREIGHT routing-options static route 172.18.235.192/26 next-hop 198.51.100.243
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:205d:1000::/52 next-hop 2001:db8:ff10::cd
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:205d:1011::/64 next-hop 2001:db8:ff10::f3
+set routing-instances FREIGHT routing-options static route 172.18.240.0/21 next-hop 198.51.100.206
+set routing-instances FREIGHT routing-options static route 172.18.243.192/26 next-hop 198.51.100.244
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:205e:1000::/52 next-hop 2001:db8:ff10::ce
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:205e:1011::/64 next-hop 2001:db8:ff10::f4
+set routing-instances FREIGHT routing-options static route 172.18.248.0/21 next-hop 198.51.100.207
+set routing-instances FREIGHT routing-options static route 172.18.251.192/26 next-hop 198.51.100.240
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:205f:1000::/52 next-hop 2001:db8:ff10::cf
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:205f:1011::/64 next-hop 2001:db8:ff10::f0
+set routing-instances FREIGHT routing-options static route 172.19.0.0/21 next-hop 198.51.100.208
+set routing-instances FREIGHT routing-options static route 172.19.3.192/26 next-hop 198.51.100.241
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2060:1000::/52 next-hop 2001:db8:ff10::d0
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2060:1011::/64 next-hop 2001:db8:ff10::f1
+set routing-instances FREIGHT routing-options static route 172.19.8.0/21 next-hop 198.51.100.209
+set routing-instances FREIGHT routing-options static route 172.19.11.192/26 next-hop 198.51.100.242
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2061:1000::/52 next-hop 2001:db8:ff10::d1
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2061:1011::/64 next-hop 2001:db8:ff10::f2
+set routing-instances FREIGHT routing-options static route 172.19.16.0/21 next-hop 198.51.100.210
+set routing-instances FREIGHT routing-options static route 172.19.19.192/26 next-hop 198.51.100.243
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2062:1000::/52 next-hop 2001:db8:ff10::d2
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2062:1011::/64 next-hop 2001:db8:ff10::f3
+set routing-instances FREIGHT routing-options static route 172.19.24.0/21 next-hop 198.51.100.211
+set routing-instances FREIGHT routing-options static route 172.19.27.192/26 next-hop 198.51.100.244
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2063:1000::/52 next-hop 2001:db8:ff10::d3
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2063:1011::/64 next-hop 2001:db8:ff10::f4
+set routing-instances FREIGHT routing-options static route 172.19.32.0/21 next-hop 198.51.100.212
+set routing-instances FREIGHT routing-options static route 172.19.35.192/26 next-hop 198.51.100.240
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2064:1000::/52 next-hop 2001:db8:ff10::d4
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2064:1011::/64 next-hop 2001:db8:ff10::f0
+set routing-instances FREIGHT routing-options static route 172.19.40.0/21 next-hop 198.51.100.213
+set routing-instances FREIGHT routing-options static route 172.19.43.192/26 next-hop 198.51.100.241
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2065:1000::/52 next-hop 2001:db8:ff10::d5
+set routing-instances FREIGHT routing-options rib FREIGHT.inet6.0 static route 2001:db8:2065:1011::/64 next-hop 2001:db8:ff10::f1

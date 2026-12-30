@@ -1,5 +1,5 @@
-import type {AclRule, ParseContext, Peer, Port, Policy, PrefixRule} from '../../types.ts'
-import {expandVlans, getPort, wildcardToLength} from '../../common.ts'
+import type {AclRule, ParseContext, Peer, Port, Policy, PrefixRule, Route} from '../../types.ts'
+import {expandVlans, getPort, maskToLength, wildcardToLength} from '../../common.ts'
 import {settingLine} from './locations.ts'
 export {render} from './render.ts'
 
@@ -24,6 +24,44 @@ function portKind(name:string):Port['kind'] {
   if (name.startsWith('Management')) return 'management'
   if (name.startsWith('Vlan')) return 'svi'
   return 'physical'
+}
+function staticRoute(t:string, n:number, ctx:ParseContext):void {
+  const head=/^(ip|ipv6) route (?:vrf ([\w.-]+) )?([\da-f:.]+)(?:\/(\d+)| ([\d.]+)) (.+)$/i.exec(t)
+  if (!head) return
+  const [,family,vrf,network,cidr,mask,path]=head
+  const ipv6=family.toLowerCase()==='ipv6'
+  if (ipv6!==network.includes(':')||(ipv6&&mask)) return
+  const length=mask?maskToLength(mask):Number(cidr)
+  if (length<0||length>(ipv6?128:32)) {
+    ctx.issue(n,'EOS_ROUTE_MASK','Supply a contiguous route mask or valid prefix length.')
+    return
+  }
+  const route:Route={prefix:network+'/'+length,nextHop:'',vrf,lines:[n]}
+  const parts=path.split(' ')
+  // An interface-only path performs direct resolution. Keep it distinct
+  // from an explicit gateway, a combined path, and the Null0 discard sink.
+  if (/^(?:ethernet|et|eth|port-channel|po|vlan|null)$/i.test(parts[0]) && /^\d+(?:\/\d+)*$/.test(parts[1])) {
+    parts.splice(0,2,parts[0]+parts[1])
+  }
+  if (/^null0$/i.test(parts[0])) {route.egress='Null0';parts.shift()}
+  else if (/^(?:ethernet|et|eth|port-channel|po|vlan)\d+(?:\/\d+)*$/i.test(parts[0])) {
+    route.egress=interfaceName(parts.shift()!)
+  }
+  if (parts[0]&&/^[\da-f:.]+$/i.test(parts[0])&&/[.:]/.test(parts[0])) {
+    if (ipv6!==parts[0].includes(':')||route.egress==='Null0') return
+    route.nextHop=parts.shift()!
+  }
+  if (!route.egress&&!route.nextHop) return
+  if (/^\d+$/.test(parts[0])) route.distance=Number(parts.shift())
+  if (/^tag$/i.test(parts[0])&&/^\d+$/.test(parts[1])) {
+    route.tag=Number(parts[1]); parts.splice(0,2)
+  }
+  if (parts.length===2&&/^name$/i.test(parts[0])&&/^[\w.:-]+$/.test(parts[1])) {
+    route.label=parts[1]; parts.splice(0,2)
+  }
+  if (parts.length) return
+  ctx.model.routes.push(route)
+  ctx.mark(n,route.prefix)
 }
 function parseInterface(p:Port, t:string, n:number, ctx:ParseContext):boolean {
   let x:RegExpExecArray|null
@@ -97,17 +135,44 @@ function parsePrefix(t:string,name:string,seq:number,lines:number[],v6:boolean):
     ge:m[4]?Number(m[4]):undefined,le:m[5]?Number(m[5]):undefined}
 }
 
-function parseBgp(ctx:ParseContext,t:string,n:number,neighbors:Map<string,Peer>,groups:Map<string,Peer>):boolean {
+interface BgpState {
+  neighbors:Map<string,Peer>
+  groups:Map<string,Peer>
+  origins:Set<string>
+  defaultActive:boolean
+  activation:Map<string,{active:boolean;line:number}>
+}
+
+function parseBgp(ctx:ParseContext,t:string,n:number,state:BgpState):boolean {
+  const {neighbors,groups,origins}=state
   const bgp=ctx.model.bgp!
   let x:RegExpExecArray|null
   if ((x=/^router-id ([\d.]+)$/i.exec(t))) bgp.routerId=x[1]
+  else if (/^(?:no )?bgp default ipv4-unicast$/i.test(t)) state.defaultActive=!/^no /i.test(t)
   else if ((x=/^network ([\d.]+\/\d+)$/i.exec(t))) {
-    if (!bgp.networks.includes(x[1])) bgp.networks.push(x[1])
+    if (!origins.has(x[1])) {
+      origins.add(x[1])
+      bgp.networks.push(x[1])
+    }
+  } else if ((x=/^distance bgp (\d+)(?: (\d+) (\d+))?$/i.exec(t))) {
+    bgp.distance=[Number(x[1]),Number(x[2]??x[1]),Number(x[3]??x[1])]
+    if (bgp.distance.some(d=>d<1||d>255)) ctx.issue(n,'EOS_BGP_DISTANCE','Use a BGP administrative distance from 1 to 255 for each route class.')
+  } else if (/^(?:no|default) distance bgp$/i.test(t)) {
+    delete bgp.distance
   } else if ((x=/^maximum-paths (\d+)(?: ecmp (\d+))?$/i.exec(t))) {
     bgp.maximumPaths=Number(x[1])
-    if (x[2] && Number(x[2])!==bgp.maximumPaths) ctx.issue(n,'EOS_ECMP','The selected profile cannot represent unequal BGP and forwarding path limits.')
-  } else if ((x=/^neighbor ([\w.-]+) (.+)$/i.exec(t))) {
-    const [,id,command]=x
+    bgp.ecmpLimit=x[2]?Number(x[2]):undefined
+    if (bgp.ecmpLimit!==undefined && (bgp.ecmpLimit<bgp.maximumPaths || bgp.ecmpLimit>65535)) {
+      ctx.issue(n,'EOS_ECMP','The forwarding limit must be at least the BGP parallel path count and fit the target ECMP group.')
+    } else if (ctx.target!=='eos'&&bgp.ecmpLimit!==undefined&&bgp.ecmpLimit!==bgp.maximumPaths) {
+      ctx.issue(n,'EOS_ECMP','The selected profile cannot represent distinct BGP and forwarding path limits.')
+    }
+  } else if (/^(?:no|default) maximum-paths$/i.test(t)) {
+    delete bgp.maximumPaths
+    delete bgp.ecmpLimit
+  } else if ((x=/^(no )?neighbor ([\w.-]+) (.+)$/i.exec(t))) {
+    const [,negated,id,command]=x
+    if (negated&&!/^(?:activate|shutdown)$/i.test(command)) return false
     const isGroup=!/^\d+\.\d+\.\d+\.\d+$/.test(id)
     const store=isGroup?groups:neighbors
     const peer:Peer=store.get(id)??{ip:id,remoteAs:'',lines:[]}
@@ -119,9 +184,10 @@ function parseBgp(ctx:ParseContext,t:string,n:number,neighbors:Map<string,Peer>,
     } else if (/^send-community$/i.test(command)) peer.community='all'
     else if (/^send-community .*large.*$/i.test(command)) {
       ctx.issue(n,'EOS_LARGE_COMMUNITY','An explicit subset with large communities needs a verified representation on the target.')
-    } else if (/^shutdown$/i.test(command)) peer.shutdown=true
+    } else if (/^shutdown$/i.test(command)) peer.shutdown=!negated
+    else if (/^activate$/i.test(command)) state.activation.set(id,{active:!negated,line:n})
     else if ((x=/^peer[ -]group ([\w.-]+)$/i.exec(command))&&!isGroup) peer.group=x[1]
-    else if (!(isGroup&&/^peer[ -]group$/i.test(command))&&!/^activate$/i.test(command)) return false
+    else if (!(isGroup&&/^peer[ -]group$/i.test(command))) return false
     peer.lines.push(n)
     store.set(id,peer)
     ctx.mark(n,'BGP '+id)
@@ -136,15 +202,20 @@ export function parse(ctx:ParseContext):void {
   let scope:Scope={type:'global'}
   const peers=new Map<string,Peer>(),groups=new Map<string,Peer>()
   const passive=new Map<string,{value:boolean;line:number}>()
-  const seq=new Map<string,number>(), vrfEnabled=new Set<string>()
+  const seq=new Map<string,number>()
+  const bgpState:BgpState={neighbors:peers,groups,origins:new Set(),defaultActive:true,activation:new Map()}
+  const vrfByName=new Map<string,typeof m.vrfs[number]>()
+  const forwarding=new Map<string,{enabled:boolean;line:number}>()
   const definedFilters=new Map<string,number>()
   const vlanMap=new Map<number,typeof m.vlans[number]>()
   let vlanWork=0
   let routedDefault=false
+  let ended=false
   function addPrefix(text:string,name:string,n:number,header:number,ipv6:boolean) {
     const key='p:'+name
     const r=parsePrefix(text,name,(seq.get(key)??0)+10,header===n?[n]:[header,n],ipv6)
     if (r) {
+      if (r.seq>65535) ctx.issue(n,'EOS_PREFIX_SEQ','EOS prefix-list sequence numbers must be in the range 0–65535.')
       seq.set(key,Math.max(r.seq,seq.get(key)??0))
       m.prefixes.push(r); ctx.mark(n,name)
     }
@@ -153,7 +224,12 @@ export function parse(ctx:ParseContext):void {
     if (skip) continue
     const t=text.trim().replace(/\s+/g,' ')
     if (!t || t.startsWith('!')) {ctx.omit(n,'Formatting or comment');continue}
+    if (ended) {
+      ctx.issue(n,'EOS_TRAILING','Commands after end may be a second configuration. Supply one complete export.')
+      continue
+    }
     if (/^(exit|end|configure terminal)$/i.test(t)) {
+      ended=/^end$/i.test(t)
       ctx.omit(n,'EOS mode delimiter');scope={type:'global'};continue
     }
     let x:RegExpExecArray|null
@@ -168,6 +244,7 @@ export function parse(ctx:ParseContext):void {
           }
           break
         case 'acl': {
+          if (/^(?:\d+ )?remark(?: |$)/i.test(t)) {ctx.omit(n,'Non-executable ACL remark');break}
           const key='a:'+scope.name
           const rule=parseAcl(t,scope.name,(seq.get(key)??0)+10,[scope.line,n])
           if (rule) {
@@ -187,7 +264,7 @@ export function parse(ctx:ParseContext):void {
           else break
           p.lines.push(n);ctx.mark(n,p.name);break
         }
-        case 'bgp':parseBgp(ctx,t,n,peers,groups);break
+        case 'bgp':parseBgp(ctx,t,n,bgpState);break
         case 'ospf': {
           const o=m.ospf!
           if ((x=/^router-id ([\d.]+)$/i.exec(t))) o.routerId=x[1]
@@ -220,13 +297,14 @@ export function parse(ctx:ParseContext):void {
       const ipv6=x[2].toLowerCase().startsWith('ipv6')
       if (x[3]) {
         const key=(ipv6?'6:':'4:')+x[3]
-        if (x[1]) vrfEnabled.delete(key);else vrfEnabled.add(key)
+        forwarding.set(key,{enabled:!x[1],line:n})
       } else m[ipv6?'ipv6Routing':'ipRouting']=!x[1]
       ctx.mark(n,ipv6?'IPv6 forwarding':'IPv4 forwarding')
     } else if ((x=/^vrf (?:instance|definition) ([\w.-]+)$/i.exec(t))) {
       scope={type:'vrf'}
-      const existing=m.vrfs.find(v=>v.name===x![1])
-      if (existing) existing.lines.push(n); else m.vrfs.push({name:x[1],lines:[n]})
+      const v=vrfByName.get(x[1])??{name:x[1],lines:[]}
+      if (!vrfByName.has(x[1])) {m.vrfs.push(v);vrfByName.set(x[1],v)}
+      v.lines.push(n)
       ctx.mark(n,x[1])
     } else if ((x=/^vlan ([\d,-]+)$/i.exec(t))) {
       const ids=expandVlans(x[1])
@@ -240,11 +318,8 @@ export function parse(ctx:ParseContext):void {
         const v={id,lines:[n]};m.vlans.push(v);vlanMap.set(id,v);return v
       })
       scope={type:'vlan',vlans};ctx.mark(n,'VLAN '+x[1])
-    } else if ((x=/^(ip|ipv6) route (?:vrf ([\w.-]+) )?([\da-f:.]+\/\d+) ([\da-f:.]+)(?: (\d+))?$/i.exec(t))) {
-      const ipv6=x[1].toLowerCase()==='ipv6'
-      if (ipv6!==x[3].includes(':')||ipv6!==x[4].includes(':')) continue
-      m.routes.push({prefix:x[3],nextHop:x[4],vrf:x[2],distance:x[5]?Number(x[5]):undefined,lines:[n]})
-      ctx.mark(n,x[3])
+    } else if (/^ip(?:v6)? route /i.test(t)) {
+      staticRoute(t,n,ctx)
     } else if ((x=/^ip access-list ([\w.-]+)$/i.exec(t))) {
       definedFilters.set('a:'+x[1],n)
       scope={type:'acl',name:x[1],line:n};ctx.mark(n,x[1])
@@ -255,8 +330,9 @@ export function parse(ctx:ParseContext):void {
         definedFilters.set('p:'+x[2],n)
         scope={type:'prefix',name:x[2],line:n,ipv6};ctx.mark(n,x[2])
       }
-    } else if ((x=/^route-map ([\w.-]+) (permit|deny) (\d+)$/i.exec(t))) {
-      const policy:Policy={name:x[1],action:x[2].toLowerCase() as Policy['action'],seq:Number(x[3]),lines:[n]}
+    } else if ((x=/^route-map ([\w.-]+)(?: (permit|deny))?(?: (\d+))?$/i.exec(t))) {
+      const policy:Policy={name:x[1],action:(x[2]??'permit').toLowerCase() as Policy['action'],seq:Number(x[3]??10),lines:[n]}
+      if (policy.seq<1||policy.seq>16777215) ctx.issue(n,'EOS_POLICY_SEQ','An EOS route-map term needs a sequence number from 1 to 16777215.')
       m.policies.push(policy);scope={type:'policy',policy};ctx.mark(n,policy.name)
     } else if ((x=/^router bgp (\d+)$/i.exec(t))) {
       if (m.bgp&&m.bgp.asn!==x[1]) {ctx.issue(n,'EOS_BGP_AS','Multiple BGP instances need independent translation.');continue}
@@ -272,6 +348,12 @@ export function parse(ctx:ParseContext):void {
   for (const [key,n] of definedFilters) {
     if (!seq.has(key)) ctx.issue(n,'EOS_EMPTY_FILTER','Supply the missing filter entries. Empty or truncated filters cannot be migrated safely.')
   }
+  for (const [key,state] of forwarding) {
+    const v=vrfByName.get(key.slice(2))
+    if (!v) {ctx.issue(state.line,'EOS_VRF_UNDEFINED','The routing directive needs a defined VRF instance.');continue}
+    v[key.startsWith('6:')?'ipv6Routing':'ipRouting']=state.enabled
+    v.lines.push(state.line)
+  }
   for (const p of m.ports) {
     if ((p.kind==='physical'||p.kind==='bundle')&&p.bundle===undefined) p.mode??=routedDefault?'routed':'access'
     const at=(pattern:RegExp)=>settingLine(p,ctx.lines,pattern)
@@ -282,7 +364,7 @@ export function parse(ctx:ParseContext):void {
       ctx.issue(at(field),'EOS_PORT_MODE','Review inactive VLAN settings and explicitly select the intended switchport mode.')
     }
     if (p.vrf) for (const v6 of new Set(p.addresses.map(ip=>ip.includes(':')))) {
-      if (!vrfEnabled.has((v6?'6:':'4:')+p.vrf))
+      if (!forwarding.get((v6?'6:':'4:')+p.vrf)?.enabled)
         ctx.issue(at(v6?/^ipv6\s+address\s/i:/^ip\s+address\s/i),'EOS_VRF_ROUTING','Confirm forwarding for this VRF and address family before migration.')
     }
     const state=passive.get(p.name)??passive.get('default')
@@ -292,19 +374,25 @@ export function parse(ctx:ParseContext):void {
     }
   }
   for (const r of m.routes) {
-    if (r.vrf&&!vrfEnabled.has((r.prefix.includes(':')?'6:':'4:')+r.vrf)) {
+    if (r.vrf&&!forwarding.get((r.prefix.includes(':')?'6:':'4:')+r.vrf)?.enabled) {
       ctx.issue(r.lines[0],'EOS_VRF_ROUTING','Confirm forwarding for this VRF and address family before migrating a route.')
     }
   }
   for (const [name,state] of passive) {
     if (name!=='default'&&!m.ports.some(p=>p.name===name)) ctx.issue(state.line,'EOS_PASSIVE_PORT','OSPF passive-interface refers to an undefined interface.')
   }
+  const usedGroups=new Set<string>()
   for (const p of peers.values()) {
     const base=p.group?groups.get(p.group):undefined
+    if (p.group) usedGroups.add(p.group)
     if (p.group&&!base) ctx.issue(settingLine(p,ctx.lines,/^neighbor\s+\S+\s+peer[ -]group\s+/i),'EOS_PEER_GROUP','Define the referenced peer group before translation.')
+    const af=bgpState.activation.get(p.ip)??(p.group?bgpState.activation.get(p.group):undefined)
+    if (!(af?.active??bgpState.defaultActive)) {
+      ctx.issue(af?.line??p.lines[0],'EOS_BGP_INACTIVE','An inactive IPv4 neighbor cannot be migrated as an active session. Review address-family activation.')
+    }
     m.bgp!.peers.push(base?{...base,...p,remoteAs:p.remoteAs||base.remoteAs,lines:[...base.lines,...p.lines]}:p)
   }
   for (const group of groups.values()) {
-    if (!m.bgp!.peers.some(p=>p.group===group.ip)) ctx.issue(group.lines[0],'EOS_UNUSED_GROUP','Unattached BGP peer-group settings need separate review.')
+    if (!usedGroups.has(group.ip)) ctx.issue(group.lines[0],'EOS_UNUSED_GROUP','Unattached BGP peer-group settings need separate review.')
   }
 }

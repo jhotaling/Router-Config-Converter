@@ -2,11 +2,17 @@
 
 RouteShift translates a local router or switch configuration into a **lab candidate** for another network OS. It includes a browser app and a command line that share the same TypeScript engine. A failed critical check withholds the candidate. No device login, deployment or cloud processing is part of the application.
 
-**[Download the offline app](https://github.com/jhotaling/Router-Config-Converter/raw/refs/heads/main/release/RouteShift-0.1.1-a0522298244b-app.zip)** · [Installation guide](INSTALL.md) · [Quick start](QUICKSTART.md) · [Coverage and limitations](SUPPORT.md) · [Test report](QA.md) · [Issue ledger](ISSUES.md)
+**[Download RouteShift 0.2.0](https://github.com/jhotaling/Router-Config-Converter/raw/refs/heads/main/release/RouteShift-0.2.0-9579f1b1bdf5-app.zip)** · [Standalone HTML](https://github.com/jhotaling/Router-Config-Converter/raw/refs/heads/main/dist/RouteShift.html) · [Installation guide](INSTALL.md) · [Quick start](QUICKSTART.md) · [Coverage and limitations](SUPPORT.md) · [Test report](QA.md) · [Issue ledger](ISSUES.md)
 
-Extract the app ZIP and open **RouteShift.html** in Edge or Chrome. If you already have the repository, open **dist/RouteShift.html** directly. The browser app runs offline without Node.js or a server.
+Open **dist/RouteShift.html** in Edge or Chrome from a repository checkout. [The 0.2.0 package](release/RouteShift-0.2.0-9579f1b1bdf5-app.zip) includes the offline HTML, CLI and example files. The browser app needs no server or Node.js.
+
+Import, drop or paste a configuration. Review the detected OS, model and release, correct any tentative suggestions, and click **Confirm source**. The current session stays intact until confirmation. Review the target template and port assignments separately before exporting.
+
+All 20 source profiles can target all 20 destination profiles. The [profile matrix](qa/matrix/README.md) covers 400 ordered pairs, including same-OS remapping. Try the six [large synthetic examples](test-pack/scale/README.md) in the **Examples** menu. Platform-specific features can still prevent a safe conversion. See [verification results and limitations](QA.md).
 
 ![RouteShift showing a Cisco ASR 920 configuration and its Arista 7020SR translation side by side](docs/translation.png)
+
+[Preview source confirmation with a detected release and suggested hardware](docs/source-confirmation.png)
 
 ## Find a conversion problem
 
@@ -27,6 +33,9 @@ Use Node.js 24 or later, npm, and an installed Chrome or Edge browser for the br
 | Create both distributable files | `npm.cmd run build` |
 | Type-check the application | `npm.cmd run check` |
 | Build and run all unit and integration regressions | `npm.cmd test` |
+| Reproduce all 400 pairs and the separate advanced feature tests | `npm.cmd run test:matrix` |
+| Verify browser selectors, detection, cancellation and confirmation | `npm.cmd run test:profiles` |
+| Check large inputs with two independent test suites | `npm.cmd run test:scale` |
 | Check the shipped CLI, browser downloads and independent target forms | `node qa/conversion/run.mjs` |
 | Verify source locations, navigation, redaction and corrected imports | `node qa/conversion/line-checks.mjs` |
 | Compare modeled outcomes and inject faults on temporary copies | `node qa/behavior/run.mjs` |

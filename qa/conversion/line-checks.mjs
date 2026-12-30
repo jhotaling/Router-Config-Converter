@@ -125,6 +125,9 @@ try{
   async function load(c){
     const file=c.id+'.cfg'
     await $('#file').setInputFiles({name:file,mimeType:'text/plain',buffer:Buffer.from(c.input)})
+    await $('#confirm-source').waitFor()
+    await select('#detect-source',c.os??'iosxe')
+    await $('#confirm-source').click()
     await $('#panel').getByText(file,{exact:true}).waitFor()
     await select('#source',c.os??'iosxe')
     await select('#target','eos')

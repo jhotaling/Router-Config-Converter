@@ -127,3 +127,118 @@ test('FRR blockers identify field lines without implicating adjacent description
   const disabled=toEos('frr defaults traditional\nno ip forwarding\ninterface eth1\n ip address 192.0.2.1/30')
   assert.deepEqual(disabled.findings.find(f=>f.code==='FRR_FORWARDING_OFF')?.lines,[2])
 })
+
+function denseFrr(){
+ const lines=['frr version 10.2.1_git','frr defaults traditional','hostname edge-frr','vrf BLUE','exit-vrf','interface lo',' ip address 10.254.0.1/32',' ipv6 address 2001:db8:ffff::1/128','exit']
+ for(const n of [0,1,2,3]){
+   const i=n===3?0:n
+   lines.push('interface eth'+n+(n===3?' vrf BLUE':''),' description Circuit '+n,' ip address 192.0.2.'+(4*i+1)+'/30',' ipv6 address 2001:db8:'+String(i+1)+'::1/64',' no shutdown','exit')
+ }
+ for(let n=0;n<110;n++) {
+   const subnet='10.10.'+n+'.0/24'
+   const v6='2001:db8:'+(0x1000+n).toString(16)+'::/48'
+   lines.push('ip route '+subnet+' 192.0.2.2','ip route '+subnet+' 192.0.2.6','ip route '+subnet+' 192.0.2.10 210',
+     'ipv6 route '+v6+' 2001:db8:1::2','ipv6 route '+v6+' 2001:db8:2::2','ipv6 route '+v6+' 2001:db8:3::2 210',
+     'ip route '+subnet+' 192.0.2.2 vrf BLUE 190','ipv6 route '+v6+' 2001:db8:1::2 190 vrf BLUE')
+ }
+ return lines.join('\n')
+}
+
+const sameFrr=(raw:string)=>convert(raw,{source:'frr',target:'frr',confirmed:true})
+const paths=(routes:Result['before']['routes'])=>routes.map(r=>[r.vrf??'global',r.prefix,r.nextHop,r.distance??1].join('|')).sort()
+test('880 static paths remain associated with their VRF, IP family, ECMP members and floating backup on all six adapters',()=>{
+  const raw=denseFrr()
+  const expected:string[]=[]
+  for (let n=0;n<110;n++) {
+    for (const [dst,nh1,nh2,nh3] of [
+      ['10.10.'+n+'.0/24','192.0.2.2','192.0.2.6','192.0.2.10'],
+      ['2001:db8:'+(0x1000+n).toString(16)+'::/48','2001:db8:1::2','2001:db8:2::2','2001:db8:3::2']
+    ]) {
+      expected.push('global|'+dst+'|'+nh1+'|1','global|'+dst+'|'+nh2+'|1','global|'+dst+'|'+nh3+'|210','BLUE|'+dst+'|'+nh1+'|190')
+    }
+  }
+  expected.sort()
+  for (const target of ['ios','iosxe','nxos','eos','junos','frr'] as const) {
+    const migrated=convert(raw,{source:'frr',target,confirmed:true})
+    const rendered=candidate(migrated)
+    assert.deepEqual(paths(migrated.before.routes),expected)
+    assert.deepEqual(paths(migrated.after.routes),expected)
+    const reverse=convert(rendered,{source:target,target:'frr',confirmed:true})
+    const recovered=candidate(reverse)
+    assert.deepEqual(paths(reverse.after.routes),expected)
+    assert.equal(recovered.split('\n').filter(l=>/^(ip|ipv6) route /.test(l)).length,880)
+    assert.ok(recovered.includes('ip route 10.10.109.0/24 192.0.2.2 190 vrf BLUE'))
+    assert.ok(recovered.includes('ipv6 route 2001:db8:106d::/48 2001:db8:3::2 210'))
+    if (target==='frr') assert.equal(recovered,rendered)
+  }
+})
+
+test('FRR route attributes retain a constrained egress, dotted mask, tag and scoped distance',()=>{
+  const raw=[
+    'frr defaults datacenter','vrf BLUE',' ip route 198.51.100.0 255.255.255.0 192.0.2.2 eth1 180 tag 44','exit-vrf',
+    'int eth1 vrf BLUE',' ip address 192.0.2.1/30',' ipv6 address 2001:db8:1::1/64','exit',
+    'ipv6 route 2001:db8:2::/64 2001:db8:1::2 eth1 vrf BLUE tag 4294967295 204'
+  ].join('\n')
+  const cfg=candidate(convert(raw,{source:'frr',target:'frr',confirmed:true,mapping:{eth1:'eth3'}}))
+  assert.match(cfg,/^frr defaults datacenter/m)
+  assert.ok(cfg.includes('ip route 198.51.100.0/24 192.0.2.2 eth3 tag 44 180 vrf BLUE'))
+  assert.ok(cfg.includes('ipv6 route 2001:db8:2::/64 2001:db8:1::2 eth3 tag 4294967295 204 vrf BLUE'))
+  assert.equal(candidate(sameFrr(cfg)),cfg)
+  blocked(sameFrr(raw.replace('tag 44','tag 0')),'FRR_ROUTE_TAG')
+  blocked(sameFrr(raw.replace('255.255.255.0','255.0.255.0')),'FRR_ROUTE_MASK')
+  blocked(sameFrr(raw.replace('vrf BLUE tag 4294967295 204','120 vrf BLUE 204')),'FRR_ROUTE_DISTANCE')
+  blocked(sameFrr(raw.replace('eth1 180','hiddenToken 180')),'FRR_ROUTE_EGRESS')
+  assert.doesNotMatch(JSON.stringify(sameFrr(raw.replace('eth1 180','hiddenToken 180'))),/hiddenToken/)
+  blocked(sameFrr(raw.replace('180 tag 44','label 200')),'UNPARSED')
+})
+
+test('FRR silent drops survive the round trip but a reject route cannot be silently translated',()=>{
+  const raw=frr+'\nip route 10.0.0.0/8 blackhole tag 19 199\nipv6 route 2001:db8:4::/64 Null0 210'
+  const cfg=candidate(sameFrr(raw))
+  assert.ok(cfg.includes('ip route 10.0.0.0/8 Null0 tag 19 199'))
+  assert.ok(cfg.includes('ipv6 route 2001:db8:4::/64 Null0 210'))
+  blocked(sameFrr(raw.replace('blackhole','reject')),'FRR_ROUTE_ATTRIBUTES')
+  blocked(sameFrr(raw.replace('blackhole','192.0.2.2 nexthop-vrf BAD')),'FRR_ROUTE_ATTRIBUTES')
+})
+
+test('FRR static names are never turned into MPLS labels',()=>{
+  const raw='hostname C1\ninterface GigabitEthernet0/0/1\n ip address 192.0.2.1 255.255.255.252\n!\nip route 198.51.100.0 255.255.255.0 GigabitEthernet0/0/1 192.0.2.2 190 name Demo tag 30'
+  const result=convert(raw,{source:'iosxe',target:'frr',confirmed:true})
+  const cfg=candidate(result)
+  assert.match(cfg,/ip route 198\.51\.100\.0\/24 192\.0\.2\.2 eth\d+ tag 30 190/)
+  assert.doesNotMatch(cfg,/label|Demo/)
+  assert.deepEqual(result.findings.filter(f=>f.code==='ROUTE_LABEL_OMITTED').map(f=>f.lines),[[5]])
+})
+
+test('FRR prefix bounds work in either order and IPv6 prefix lists stay IPv6',()=>{
+  const source=frr+'\nip prefix-list LAB seq 10 permit 10.0.0.0/8 le 32 ge 24\nipv6 prefix-list LAB6 seq 20 deny any'
+  const cfg=candidate(sameFrr(source))
+  assert.ok(cfg.includes('ip prefix-list LAB seq 10 permit 10.0.0.0/8 ge 24 le 32'))
+  assert.ok(cfg.includes('ipv6 prefix-list LAB6 seq 20 deny ::/0 le 128'))
+  blocked(sameFrr(source.replace('le 32 ge 24','ge 22 le 32 ge 24')),'FRR_PREFIX_RANGE')
+  blocked(sameFrr(source.replace('deny any','deny 0.0.0.0/0')),'FRR_PREFIX_FAMILY')
+})
+
+test('OSPF passive defaults, per-port exceptions and unresolved members are kept distinct',()=>{
+  const source=frr+'\nrouter ospf\n passive-interface default\n no passive-interface eth1\n network 192.0.2.0/30 area 0\n network 203.0.113.1/32 area 1\nexit'
+  const result=sameFrr(source)
+  candidate(result)
+  assert.equal(result.after.ports.find(p=>p.name==='lo')!.passive,true)
+  assert.equal(!!result.after.ports.find(p=>p.name==='eth1')!.passive,false)
+  blocked(sameFrr(source.replace('no passive-interface eth1','no passive-interface eth9')),'FRR_OSPF_PASSIVE')
+})
+
+test('BGP retains administrative distances and scales source references across 1000 origins',()=>{
+  const source=frr+'\nrouter bgp 65001\n bgp router-id 203.0.113.1\n address-family ipv4 unicast\n  distance bgp 25 190 198\n'+
+    Array.from({length:1000},(_,n)=>'  network 10.'+Math.floor(n/256)+'.'+(n%256)+'.0/24').join('\n')+
+    '\n exit-address-family\nexit'
+  const result=sameFrr(source)
+  const cfg=candidate(result)
+  assert.ok(cfg.includes('  distance bgp 25 190 198'))
+  assert.equal(result.after.bgp?.networks.length,1000)
+  const stmt='  network 10.2.7.0/24'
+  assert.deepEqual(result.output.find(o=>o.text===stmt)?.lines,[source.split('\n').indexOf(stmt)+1])
+  const fromEos=candidate(toFrr(eos+'\nrouter bgp 65001\n   neighbor 192.0.2.2 remote-as 65002'))
+  assert.ok(fromEos.includes('  distance bgp 200 200 200'))
+  blocked(sameFrr(source.replace('25 190 198','0 190 198')),'FRR_BGP_DISTANCE')
+})

@@ -1,0 +1,13 @@
+{
+  "source": "iosxe",
+  "target": "junos",
+  "sourceModel": "ISR 4331",
+  "sourceVersion": "17.x",
+  "targetModel": "vMX",
+  "targetVersion": "22.x",
+  "confirmed": true,
+  "mapping": {
+    "GigabitEthernet0/0/1": "ge-0/0/0",
+    "GigabitEthernet0/0/2": "ge-0/0/1"
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "facts": {
+    "local": 65000,
+    "routerID": "1.1.1.1",
+    "peers": [
+      [
+        "10.10.11.2",
+        65001
+      ],
+      [
+        "10.10.12.2",
+        65001
+      ],
+      [
+        "10.10.13.2",
+        65001
+      ],
+      [
+        "10.10.14.2",
+        65001
+      ],
+      [
+        "10.10.100.2",
+        65001
+      ]
+    ],
+    "advertised": [
+      "1.1.1.1/32",
+      "192.168.123.1/32"
+    ],
+    "extended": 5,
+    "limit": 4,
+    "reachablePeers": 5,
+    "afterLinkFailure": 4,
+    "eligiblePathCounts": [
+      5,
+      4,
+      3
+    ],
+    "installedPathCounts": [
+      4,
+      4,
+      3
+    ],
+    "distance": {
+      "values": [
+        200,
+        200,
+        200
+      ],
+      "winners": [
+        "alternate",
+        "alternate",
+        "alternate"
+      ]
+    }
+  },
+  "unmodeledLines": []
+}

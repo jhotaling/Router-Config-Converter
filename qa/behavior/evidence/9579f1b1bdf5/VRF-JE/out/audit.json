@@ -1,0 +1,320 @@
+{
+  "schemaVersion": 1,
+  "version": "0.2.0",
+  "status": "candidate ready for lab",
+  "candidateAvailable": true,
+  "options": {
+    "source": "junos",
+    "target": "eos",
+    "sourceModel": "vMX",
+    "targetModel": "7020SR-24C2",
+    "sourceVersion": "22.x",
+    "targetVersion": "4.x",
+    "confirmed": true,
+    "fragment": false
+  },
+  "detection": {
+    "os": "junos",
+    "reasons": [
+      "Junos configuration paths"
+    ],
+    "ambiguous": false
+  },
+  "counts": {
+    "severity": {
+      "error": 0,
+      "warning": 0,
+      "info": 0
+    },
+    "disposition": {
+      "preserved": 0,
+      "transformed": 10,
+      "needs input": 0,
+      "unsupported": 0,
+      "intentionally omitted": 0,
+      "unparsed": 0,
+      "withheld": 0
+    }
+  },
+  "inventory": {
+    "before": {
+      "interfaces": 2,
+      "addressed": 2,
+      "vlans": 0,
+      "services": 0,
+      "vrfs": 2,
+      "staticRoutes": 3,
+      "bgpPeers": 0,
+      "ospfProcesses": 0,
+      "prefixRules": 0,
+      "policyTerms": 0,
+      "aclRules": 0
+    },
+    "after": {
+      "interfaces": 2,
+      "addressed": 2,
+      "vlans": 0,
+      "services": 0,
+      "vrfs": 2,
+      "staticRoutes": 3,
+      "bgpPeers": 0,
+      "ospfProcesses": 0,
+      "prefixRules": 0,
+      "policyTerms": 0,
+      "aclRules": 0
+    }
+  },
+  "mappings": [
+    {
+      "source": "ge-0/0/0",
+      "target": "Ethernet1",
+      "reason": "Explicit port selection. Confirm optics, cabling, speed and license in the lab."
+    },
+    {
+      "source": "ge-0/0/1",
+      "target": "Ethernet2",
+      "reason": "Explicit port selection. Confirm optics, cabling, speed and license in the lab."
+    }
+  ],
+  "findings": [],
+  "statements": [
+    {
+      "line": 1,
+      "status": "transformed",
+      "reason": "Translate the effective setting for Hostname.",
+      "object": "Hostname",
+      "targets": [
+        1
+      ]
+    },
+    {
+      "line": 2,
+      "status": "transformed",
+      "reason": "Translate the effective setting for ge-0/0/0.",
+      "object": "ge-0/0/0",
+      "targets": [
+        10
+      ]
+    },
+    {
+      "line": 3,
+      "status": "transformed",
+      "reason": "Translate the effective setting for BLUE.",
+      "object": "BLUE",
+      "targets": [
+        2,
+        5
+      ]
+    },
+    {
+      "line": 4,
+      "status": "transformed",
+      "reason": "Translate the effective setting for BLUE.",
+      "object": "BLUE",
+      "targets": [
+        7,
+        8,
+        9,
+        11
+      ]
+    },
+    {
+      "line": 5,
+      "status": "transformed",
+      "reason": "Translate the effective setting for Static route.",
+      "object": "Static route",
+      "targets": [
+        17
+      ]
+    },
+    {
+      "line": 6,
+      "status": "transformed",
+      "reason": "Translate the effective setting for ge-0/0/1.",
+      "object": "ge-0/0/1",
+      "targets": [
+        15
+      ]
+    },
+    {
+      "line": 7,
+      "status": "transformed",
+      "reason": "Translate the effective setting for GREEN.",
+      "object": "GREEN",
+      "targets": [
+        3,
+        6
+      ]
+    },
+    {
+      "line": 8,
+      "status": "transformed",
+      "reason": "Translate the effective setting for GREEN.",
+      "object": "GREEN",
+      "targets": [
+        12,
+        13,
+        14,
+        16
+      ]
+    },
+    {
+      "line": 9,
+      "status": "transformed",
+      "reason": "Translate the effective setting for Static route.",
+      "object": "Static route",
+      "targets": [
+        18
+      ]
+    },
+    {
+      "line": 10,
+      "status": "transformed",
+      "reason": "Translate the effective setting for Static route.",
+      "object": "Static route",
+      "targets": [
+        19
+      ]
+    }
+  ],
+  "output": [
+    {
+      "line": 1,
+      "lines": [
+        1
+      ],
+      "reason": "Preserve system name"
+    },
+    {
+      "line": 2,
+      "lines": [
+        3
+      ],
+      "reason": "Create an isolated routing table"
+    },
+    {
+      "line": 3,
+      "lines": [
+        7
+      ],
+      "reason": "Create an isolated routing table"
+    },
+    {
+      "line": 4,
+      "lines": [],
+      "reason": "Enable EOS forwarding in the default table"
+    },
+    {
+      "line": 5,
+      "lines": [
+        3
+      ],
+      "reason": "Set EOS forwarding independently inside this VRF"
+    },
+    {
+      "line": 6,
+      "lines": [
+        7
+      ],
+      "reason": "Set EOS forwarding independently inside this VRF"
+    },
+    {
+      "line": 7,
+      "lines": [
+        4
+      ],
+      "reason": "Use the selected EOS port or logical interface"
+    },
+    {
+      "line": 8,
+      "lines": [
+        4
+      ],
+      "reason": "Make the EOS port routed before applying IP settings"
+    },
+    {
+      "line": 9,
+      "lines": [
+        4
+      ],
+      "reason": "Assign VRF before configuring addresses"
+    },
+    {
+      "line": 10,
+      "lines": [
+        2
+      ],
+      "reason": "Keep the host address and CIDR prefix length"
+    },
+    {
+      "line": 11,
+      "lines": [
+        4
+      ],
+      "reason": "Enable the configured interface on the clean target"
+    },
+    {
+      "line": 12,
+      "lines": [
+        8
+      ],
+      "reason": "Use the selected EOS port or logical interface"
+    },
+    {
+      "line": 13,
+      "lines": [
+        8
+      ],
+      "reason": "Make the EOS port routed before applying IP settings"
+    },
+    {
+      "line": 14,
+      "lines": [
+        8
+      ],
+      "reason": "Assign VRF before configuring addresses"
+    },
+    {
+      "line": 15,
+      "lines": [
+        6
+      ],
+      "reason": "Keep the host address and CIDR prefix length"
+    },
+    {
+      "line": 16,
+      "lines": [
+        8
+      ],
+      "reason": "Enable the configured interface on the clean target"
+    },
+    {
+      "line": 17,
+      "lines": [
+        5
+      ],
+      "reason": "Preserve routing table, prefix, next hop, interface, preference and route attributes"
+    },
+    {
+      "line": 18,
+      "lines": [
+        9
+      ],
+      "reason": "Preserve routing table, prefix, next hop, interface, preference and route attributes"
+    },
+    {
+      "line": 19,
+      "lines": [
+        10
+      ],
+      "reason": "Preserve routing table, prefix, next hop, interface, preference and route attributes"
+    }
+  ],
+  "evidence": {
+    "source": "offline translation",
+    "nativeSyntax": "unverified",
+    "forwarding": "unverified",
+    "virtualLab": "unrun",
+    "physicalDevice": "unrun"
+  }
+}

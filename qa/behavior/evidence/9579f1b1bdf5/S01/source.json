@@ -1,0 +1,12 @@
+{
+  "facts": {
+    "wan": "192.0.2.1/30",
+    "prefix": "0.0.0.0/0",
+    "peer": "192.0.2.2",
+    "valid": true,
+    "down": false,
+    "loop": "203.0.113.9/32",
+    "spare": "down"
+  },
+  "unmodeledLines": []
+}
